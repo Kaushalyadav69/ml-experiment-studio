@@ -113,7 +113,8 @@ function localSuggestions(runs) {
     lines.push('- For MAE, a lower value means less average absolute error. Check the result on a separate test split.');
   return lines.join('\n\n');
 }
-const staticFiles = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
+const staticFiles = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'],
+  '/comparison-report.js': ['comparison-report.js', 'text/javascript'], '/local-workspace.js': ['local-workspace.js', 'text/javascript'] };
 export async function handleRequest(req, res) {
   const url = new URL(req.url, 'http://localhost');
   try {
@@ -123,6 +124,17 @@ export async function handleRequest(req, res) {
       return res.end(readFileSync(path.join(root, 'public', file)));
     }
     if (url.pathname === '/api/status' && req.method === 'GET') return json(res, 200, { geminiConfigured: Boolean(process.env.GEMINI_API_KEY), storageConfigured:store.configured });
+    if (url.pathname === '/api/local/pdf' && req.method === 'POST') {
+      const input = await body(req);
+      const pdf = createReportPdf(String(input.name || 'Report').slice(0,300), String(input.report || '').slice(0,50000), input.createdAt, input.analysis);
+      res.writeHead(200, {'Content-Type':'application/pdf', 'Content-Disposition':'attachment; filename="experiment-report.pdf"'});
+      return res.end(pdf);
+    }
+    if (url.pathname === '/api/local/document' && req.method === 'POST') {
+      const input = await body(req);
+      const result = await generateReport(input);
+      return result.error ? json(res, result.status, {error:result.error}) : json(res, 200, result);
+    }
     if (url.pathname === '/api/projects' && req.method === 'GET') return json(res, 200, await readProjects());
     if (url.pathname === '/api/projects/organize-unassigned' && req.method === 'POST')
       return json(res, 200, await organizeUnassigned());

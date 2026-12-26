@@ -1,3 +1,5 @@
+import { browserRequest } from './local-workspace.js';
+let browserMode = false;
 const content = document.querySelector('#content');
 const editor = document.querySelector('#editor');
 const detail = document.querySelector('#detail');
@@ -178,11 +180,14 @@ function toast(message) {
   el.textContent = message; el.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 4500);
 }
-async function request(url, options = {}) {
+async function remoteRequest(url, options = {}) {
   const response = await fetch(url, {...options, headers:{'Content-Type':'application/json', ...options.headers}});
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'Request failed.');
   return data;
+}
+async function request(url, options = {}) {
+  return browserMode ? browserRequest(url, options, remoteRequest) : remoteRequest(url, options);
 }
 async function refresh() {
   [records, comparisons, projects] = await Promise.all([request('/api/experiments'), request('/api/comparisons'), request('/api/projects')]);
@@ -692,6 +697,15 @@ document.addEventListener('click', async e => {
     }
     if (action === 'pdf-report' || action === 'pdf-comparison') {
       const a = document.createElement('a');
+      if (browserMode) {
+        const item = (action === 'pdf-comparison' ? comparisons : records).find(r => r.id === id);
+        if (!item) throw new Error('Report not found.');
+        const response = await fetch('/api/local/pdf', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(item)});
+        if (!response.ok) throw new Error('PDF export failed.');
+        const url = URL.createObjectURL(await response.blob());
+        a.href = url; a.download = 'experiment-report.pdf'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000); return;
+      }
       a.href = '/api/' + (action === 'pdf-comparison' ? 'comparisons' : 'experiments') + '/' + encodeURIComponent(id) + '/pdf';
       a.download = 'experiment-report.pdf'; a.click(); return;
     }
@@ -705,6 +719,11 @@ document.addEventListener('click', async e => {
 });
 try {
   const status = await request('/api/status');
+  browserMode = !status.storageConfigured;
+  if (browserMode) {
+    document.querySelector('.sidebarfoot strong').textContent = 'Browser workspace';
+    document.querySelector('.sidebarfoot small').textContent = 'Saved on this browser';
+  }
   const badge = document.querySelector('#ai-status');
   badge.innerHTML = '<i></i> ' + (status.geminiConfigured ? 'Gemini configured' : 'Gemini not configured');
   badge.classList.toggle('off',!status.geminiConfigured);

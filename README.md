@@ -28,7 +28,9 @@ Individual AI-generated experiment reports and the legacy suggestions endpoint u
 
 Projects, experiments and comparison snapshots are stored in the data folder. Keep backups of this folder. The local JSON store is intended for a single running server instance. Do not run two instances against the same data directory.
 
-For Vercel, the application supports Upstash Redis REST storage using the environment variables UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN. Without hosted storage, data endpoints return a configuration error. Set GEMINI_API_KEY in the hosting environment to enable individual AI reports. Hosted storage currently uses whole-record collections and is intended for a small demonstration, with concurrent updates potentially overwriting each other. Local data is not automatically transferred to the hosted workspace.
+For Vercel, the app automatically uses browser-local storage when no hosted database is configured. Projects and reports then remain in that browser and are not shared across devices. PDF downloads send the selected report to the application for rendering. Clearing browser data removes the workspace. Local server data is not automatically transferred.
+
+For shared hosted storage, the application supports Upstash Redis REST storage using the environment variables UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN. Set GEMINI_API_KEY in the hosting environment to enable individual AI reports. Hosted storage currently uses whole-record collections and is intended for a small demonstration, with concurrent updates potentially overwriting each other.
 
 The hosted application is a prototype. The faculty requirement for authenticated external API access remains outstanding. Review the project requirements before submitting it for assessment.
 
