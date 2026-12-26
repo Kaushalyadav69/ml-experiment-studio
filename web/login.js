@@ -34,10 +34,24 @@ const password=form.elements.password;
 const hint=document.querySelector('#password-hint');
 const toggle=document.querySelector('#toggle-password');
 const submit=document.querySelector('#submit-auth');
+const authCard=document.querySelector('.auth-card');
+const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 let registering=false;
+
+authCard?.addEventListener('pointermove',event=>{
+  if (reduceMotion.matches) return;
+  const rect=authCard.getBoundingClientRect();
+  authCard.style.setProperty('--mx',(event.clientX-rect.left).toFixed(1)+'px');
+  authCard.style.setProperty('--my',(event.clientY-rect.top).toFixed(1)+'px');
+},{passive:true});
 
 function setMode(next) {
   registering=next;
+  if (authCard && !reduceMotion.matches) {
+    authCard.classList.remove('mode-swap');
+    void authCard.offsetWidth;
+    authCard.classList.add('mode-swap');
+  }
   loginMode.setAttribute('aria-pressed',String(!next));
   registerMode.setAttribute('aria-pressed',String(next));
   title.textContent=next?'Create your account':'Sign in';

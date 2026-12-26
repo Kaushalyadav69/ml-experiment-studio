@@ -92,12 +92,20 @@ function enhanceMotion(root) {
       }
     },{threshold:0.08});
     motionObserver=observer;
-    root.querySelectorAll('.banner,.stat,.panel,.collection,.demo-card,.report-card,.project-overview,.project-run,.dataset-preview,.page-heading').forEach((el,i)=>{
-      el.dataset.stagger=String(i%4);
+    root.querySelectorAll('.banner,.stat,.panel,.collection,.demo-card,.report-card,.project-overview,.project-run,.dataset-preview,.page-heading,.dashboard-project').forEach((el,i)=>{
+      el.dataset.stagger=String(i%5);
       motionObserver.observe(el);
     });
   } catch { motionObserver?.disconnect(); }
 }
+document.addEventListener('pointermove',event=>{
+  if (reduceMotion.matches) return;
+  const card=event.target.closest('.stat,.demo-card,.report-card,.project-run,.dataset-preview');
+  if (!card) return;
+  const rect=card.getBoundingClientRect();
+  card.style.setProperty('--mx',(event.clientX-rect.left).toFixed(1)+'px');
+  card.style.setProperty('--my',(event.clientY-rect.top).toFixed(1)+'px');
+},{passive:true});
 document.querySelector('#sign-out')?.addEventListener('click',async()=>{
   const button=document.querySelector('#sign-out');
   button.disabled=true;
@@ -306,7 +314,18 @@ async function refresh() {
   selected = new Set([...selected].filter(id => records.some(r => r.id === id)));
   render();
 }
-function navigate(next) { if (next === 'experiments') next = 'projects'; page = next; if (next !== 'projects') activeProject = null; render(); window.scrollTo({top:0, behavior:reduceMotion.matches?'auto':'smooth'}); }
+function navigate(next) {
+  if (next === 'experiments') next = 'projects';
+  page = next;
+  if (next !== 'projects') activeProject = null;
+  render();
+  if (!reduceMotion.matches) {
+    content.classList.remove('page-enter');
+    void content.offsetWidth;
+    content.classList.add('page-enter');
+  }
+  window.scrollTo({top:0, behavior:reduceMotion.matches?'auto':'smooth'});
+}
 const button = (label, action, symbol, style = 'primary', id = '') => '<button class="' + style + '" data-action="' + action + '"' + (id ? ' data-id="' + esc(id) + '"' : '') + '>' + (symbol ? icon(symbol,17) : '') + esc(label) + '</button>';
 function heading(title, subtitle, action = '') {
   return '<div class="page-heading"><div><div class="eyebrow">ML WORKSPACE</div><h1>' + title + '</h1><p class="sub">' + subtitle + '</p></div>' + action + '</div>';
