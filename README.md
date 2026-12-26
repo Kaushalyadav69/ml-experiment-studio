@@ -1,5 +1,7 @@
 # Experiment Studio
 
+**Main website:** [Open Experiment Studio](https://ml-experiment-studio.vercel.app/)
+
 Record ML experiments, compare recorded metrics and export reports as PDF. The application stores projects, experiments, metrics and reports in PostgreSQL when DATABASE_URL is set. It does not train models or calculate metrics from raw datasets.
 
 ## Run locally
