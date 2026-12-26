@@ -7,7 +7,7 @@ Record ML experiments, compare recorded metrics and export reports as PDF. The a
 1. Install Node.js 24 and run `npm ci` in this folder.
 2. Copy `.env.example` to `.env`. Set STUDIO_ADMIN_EMAIL and a unique STUDIO_ADMIN_PASSWORD of at least 16 characters. Add DATABASE_URL for Neon, or leave it empty for a single-process local JSON workspace.
 3. Optionally set GEMINI_API_KEY and GEMINI_MODEL for AI reports. The selected experiment data is sent to Google Gemini when you request generation.
-4. Run `npm start` and open http://127.0.0.1:3000. Enter the workspace credentials in the browser login prompt.
+4. Run `npm start` and open http://127.0.0.1:3000. Enter the workspace credentials on the sign-in page.
 
 Local JSON is saved in `data/workspace-v2.json`. Use PostgreSQL for shared or hosted use. Local JSON is not safe for multiple server processes. Existing browser-local data and older local JSON files are not automatically imported.
 
@@ -17,7 +17,7 @@ Create a project, add experiments with their recorded metrics, and select two to
 
 ## Accounts and external API
 
-The configured administrator owns the original shared workspace after migration. Create additional isolated accounts with POST /api/users using the administrator's workspace login. Each account can create and revoke its own API keys through /api/keys. Keys are displayed once and stored as hashes. Use HTTPS outside localhost. Never put credentials in source control, logs or screenshots.
+The configured administrator owns the original shared workspace after migration. The sign-in page uses an HttpOnly, SameSite=Strict session cookie that expires after eight hours. Changing the administrator password invalidates sessions. Create additional isolated accounts with POST /api/users using the administrator's workspace login. Each account can create and revoke its own API keys through /api/keys. Keys are displayed once and stored as hashes. Use HTTPS outside localhost. Never put credentials in source control, logs or screenshots.
 
 Open /api/docs after signing in for endpoint documentation. The machine-readable specification is at /api/openapi.json. Send external requests with `Authorization: Bearer YOUR_KEY`. Keys can have read, write and ai scopes. Generating a saved AI report requires write and ai. Account and key management require workspace login.
 

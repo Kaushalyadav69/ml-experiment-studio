@@ -24,9 +24,22 @@ test('workspace authentication, ownership, API scopes, revocation and CSRF',asyn
     const call=(route,method='GET',authorization='',data,headers={})=>fetch(base+route,{method,
       headers:{authorization,'content-type':'application/json',...headers},body:data===undefined?undefined:JSON.stringify(data)});
     const a=basic(admin,password);
-    const unauth=await call('/'); assert.equal(unauth.status,401);
-    assert.match(unauth.headers.get('www-authenticate'),/Basic/);
-    const home=await call('/','GET',a); assert.equal(home.status,200);
+    const unauth=await call('/'); assert.equal(unauth.status,200);
+    assert.match(await unauth.text(),/Sign in/);
+    assert.equal((await call('/api/session','POST','',{email:admin,password:'wrong'})).status,401);
+    assert.equal((await call('/api/session','POST','',{email:admin,password},{origin:'https://other.example'})).status,403);
+    const login=await call('/api/session','POST','',{email:admin,password});
+    assert.equal(login.status,200);
+    const cookie=login.headers.get('set-cookie').split(';')[0];
+    assert.match(login.headers.get('set-cookie'),/HttpOnly/);
+    assert.match(login.headers.get('set-cookie'),/SameSite=Strict/);
+    const sessionCall=(route,method='GET',data,origin)=>fetch(base+route,{method,headers:{cookie,
+      'content-type':'application/json',...(origin?{origin}:{})},body:data===undefined?undefined:JSON.stringify(data)});
+    const home=await sessionCall('/'); assert.equal(home.status,200);
+    assert.match(await home.text(),/Workspace navigation/);
+    assert.equal((await sessionCall('/api/projects','POST',{name:'Blocked'},'https://other.example')).status,403);
+    const logout=await sessionCall('/api/session/logout','POST');
+    assert.equal(logout.status,200); assert.match(logout.headers.get('set-cookie'),/Max-Age=0/);
     assert.match(home.headers.get('content-security-policy'),/frame-ancestors 'none'/);
     const user=await call('/api/users','POST',a,{email:'student@example.test',password:'test-student-password-1234'});
     assert.equal(user.status,201);

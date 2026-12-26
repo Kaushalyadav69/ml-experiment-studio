@@ -1,4 +1,11 @@
 import { browserRequest } from './local-workspace.js';
+document.querySelector('#sign-out')?.addEventListener('click',async()=>{
+  try {
+    const response=await fetch('/api/session/logout',{method:'POST'});
+    if (!response.ok) throw new Error('Could not sign out.');
+    location.replace('/');
+  } catch { alert('Could not sign out. Please try again.'); }
+});
 let browserMode = false;
 const content = document.querySelector('#content');
 const editor = document.querySelector('#editor');

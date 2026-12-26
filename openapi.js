@@ -2,13 +2,16 @@ const ref = name => ({$ref:'#/components/schemas/'+name});
 const response = description => ({description});
 const body = schema => ({required:true,content:{'application/json':{schema}}});
 const operation = (summary,scope,extra={}) => ({summary,description:'Required scope: '+scope+'. Workspace logins may access their own records.',
-  security:[{workspaceBasic:[]},{apiKey:[]}],responses:{'200':response('Success'),'201':response('Created'),
+  security:[{workspaceBasic:[]},{apiKey:[]},{sessionCookie:[]}],responses:{'200':response('Success'),'201':response('Created'),
     '400':response('Invalid input'),'401':response('Authentication required'),'403':response('Insufficient access'),
     '404':response('Record not found'),'409':response('Record changed or cannot be deleted'),'428':response('Version required'),
     '413':response('Request too large'),'429':response('Rate limit reached'),'503':response('Service unavailable')},...extra});
 const id = {name:'id',in:'path',required:true,schema:{type:'string'}};
 const string = {type:'string'};
 const paths = {
+  '/api/session':{post:operation('Sign in and receive an HttpOnly session cookie','public',{security:[],
+    requestBody:body({type:'object',required:['email','password'],properties:{email:{type:'string',format:'email'},password:{type:'string',writeOnly:true}}})})},
+  '/api/session/logout':{post:operation('Clear the workspace session cookie','workspace login')},
   '/api/health':{get:operation('Check database connectivity','read')},
   '/api/projects':{get:operation('List your projects','read'),post:operation('Create project','write',{requestBody:body(ref('Project'))})},
   '/api/projects/{id}':{parameters:[id],get:operation('Read project','read'),put:operation('Update project','write',{requestBody:body(ref('Project'))}),delete:operation('Delete an empty project','write')},
@@ -30,7 +33,7 @@ const paths = {
 };
 export const openapi = {openapi:'3.1.0',info:{title:'Experiment Studio API',version:'2.0.0',
   description:'Use HTTP Basic with a workspace account, or Authorization: Bearer <key> for scoped external access.'},
-  servers:[{url:'/'}],paths,components:{securitySchemes:{workspaceBasic:{type:'http',scheme:'basic'},apiKey:{type:'http',scheme:'bearer'}},
+  servers:[{url:'/'}],paths,components:{securitySchemes:{workspaceBasic:{type:'http',scheme:'basic'},apiKey:{type:'http',scheme:'bearer'},sessionCookie:{type:'apiKey',in:'cookie',name:'__Host-studio_session'}},
     schemas:{
       Project:{type:'object',required:['name'],properties:{name:string,description:string,version:string}},
       Experiment:{type:'object',required:['name','model','dataset'],properties:{name:string,model:string,dataset:string,

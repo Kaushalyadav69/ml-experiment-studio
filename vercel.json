@@ -11,6 +11,7 @@
     { "source": "/", "destination": "/api/index?page=/" },
     { "source": "/index.html", "destination": "/api/index?page=/" },
     { "source": "/app.js", "destination": "/api/index?page=app.js" },
+    { "source": "/login.js", "destination": "/api/index?page=login.js" },
     { "source": "/style.css", "destination": "/api/index?page=style.css" },
     { "source": "/comparison-report.js", "destination": "/api/index?page=comparison-report.js" },
     { "source": "/local-workspace.js", "destination": "/api/index?page=local-workspace.js" },

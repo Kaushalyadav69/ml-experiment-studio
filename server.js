@@ -111,7 +111,28 @@ export async function handleRequest(req,res) {
       status:res.statusCode,durationMs:Date.now()-started}));
   });
   try {
+    const publicFiles={'/login.js':['login.js','text/javascript'],'/style.css':['style.css','text/css']};
+    if (method==='GET' && publicFiles[route]) {
+      const [file,type]=publicFiles[route];
+      res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});
+      return res.end(readFileSync(path.join(root,'web',file)));
+    }
+    if (route==='/' && method==='GET') {
+      const visitor=await auth.authenticate(req,{optional:true,browserOnly:true});
+      if (!visitor) {
+        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+        return res.end(readFileSync(path.join(root,'web','login.html')));
+      }
+    }
+    if (route==='/api/session' && method==='POST') {
+      res.setHeader('Set-Cookie',await auth.login(req,await body(req)));
+      return json(res,200,{authenticated:true});
+    }
     const principal = await auth.authenticate(req), owner = principal.id;
+    if (route==='/api/session/logout' && method==='POST') {
+      res.setHeader('Set-Cookie',auth.logout(req));
+      return json(res,200,{authenticated:false});
+    }
     const scope = ['GET','HEAD'].includes(method) || route === '/api/local/pdf' ? 'read' :
       route === '/api/local/document' ? 'ai' : 'write';
     await auth.authorize(principal,scope);
@@ -264,7 +285,6 @@ export async function handleRequest(req,res) {
     }
     return json(res,404,{error:'Route not found.'});
   } catch (error) {
-    if (error.status === 401 && route === '/') res.setHeader('WWW-Authenticate','Basic realm="Experiment Studio", charset="UTF-8"');
     return json(res,error.status || 400,{error:error.message || 'Request failed.'});
   }
 }
