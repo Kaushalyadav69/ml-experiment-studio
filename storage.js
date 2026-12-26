@@ -7,17 +7,18 @@ export function createStore(dataDir, env = process.env) {
   const hosted = Boolean(env.VERCEL);
   if (!supabase && !remote && !hosted) mkdirSync(dataDir, {recursive:true});
   async function supabaseRequest(query, options = {}) {
+    let upstreamStatus;
     try {
       const response = await fetch(env.SUPABASE_URL.replace(/\/$/,'') + '/rest/v1/experiment_studio_collections' + query, {
         ...options,
         headers:{apikey:env.SUPABASE_SECRET_KEY, 'Content-Type':'application/json', ...options.headers},
         signal:AbortSignal.timeout(10000)
       });
-      if (!response.ok) throw new Error();
+      if (!response.ok) { upstreamStatus = response.status; throw new Error(); }
       const body = await response.text();
       return body ? JSON.parse(body) : null;
     } catch {
-      const error = new Error('Supabase storage is unavailable. Check the project connection and collection table.');
+      const error = new Error('Supabase storage is unavailable' + (upstreamStatus ? ' (HTTP ' + upstreamStatus + ')' : '') + '. Check the project connection and collection table.');
       error.status = 503;
       throw error;
     }
