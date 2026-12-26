@@ -30,7 +30,11 @@ Projects, experiments and comparison snapshots are stored in the data folder. Ke
 
 For Vercel, the app automatically uses browser-local storage when no hosted database is configured. Projects and reports then remain in that browser and are not shared across devices. PDF downloads send the selected report to the application for rendering. Clearing browser data removes the workspace. Local server data is not automatically transferred.
 
-For shared hosted storage, the application supports Upstash Redis REST storage using the environment variables UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN. Set GEMINI_API_KEY in the hosting environment to enable individual AI reports. Hosted storage currently uses whole-record collections and is intended for a small demonstration, with concurrent updates potentially overwriting each other.
+For Supabase storage, the application uses the project URL and server-side secret supplied as SUPABASE_URL and SUPABASE_SECRET_KEY. The table definition is in supabase/schema.sql. Supabase takes precedence over Upstash when configured. Set GEMINI_API_KEY in the hosting environment to enable individual AI reports.
+
+The hosted workspace is shared and currently has no user accounts. Anyone using the public application can view and modify its demo records. Do not enter private information. Storage uses whole collections, so simultaneous changes can overwrite one another. Local browser data is not automatically transferred.
+
+Upstash Redis remains an optional alternative using UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN.
 
 The hosted application is a prototype. The faculty requirement for authenticated external API access remains outstanding. Review the project requirements before submitting it for assessment.
 

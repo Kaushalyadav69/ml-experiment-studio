@@ -2,9 +2,26 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync } from '
 import path from 'node:path';
 
 export function createStore(dataDir, env = process.env) {
+  const supabase = Boolean(env.SUPABASE_URL && env.SUPABASE_SECRET_KEY);
   const remote = Boolean(env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN);
   const hosted = Boolean(env.VERCEL);
-  if (!remote && !hosted) mkdirSync(dataDir, {recursive:true});
+  if (!supabase && !remote && !hosted) mkdirSync(dataDir, {recursive:true});
+  async function supabaseRequest(query, options = {}) {
+    try {
+      const response = await fetch(env.SUPABASE_URL.replace(/\/$/,'') + '/rest/v1/experiment_studio_collections' + query, {
+        ...options,
+        headers:{apikey:env.SUPABASE_SECRET_KEY, 'Content-Type':'application/json', ...options.headers},
+        signal:AbortSignal.timeout(10000)
+      });
+      if (!response.ok) throw new Error();
+      const body = await response.text();
+      return body ? JSON.parse(body) : null;
+    } catch {
+      const error = new Error('Supabase storage is unavailable. Check the project connection and collection table.');
+      error.status = 503;
+      throw error;
+    }
+  }
   async function command(args) {
     try {
       const response = await fetch(env.UPSTASH_REDIS_REST_URL, {
@@ -23,7 +40,7 @@ export function createStore(dataDir, env = process.env) {
     }
   }
   function requireStorage() {
-    if (hosted && !remote) {
+    if (hosted && !remote && !supabase) {
       const error = new Error('Hosted storage is not configured.');
       error.status = 503;
       throw error;
@@ -32,6 +49,10 @@ export function createStore(dataDir, env = process.env) {
   return {
     async read(name) {
       requireStorage();
+      if (supabase) {
+        const rows = await supabaseRequest('?select=records&name=eq.' + encodeURIComponent(name));
+        return rows?.[0]?.records || [];
+      }
       if (remote) {
         const value = await command(['GET','experiment-studio:' + name]);
         return value ? JSON.parse(value) : [];
@@ -41,12 +62,17 @@ export function createStore(dataDir, env = process.env) {
     },
     async write(name, records) {
       requireStorage();
+      if (supabase) {
+        await supabaseRequest('?on_conflict=name', {method:'POST', headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
+          body:JSON.stringify({name,records})});
+        return;
+      }
       const value = JSON.stringify(records,null,2);
       if (remote) { await command(['SET','experiment-studio:' + name,value]); return; }
       const file = path.join(dataDir, name + '.json');
       writeFileSync(file + '.tmp',value);
       renameSync(file + '.tmp',file);
     },
-    configured: !hosted || remote
+    configured: !hosted || remote || supabase
   };
 }
