@@ -68,7 +68,7 @@ function enhanceMotion(root) {
   if (reduceMotion.matches || !('IntersectionObserver' in window) || !Element.prototype.animate) return;
   const animateNumber = el => {
     const value=Number(el.dataset.count);
-    if (!Number.isSafeInteger(value) || value<=0) return;
+    if (!Number.isSafeInteger(value) || value<10) return;
     const start=performance.now();
     const tick=now=>{
       if (reduceMotion.matches || !el.isConnected) { el.textContent=String(value); return; }
@@ -125,6 +125,7 @@ const detail = document.querySelector('#detail');
 const form = document.querySelector('#experiment-form');
 const titles = { dashboard:'Dashboard', projects:'Projects', compare:'Compare runs', reports:'Documentation', demos:'Demo library' };
 let records = [], comparisons = [], projects = [], page = 'dashboard', editing = null, selected = new Set(), search = '', toastTimer;
+let starterLoading = false;
 let activeProject = null, editingProject = null, presetProject = '';
 let editingVersion = null, projectVersion = null;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -363,16 +364,18 @@ function empty(message, description, action = '') {
   return '<div class="empty"><div class="empty-icon">' + icon('layers',24) + '</div><h3>' + message + '</h3><p>' + description + '</p>' + action + '</div>';
 }
 function dashboard() {
+  const starter = !projects.length && !records.length;
   const stats = [
     ['Projects',projects.length,'Experiment groups','folder','amber'],
     ['Experiments',records.length,'Saved model runs','layers','violet'],
     ['Models',new Set(records.map(r => r.model.toLowerCase())).size,'Distinct model names','cube','blue'],
     ['Reports',records.filter(r => r.report).length + comparisons.length,'Generated documents','file','mint']
   ];
-  return '<section class="banner"><div class="banner-copy"><div class="banner-kicker"><i></i> EXPERIMENT STUDIO</div><h1>Your ML workspace</h1><p>Track experiments, compare results and turn your work into clear AI-generated documentation.</p><div class="banner-actions">' + button('New experiment','new','plus','light') + button('Explore demos','demos','play','ghost-light') + '</div></div>' + mesh() + '</section>' +
+  return '<section class="banner"><div class="banner-copy"><div class="banner-kicker"><i></i> EXPERIMENT STUDIO</div><h1>Your ML workspace</h1><p>Track experiments, compare results and turn your work into clear AI-generated documentation.</p><div class="banner-actions">' + button('New experiment','new','plus',starter?'ghost-light':'light') + (starter ? button('Add starter demo','starter-demo','spark','light') : '') + button('Explore demos','demos','play','ghost-light') + '</div></div>' + mesh() + '</section>' +
+    (starter ? '<div class="guide-strip starter-guide">' + icon('spark',22) + '<div><strong>Start with a saved example</strong><p>Add one fictional project, two runs and a comparison report to this account. Your workspace is private to your login.</p></div></div>' : '') +
     '<div class="stats">' + stats.map(([label,value,caption,symbol,color]) => '<article class="stat ' + color + '"><div class="stat-icon">' + icon(symbol,22) + '</div><div><div class="stat-label">' + label + '</div><div class="stat-value"><span aria-hidden="true" data-count="' + value + '">' + value + '</span><span class="sr-only">' + value + '</span></div><div class="stat-caption">' + caption + '</div></div></article>').join('') + '</div>' +
     '<section class="panel"><div class="panelhead"><div><div class="eyebrow">WORKSPACE ACTIVITY</div><h2>Recent experiments</h2></div><div class="inline-actions">' + button('Compare runs','compare','compare','secondary') + button('View projects','projects','arrow','text-button') + '</div></div>' +
-    (records.length ? recentTable(records.slice(0,5)) : empty('No experiments yet','Add a run or explore a guided example.',button('Explore demos','demos','spark','secondary'))) + '</section>' +
+    (records.length ? recentTable(records.slice(0,5)) : empty('No experiments yet','Add a run or save the starter example.',button('Add starter demo','starter-demo','spark','secondary'))) + '</section>' +
     '<section class="panel"><div class="panelhead"><div><div class="eyebrow">ORGANIZATION</div><h2>Projects</h2></div>' + button('Manage projects','projects','arrow','text-button') + '</div>' +
     (projects.length ? '<div class="dashboard-projects">' + projects.slice(0,3).map(p =>
       '<button class="dashboard-project ' + folderColor(p.id) + '" data-action="project-view" data-id="' + esc(p.id) + '"><span class="folder-symbol">' + icon('folder',20) + '</span><span><strong>' + esc(p.name) + '</strong><small>' + records.filter(r=>r.projectId===p.id).length + ' runs</small></span>' + icon('arrow',16) + '</button>').join('') + '</div>' :
@@ -620,7 +623,7 @@ function metricInput(name = '', value = '') {
     '<input class="metric-value" type="number" step="any" aria-label="Metric value" placeholder="e.g. 0.92" value="' + esc(value) + '" required>' +
     '<button type="button" class="close" data-action="remove-metric" aria-label="Remove metric">×</button></div>';
 }
-async function loadDemo(d) {
+async function loadDemo(d,{starter=false}={}) {
   const marker = 'Demo scenario: ' + d.id;
   let project = projects.find(p => p.name === d.title);
   const needsRuns = d.runs.some(run => !records.some(r => r.name === run.name && r.notes.includes(marker)));
@@ -649,7 +652,18 @@ async function loadDemo(d) {
   }
   await refresh();
   selected = new Set(ids);
-  detail.close();
+  if (detail.open) detail.close();
+  if (starter) {
+    const exists = comparisons.some(c=>c.kind==='comparison' && Array.isArray(c.ids) &&
+      c.ids.length===ids.length && ids.every(id=>c.ids.includes(id)));
+    if (!exists) {
+      await request('/api/comparisons/document',{method:'POST',body:JSON.stringify({ids})});
+      await refresh();
+    }
+    navigate('dashboard');
+    toast('Starter project, runs and comparison report saved.');
+    return;
+  }
   navigate('compare');
   toast('Demo runs ready for comparison.');
 }
@@ -815,6 +829,16 @@ document.addEventListener('click', async e => {
     if (action === 'view') return experimentDetail(r);
     if (action === 'view-report') return reportDetail(r);
     if (action === 'view-comparison') return reportDetail(comparison);
+    if (action === 'starter-demo') {
+      if (starterLoading) return;
+      starterLoading = true;
+      document.querySelectorAll('[data-action="starter-demo"]').forEach(button=>{
+        button.disabled=true; button.textContent='Adding starter demo…';
+      });
+      try { await loadDemo(demos.find(item=>item.id==='students'),{starter:true}); }
+      finally { starterLoading=false; }
+      return;
+    }
     if (action === 'load-demo') {
       el.disabled = true; el.textContent = 'Adding runs…';
       await loadDemo(d); return;
@@ -855,6 +879,12 @@ document.addEventListener('click', async e => {
     if (action === 'generate-comparison') el.textContent = 'Generate comparison report';
     if (action === 'organize') el.textContent = 'Organize unassigned';
     if (action === 'load-demo') { el.textContent = 'Add both & compare'; await refresh().catch(() => {}); }
+    if (action === 'starter-demo') {
+      document.querySelectorAll('[data-action="starter-demo"]').forEach(button=>{
+        button.disabled=false; button.textContent='Add starter demo';
+      });
+      await refresh().catch(() => {});
+    }
   }
 });
 try {
