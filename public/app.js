@@ -727,5 +727,14 @@ try {
   const badge = document.querySelector('#ai-status');
   badge.innerHTML = '<i></i> ' + (status.geminiConfigured ? 'Gemini configured' : 'Gemini not configured');
   badge.classList.toggle('off',!status.geminiConfigured);
-  await refresh();
+  try {
+    await refresh();
+  } catch (error) {
+    if (!String(error.message).startsWith('Supabase storage is unavailable')) throw error;
+    browserMode = true;
+    document.querySelector('.sidebarfoot strong').textContent = 'Browser workspace';
+    document.querySelector('.sidebarfoot small').textContent = 'Supabase unavailable';
+    await refresh();
+    toast('Supabase is unavailable. Changes will be saved in this browser.');
+  }
 } catch (error) { content.textContent = 'Could not load workspace: ' + error.message; }
