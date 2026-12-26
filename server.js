@@ -79,7 +79,7 @@ function json(res, status, value) {
 async function generateReport(record, comparison = false) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return { error: 'Gemini is not configured. Add GEMINI_API_KEY to the project .env file and restart the server.', status: 503 };
-  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const instruction = comparison === 'suggestions'
     ? 'Provide a concise Markdown set of practical experiment improvement suggestions. Explain what to try next, why, and how to evaluate it. Separate observations from hypotheses. Consider missing inputs, evaluation splits and reproducibility. Avoid claiming an improvement has already been measured.'
     : comparison
