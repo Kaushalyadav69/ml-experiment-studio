@@ -730,11 +730,11 @@ try {
   try {
     await refresh();
   } catch (error) {
-    if (!String(error.message).startsWith('Supabase storage is unavailable')) throw error;
+    if (!/^(Supabase|PostgreSQL) storage is unavailable/.test(String(error.message))) throw error;
     browserMode = true;
     document.querySelector('.sidebarfoot strong').textContent = 'Browser workspace';
-    document.querySelector('.sidebarfoot small').textContent = 'Supabase unavailable';
+    document.querySelector('.sidebarfoot small').textContent = 'Hosted database unavailable';
     await refresh();
-    toast('Supabase is unavailable. Changes will be saved in this browser.');
+    toast('Hosted database is unavailable. Changes will be saved in this browser.');
   }
 } catch (error) { content.textContent = 'Could not load workspace: ' + error.message; }

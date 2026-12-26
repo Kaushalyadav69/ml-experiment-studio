@@ -30,7 +30,7 @@ Projects, experiments and comparison snapshots are stored in the data folder. Ke
 
 For Vercel, the app automatically uses browser-local storage when no hosted database is configured. Projects and reports then remain in that browser and are not shared across devices. PDF downloads send the selected report to the application for rendering. Clearing browser data removes the workspace. Local server data is not automatically transferred.
 
-For Supabase storage, the application uses the project URL and server-side secret supplied as SUPABASE_URL and SUPABASE_SECRET_KEY. The table definition is in supabase/schema.sql. Supabase takes precedence over Upstash when configured. Set GEMINI_API_KEY in the hosting environment to enable individual AI reports.
+For Neon PostgreSQL, the application uses DATABASE_URL and creates its collection table on first use. Neon takes precedence over Supabase and Upstash. For Supabase storage, the application uses SUPABASE_URL and SUPABASE_SECRET_KEY. The table definition is in supabase/schema.sql. Set GEMINI_API_KEY in the hosting environment to enable individual AI reports.
 
 The hosted workspace is shared and currently has no user accounts. Anyone using the public application can view and modify its demo records. Do not enter private information. Storage uses whole collections, so simultaneous changes can overwrite one another. Local browser data is not automatically transferred.
 

@@ -1,11 +1,32 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync } from 'node:fs';
 import path from 'node:path';
 
-export function createStore(dataDir, env = process.env) {
+export function createStore(dataDir, env = process.env, dependencies = {}) {
+  const neon = Boolean(env.DATABASE_URL);
   const supabase = Boolean(env.SUPABASE_URL && env.SUPABASE_SECRET_KEY);
   const remote = Boolean(env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN);
   const hosted = Boolean(env.VERCEL);
-  if (!supabase && !remote && !hosted) mkdirSync(dataDir, {recursive:true});
+  if (!neon && !supabase && !remote && !hosted) mkdirSync(dataDir, {recursive:true});
+  let neonClient;
+  async function postgres() {
+    if (!neonClient) neonClient = (async () => {
+      const factory = dependencies.neonFactory || (await import('@neondatabase/serverless')).neon;
+      const sql = factory(env.DATABASE_URL);
+      await sql`create table if not exists experiment_studio_collections (
+        name text primary key, records jsonb not null default '[]'::jsonb
+      )`;
+      return sql;
+    })().catch(error => { neonClient = null; throw error; });
+    return neonClient;
+  }
+  async function postgresRequest(operation) {
+    try { return await operation(await postgres()); }
+    catch {
+      const error = new Error('PostgreSQL storage is unavailable.');
+      error.status = 503;
+      throw error;
+    }
+  }
   async function supabaseRequest(query, options = {}) {
     let upstreamStatus;
     try {
@@ -41,7 +62,7 @@ export function createStore(dataDir, env = process.env) {
     }
   }
   function requireStorage() {
-    if (hosted && !remote && !supabase) {
+    if (hosted && !neon && !remote && !supabase) {
       const error = new Error('Hosted storage is not configured.');
       error.status = 503;
       throw error;
@@ -50,6 +71,10 @@ export function createStore(dataDir, env = process.env) {
   return {
     async read(name) {
       requireStorage();
+      if (neon) return postgresRequest(async sql => {
+        const rows = await sql`select records from experiment_studio_collections where name = ${name}`;
+        return rows[0]?.records || [];
+      });
       if (supabase) {
         const rows = await supabaseRequest('?select=records&name=eq.' + encodeURIComponent(name));
         return rows?.[0]?.records || [];
@@ -63,6 +88,12 @@ export function createStore(dataDir, env = process.env) {
     },
     async write(name, records) {
       requireStorage();
+      if (neon) {
+        await postgresRequest(sql => sql`insert into experiment_studio_collections (name, records)
+          values (${name}, ${JSON.stringify(records)}::jsonb)
+          on conflict (name) do update set records = excluded.records`);
+        return;
+      }
       if (supabase) {
         await supabaseRequest('?on_conflict=name', {method:'POST', headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
           body:JSON.stringify({name,records})});
@@ -74,6 +105,6 @@ export function createStore(dataDir, env = process.env) {
       writeFileSync(file + '.tmp',value);
       renameSync(file + '.tmp',file);
     },
-    configured: !hosted || remote || supabase
+    configured: !hosted || neon || remote || supabase
   };
 }
