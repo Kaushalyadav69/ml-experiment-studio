@@ -65,8 +65,8 @@ export function createAuth(repo, env = process.env) {
     await rate('register:'+ipFor(req),5,600);
     const address=String(input.email || '').trim().toLowerCase(), supplied=input.password;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length>254 ||
-        typeof supplied!=='string' || supplied.length<16 || supplied.length>256)
-      throw denied('Enter a valid email and a password of 16 to 256 characters.',400);
+        typeof supplied!=='string' || supplied.length<10 || supplied.length>256)
+      throw denied('Enter a valid email and a password of 10 to 256 characters.',400);
     if (address===email) throw denied('Unable to create this account. Try signing in.',409);
     const user={id:userId(address),email:address,passwordHash:await hashPassword(supplied),role:'user'};
     await repo.identity('addUser',user);

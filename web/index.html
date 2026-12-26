@@ -25,14 +25,19 @@
       </nav>
       <div class="sidebarfoot">
         <div class="workspace-icon" data-icon="flask"></div>
-        <div><strong>Local workspace</strong><small>ML project studio</small></div>
+        <div><strong>Personal workspace</strong><small>ML project studio</small></div>
       </div>
-      <button class="nav" id="sign-out" type="button"><span>Sign out</span></button>
     </aside>
     <main>
       <header class="topbar">
         <div class="breadcrumbs"><span data-icon="folder"></span><span>Workspace</span><b>›</b><strong id="breadcrumb">Dashboard</strong></div>
-        <span id="ai-status" class="status"><i></i> Checking Gemini</span>
+        <div class="topbar-actions">
+          <span id="ai-status" class="status"><i></i> Checking Gemini</span>
+          <button class="sign-out-button" id="sign-out" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17v3H4V4h6v3M9 12h12m-4-4 4 4-4 4"/></svg>
+            <span>Sign out</span>
+          </button>
+        </div>
       </header>
       <div id="content" class="content" aria-live="polite"></div>
     </main>

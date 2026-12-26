@@ -1,10 +1,15 @@
 import { browserRequest } from './local-workspace.js';
 document.querySelector('#sign-out')?.addEventListener('click',async()=>{
+  const button=document.querySelector('#sign-out');
+  button.disabled=true;
   try {
     const response=await fetch('/api/session/logout',{method:'POST'});
     if (!response.ok) throw new Error('Could not sign out.');
     location.replace('/');
-  } catch { alert('Could not sign out. Please try again.'); }
+  } catch {
+    button.disabled=false;
+    alert('Could not sign out. Please try again.');
+  }
 });
 let browserMode = false;
 const content = document.querySelector('#content');

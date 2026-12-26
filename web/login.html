@@ -3,35 +3,68 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in · Experiment Studio</title>
-  <link rel="stylesheet" href="/style.css">
-  <style>
-    .login-page{min-height:100vh;display:grid;place-items:center;padding:24px}
-    .login-card{width:min(100%,420px);background:white;border:1px solid #dce1ed;border-radius:18px;padding:32px;box-shadow:0 14px 45px #17213b14}
-    .login-card h1{margin:8px 0;font-size:28px;color:#17213b}
-    .login-card p{color:#59647a;margin:0 0 22px}
-    .login-card form,.login-card label{display:grid;gap:10px}
-    .login-card form{gap:18px}
-    .login-card input{width:100%;padding:12px;border:1px solid #c8d0e0;border-radius:8px;font:inherit}
-    .login-card .primary{width:100%;padding:12px}
-    .login-card .error{margin:0;color:#a51d30}
-    .login-card .login-switch{margin:18px 0 0;text-align:center}
-  </style>
+  <meta name="theme-color" content="#171f38">
+  <title>Welcome · Experiment Studio</title>
+  <link rel="stylesheet" href="/auth.css">
   <script src="/login.js" defer></script>
 </head>
 <body>
-  <main class="login-page">
-    <section class="login-card" aria-labelledby="login-title">
-      <div class="eyebrow">EXPERIMENT STUDIO</div>
-      <h1 id="login-title">Sign in</h1>
-      <p id="login-description">Access your ML experiment workspace.</p>
-      <form id="login-form" method="post" action="/api/session">
-        <label>Email<input name="email" type="email" autocomplete="username" required maxlength="254"></label>
-        <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
-        <p class="error" id="login-error" role="alert"></p>
-        <button class="primary" type="submit">Sign in</button>
-      </form>
-      <p class="login-switch"><button class="text-button" id="switch-mode" type="button">New here? Create an account</button></p>
+  <main class="auth-layout">
+    <section class="auth-intro" aria-labelledby="intro-title">
+      <div class="auth-brand">
+        <span class="auth-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>
+        </span>
+        <span>Experiment <strong>Studio</strong></span>
+      </div>
+      <div class="intro-copy">
+        <span class="intro-label"><i></i> ML WORKSPACE</span>
+        <h1 id="intro-title">Your experiments,<br>in one place.</h1>
+        <p>Organize projects, track model results, and compare runs in your own workspace.</p>
+      </div>
+      <div class="preview-art" aria-hidden="true">
+        <svg viewBox="0 0 470 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a596ff" stop-opacity=".42"/><stop offset="1" stop-color="#a596ff" stop-opacity="0"/></linearGradient>
+            <linearGradient id="chart-line" x1="35" y1="180" x2="420" y2="50" gradientUnits="userSpaceOnUse"><stop stop-color="#818dff"/><stop offset="1" stop-color="#d0a7ff"/></linearGradient>
+          </defs>
+          <rect x="1" y="1" width="468" height="238" rx="17" fill="#202b4b" stroke="#58638b"/>
+          <circle cx="23" cy="22" r="4" fill="#a396ff"/><circle cx="38" cy="22" r="4" fill="#68769e"/><circle cx="53" cy="22" r="4" fill="#68769e"/>
+          <path d="M1 42H469" stroke="#465476"/>
+          <text x="25" y="69" fill="#d3d9f5" font-size="12" font-family="Segoe UI,Arial,sans-serif" font-weight="600">Model performance</text>
+          <path d="M26 91H443M26 125H443M26 159H443M26 193H443" stroke="#39476a" stroke-dasharray="4 5"/>
+          <path d="M27 190 82 176 134 163 187 139 239 147 292 113 344 101 394 80 442 65V213H27Z" fill="#7564df" opacity=".22"/>
+          <path d="M27 190 82 176 134 163 187 139 239 147 292 113 344 101 394 80 442 65" stroke="url(#chart-line)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="m27 202 55-9 52-8 53-13 52 5 53-22 52-7 50-13 48-9" stroke="#56c9bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
+          <circle cx="442" cy="65" r="6" fill="#d4b7ff" stroke="#51439c" stroke-width="3"/>
+        </svg>
+      </div>
+      <div class="intro-tags"><span>Project tracking</span><span>Run comparisons</span><span>Reports</span></div>
+    </section>
+    <section class="auth-panel" aria-labelledby="auth-title">
+      <div class="auth-card">
+        <div class="auth-mobile-brand">Experiment <strong>Studio</strong></div>
+        <p class="auth-kicker">WELCOME TO THE STUDIO</p>
+        <h2 id="auth-title">Sign in</h2>
+        <p id="auth-description" class="auth-description">Access your ML experiment workspace.</p>
+        <div class="mode-switch" aria-label="Account access">
+          <button type="button" id="mode-login" aria-pressed="true">Sign in</button>
+          <button type="button" id="mode-register" aria-pressed="false">Create account</button>
+        </div>
+        <form id="login-form" method="post" action="/api/session">
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" autocomplete="username" placeholder="you@example.com" required maxlength="254">
+          <label for="password">Password</label>
+          <div class="password-field">
+            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required maxlength="256" aria-describedby="password-hint">
+            <button type="button" id="toggle-password" aria-label="Show password" aria-pressed="false">Show</button>
+          </div>
+          <p id="password-hint" class="password-hint" hidden>Use at least 10 characters.</p>
+          <p id="login-error" class="auth-error" role="alert" hidden></p>
+          <button id="submit-auth" class="auth-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="auth-foot"><span aria-hidden="true">◇</span> Your workspace is private to your account.</p>
+      </div>
     </section>
   </main>
 </body>

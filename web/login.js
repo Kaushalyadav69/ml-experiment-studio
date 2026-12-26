@@ -1,30 +1,68 @@
 const form=document.querySelector('#login-form');
 const error=document.querySelector('#login-error');
-const switchMode=document.querySelector('#switch-mode');
-const title=document.querySelector('#login-title');
-const description=document.querySelector('#login-description');
+const loginMode=document.querySelector('#mode-login');
+const registerMode=document.querySelector('#mode-register');
+const title=document.querySelector('#auth-title');
+const description=document.querySelector('#auth-description');
+const password=form.elements.password;
+const hint=document.querySelector('#password-hint');
+const toggle=document.querySelector('#toggle-password');
+const submit=document.querySelector('#submit-auth');
 let registering=false;
-switchMode.addEventListener('click',()=>{
-  registering=!registering;
-  title.textContent=registering?'Create account':'Sign in';
-  description.textContent=registering?'Create your own ML experiment workspace.':'Access your ML experiment workspace.';
-  form.querySelector('button').textContent=registering?'Create account':'Sign in';
-  form.elements.password.autocomplete=registering?'new-password':'current-password';
-  form.elements.password.minLength=registering?16:1;
-  form.elements.password.value='';
-  switchMode.textContent=registering?'Already have an account? Sign in':'New here? Create an account';
+
+function setMode(next) {
+  registering=next;
+  loginMode.setAttribute('aria-pressed',String(!next));
+  registerMode.setAttribute('aria-pressed',String(next));
+  title.textContent=next?'Create your account':'Sign in';
+  description.textContent=next?'Set up a private workspace for your ML projects.':'Access your ML experiment workspace.';
+  password.autocomplete=next?'new-password':'current-password';
+  password.minLength=next?10:1;
+  password.value='';
+  password.type='password';
+  toggle.textContent='Show';
+  toggle.setAttribute('aria-label','Show password');
+  toggle.setAttribute('aria-pressed','false');
+  hint.hidden=!next;
+  error.hidden=true;
   error.textContent='';
+  submit.replaceChildren(document.createTextNode(next?'Create account ':'Sign in '));
+  const arrow=document.createElement('span');
+  arrow.setAttribute('aria-hidden','true');
+  arrow.textContent='→';
+  submit.append(arrow);
+}
+loginMode.addEventListener('click',()=>{if(registering) setMode(false);});
+registerMode.addEventListener('click',()=>{if(!registering) setMode(true);});
+toggle.addEventListener('click',()=>{
+  const show=password.type==='password';
+  password.type=show?'text':'password';
+  toggle.textContent=show?'Hide':'Show';
+  toggle.setAttribute('aria-label',show?'Hide password':'Show password');
+  toggle.setAttribute('aria-pressed',String(show));
 });
 form.addEventListener('submit',async event=>{
   event.preventDefault();
-  const button=form.querySelector('button'), fields=new FormData(form);
-  button.disabled=true; error.textContent='';
+  const fields=new FormData(form);
+  submit.disabled=true;
+  loginMode.disabled=true;
+  registerMode.disabled=true;
+  error.hidden=true;
+  error.textContent='';
   try {
-    const response=await fetch(registering?'/api/session/register':'/api/session',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({email:fields.get('email'),password:fields.get('password')})});
+    const response=await fetch(registering?'/api/session/register':'/api/session',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email:fields.get('email'),password:fields.get('password')})
+    });
     const result=await response.json();
-    if (!response.ok) throw new Error(result.error || 'Sign in failed.');
+    if (!response.ok) throw new Error(result.error || 'Could not continue. Please try again.');
     location.replace('/');
-  } catch (err) { error.textContent=err.message || 'Sign in failed. Please try again.'; }
-  finally { button.disabled=false; }
+  } catch (err) {
+    error.textContent=err.message || 'Could not continue. Please try again.';
+    error.hidden=false;
+  } finally {
+    submit.disabled=false;
+    loginMode.disabled=false;
+    registerMode.disabled=false;
+  }
 });

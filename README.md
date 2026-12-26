@@ -19,6 +19,8 @@ Create a project, add experiments with their recorded metrics, and select two to
 
 The configured administrator owns the original shared workspace after migration. New visitors can create an isolated user workspace on the sign-in page. Registration is rate-limited and passwords are hashed. Email ownership is not verified, and password recovery is not configured. The sign-in page uses an HttpOnly, SameSite=Strict session cookie that expires after eight hours. Changing the administrator password invalidates sessions. Administrators can also create accounts with POST /api/users. Each account can create and revoke its own API keys through /api/keys. Keys are displayed once and stored as hashes. Use HTTPS outside localhost. Never put credentials in source control, logs or screenshots.
 
+New user passwords must contain 10 to 256 characters. The configured administrator password remains at least 16 characters because it also protects session signing.
+
 Open /api/docs after signing in for endpoint documentation. The machine-readable specification is at /api/openapi.json. Send external requests with `Authorization: Bearer YOUR_KEY`. Keys can have read, write and ai scopes. Generating a saved AI report requires write and ai. Account and key management require workspace login.
 
 For example, with curl, `--user your-email@example.com` prompts for the password. POST JSON to /api/keys with a label and scopes such as `{"label":"monitor","scopes":["read"]}`. Store the returned key securely. Use a read key with `npm run health` after setting STUDIO_URL and STUDIO_HEALTH_API_KEY in the environment.

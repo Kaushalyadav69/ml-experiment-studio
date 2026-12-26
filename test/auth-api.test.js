@@ -40,8 +40,11 @@ test('workspace authentication, ownership, API scopes, revocation and CSRF',asyn
     assert.equal((await sessionCall('/api/projects','POST',{name:'Blocked'},'https://other.example')).status,403);
     const logout=await sessionCall('/api/session/logout','POST');
     assert.equal(logout.status,200); assert.match(logout.headers.get('set-cookie'),/Max-Age=0/);
-    const registration=await call('/api/session/register','POST','',{email:'new@example.test',password:'new-user-password-1234'});
+    const tooShort=await call('/api/session/register','POST','',{email:'short@example.test',password:'123456789'});
+    assert.equal(tooShort.status,400);
+    const registration=await call('/api/session/register','POST','',{email:'new@example.test',password:'1234567890'});
     assert.equal(registration.status,201);
+    assert.equal((await call('/api/session','POST','',{email:'new@example.test',password:'1234567890'})).status,200);
     const newCookie=registration.headers.get('set-cookie').split(';')[0];
     assert.equal((await fetch(base+'/api/projects',{headers:{cookie:newCookie}})).status,200);
     assert.equal((await call('/api/session/register','POST','',{email:admin,password})).status,409);

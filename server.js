@@ -111,7 +111,7 @@ export async function handleRequest(req,res) {
       status:res.statusCode,durationMs:Date.now()-started}));
   });
   try {
-    const publicFiles={'/login.js':['login.js','text/javascript'],'/style.css':['style.css','text/css']};
+    const publicFiles={'/login.js':['login.js','text/javascript'],'/auth.css':['auth.css','text/css'],'/style.css':['style.css','text/css']};
     if (method==='GET' && publicFiles[route]) {
       const [file,type]=publicFiles[route];
       res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});
@@ -164,8 +164,8 @@ export async function handleRequest(req,res) {
       const input = await body(req), email = String(input.email || '').trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || email === auth.email)
         fail('Provide a valid, unused email address.');
-      if (typeof input.password !== 'string' || input.password.length < 16 || input.password.length > 256)
-        fail('Password must contain 16 to 256 characters.');
+      if (typeof input.password !== 'string' || input.password.length < 10 || input.password.length > 256)
+        fail('Password must contain 10 to 256 characters.');
       const user = {id:userId(email),email,passwordHash:await hashPassword(input.password),role:'user'};
       await repo.identity('addUser',user); return json(res,201,{id:user.id,email,role:user.role});
     }

@@ -12,7 +12,7 @@ const paths = {
   '/api/session':{post:operation('Sign in and receive an HttpOnly session cookie','public',{security:[],
     requestBody:body({type:'object',required:['email','password'],properties:{email:{type:'string',format:'email'},password:{type:'string',writeOnly:true}}})})},
   '/api/session/register':{post:operation('Create an isolated user workspace','public',{security:[],
-    requestBody:body({type:'object',required:['email','password'],properties:{email:{type:'string',format:'email'},password:{type:'string',minLength:16,maxLength:256,writeOnly:true}}})})},
+    requestBody:body({type:'object',required:['email','password'],properties:{email:{type:'string',format:'email'},password:{type:'string',minLength:10,maxLength:256,writeOnly:true}}})})},
   '/api/session/logout':{post:operation('Clear the workspace session cookie','workspace login')},
   '/api/health':{get:operation('Check database connectivity','read')},
   '/api/projects':{get:operation('List your projects','read'),post:operation('Create project','write',{requestBody:body(ref('Project'))})},
@@ -31,7 +31,7 @@ const paths = {
   '/api/keys':{get:operation('List your API keys','workspace login only'),post:operation('Create a scoped API key, shown once','workspace login only',
     {requestBody:body({type:'object',required:['label','scopes'],properties:{label:string,scopes:{type:'array',items:{type:'string',enum:['read','write','ai']}}}})})},
   '/api/keys/{id}':{parameters:[id],delete:operation('Revoke your API key','workspace login only')},
-  '/api/users':{post:operation('Create a workspace user','administrator login only',{requestBody:body({type:'object',required:['email','password'],properties:{email:{type:'string',format:'email'},password:{type:'string',minLength:16,maxLength:256,writeOnly:true}}})})}
+  '/api/users':{post:operation('Create a workspace user','administrator login only',{requestBody:body({type:'object',required:['email','password'],properties:{email:{type:'string',format:'email'},password:{type:'string',minLength:10,maxLength:256,writeOnly:true}}})})}
 };
 export const openapi = {openapi:'3.1.0',info:{title:'Experiment Studio API',version:'2.0.0',
   description:'Use HTTP Basic with a workspace account, or Authorization: Bearer <key> for scoped external access.'},

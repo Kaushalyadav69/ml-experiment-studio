@@ -31,6 +31,17 @@ nav{display:grid;gap:5px}
 .sidebarfoot small{color:#9ca9c6;margin-top:3px}
 main{min-width:0;flex:1}
 .topbar{height:66px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(22px,3.2vw,50px);gap:12px}
+.topbar{position:sticky;top:0;z-index:5}
+.topbar-actions{display:flex;align-items:center;gap:12px}
+.sign-out-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:8px 13px;border:1px solid #d5d8e7;border-radius:10px;background:#f6f5ff;color:#4838aa;font-size:13px;font-weight:700;white-space:nowrap}
+.sign-out-button svg{width:18px;height:18px}
+.sign-out-button:hover{background:#eae6ff;border-color:#b5aaf4}
+@media(max-width:600px){
+  .topbar-actions{gap:6px}
+  .topbar .breadcrumbs>span,.topbar .breadcrumbs>b{display:none}
+  .topbar .status{font-size:10px;padding:5px 7px}
+  .sign-out-button{padding:7px 9px;font-size:12px;gap:5px}
+}
 .breadcrumbs{display:flex;align-items:center;gap:11px;color:var(--muted);font-size:13px}
 .breadcrumbs b{font-size:20px;color:#a0a8bc;font-weight:400}
 .breadcrumbs strong{color:var(--ink);font-weight:650}
