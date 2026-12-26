@@ -346,7 +346,113 @@ function mesh() {
     const t = -1.15 + i / 18 * 2.3;
     lines += '<path d="' + line(t,false) + '"/><path d="' + line(t,true) + '"/>';
   }
-  return '<div class="mesh-art" aria-hidden="true"><svg viewBox="0 0 410 235" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="meshcolor" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#bfaaff"/><stop offset=".5" stop-color="#8078ff"/><stop offset="1" stop-color="#68e5de"/></linearGradient></defs><g fill="none" stroke="url(#meshcolor)" stroke-width="1.05" opacity=".82">' + lines + '</g></svg><span class="mesh-label"><i></i> Model landscape</span></div>';
+  return '<div class="mesh-art" aria-hidden="true"><canvas class="mesh-canvas" width="440" height="250"></canvas><span class="mesh-label"><i></i> Live model landscape</span></div>';
+}
+let meshFrame = null;
+function startLiveMesh(root) {
+  if (meshFrame) { cancelAnimationFrame(meshFrame); meshFrame = null; }
+  const banner = root.querySelector('.banner');
+  const canvas = root.querySelector('.mesh-canvas');
+  if (!banner || !canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  let targetTiltX = 0, targetTiltY = 0, tiltX = 0, tiltY = 0;
+  let pulseBoost = 0;
+
+  const onMove = e => {
+    const rect = banner.getBoundingClientRect();
+    const rx = e.clientX - rect.left;
+    const ry = e.clientY - rect.top;
+    banner.style.setProperty('--bx', rx.toFixed(1) + 'px');
+    banner.style.setProperty('--by', ry.toFixed(1) + 'px');
+    targetTiltX = ((rx / rect.width) - 0.5) * 2;
+    targetTiltY = ((ry / rect.height) - 0.5) * 2;
+    pulseBoost = 1;
+  };
+  const onLeave = () => { targetTiltX = 0; targetTiltY = 0; pulseBoost = 0; };
+  banner.addEventListener('pointermove', onMove, { passive: true });
+  banner.addEventListener('pointerleave', onLeave, { passive: true });
+
+  const draw = now => {
+    if (!canvas.isConnected) { meshFrame = null; return; }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth || 440;
+    const h = canvas.clientHeight || 250;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const t = reduceMotion.matches ? 0 : now * 0.0012;
+    tiltX += (targetTiltX - tiltX) * 0.06;
+    tiltY += (targetTiltY - tiltY) * 0.06;
+
+    const cx = w * 0.52 + tiltX * 12;
+    const cy = h * 0.52 + tiltY * 8;
+    const sx = w * 0.175;
+    const sy = h * 0.115;
+
+    const project = (x, y) => {
+      const wave1 = Math.sin(x * 2.5 + y * 2.0 + t * 1.35) * (16 + pulseBoost * 3);
+      const wave2 = Math.cos(x * 3.1 - y * 1.5 - t * 0.95) * 10;
+      const ripple = Math.sin(Math.hypot(x - tiltX * 0.6, y - tiltY * 0.6) * 3.5 - t * 2.2) * (3.5 * (0.4 + pulseBoost * 0.6));
+      const z = wave1 + wave2 + ripple;
+      return [cx + (x - y) * sx, cy + (x + y) * sy - z];
+    };
+
+    const grad = ctx.createLinearGradient(w * 0.1, h * 0.1, w * 0.9, h * 0.9);
+    grad.addColorStop(0, '#c8b8ff');
+    grad.addColorStop(0.5, '#867dff');
+    grad.addColorStop(1, '#68e5de');
+
+    ctx.lineWidth = 1.05;
+    ctx.strokeStyle = grad;
+
+    const grid = 19;
+    const steps = 36;
+    for (let i = 0; i < grid; i++) {
+      const fixed = -1.15 + (i / (grid - 1)) * 2.3;
+      const edgeFade = 1 - Math.abs(fixed) / 1.45;
+      ctx.globalAlpha = Math.max(0.18, edgeFade * 0.78);
+
+      ctx.beginPath();
+      for (let j = 0; j <= steps; j++) {
+        const u = -1.15 + (j / steps) * 2.3;
+        const [px, py] = project(fixed, u);
+        j === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      ctx.beginPath();
+      for (let j = 0; j <= steps; j++) {
+        const u = -1.15 + (j / steps) * 2.3;
+        const [px, py] = project(u, fixed);
+        j === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    // Floating luminous nodes at key surface intersections
+    const nodes = [[-0.6, -0.4], [0.1, 0.2], [0.7, -0.2], [-0.2, 0.7], [0.45, 0.55]];
+    for (let k = 0; k < nodes.length; k++) {
+      const [nx, ny] = nodes[k];
+      const [px, py] = project(nx, ny);
+      const pulse = 0.55 + 0.45 * Math.sin(t * 2.1 + k * 1.4);
+      ctx.globalAlpha = 0.35 + pulse * 0.55;
+      ctx.fillStyle = k % 2 === 0 ? '#75e2d6' : '#d6c8ff';
+      ctx.beginPath();
+      ctx.arc(px, py, 2.2 + pulse * 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.globalAlpha = 1;
+    if (!reduceMotion.matches) meshFrame = requestAnimationFrame(draw);
+  };
+
+  meshFrame = requestAnimationFrame(draw);
 }
 function demoCard(d) {
   return '<article class="demo-card ' + d.color + '"><div class="demo-top"><div class="demo-icon">' + icon(d.icon,25) + '</div><span class="type-tag">' + d.type + '</span></div><h3>' + d.title + '</h3><p>' + d.description + '</p><button class="card-link" data-action="demo" data-id="' + d.id + '">Explore example ' + icon('arrow',16) + '</button></article>';
@@ -464,6 +570,7 @@ function render() {
       (cards.length ? '<div class="report-grid">' + cards.map(r => '<article class="report-card"><div class="stat-icon violet">' + icon(r.comparison ? 'compare' : 'file',22) + '</div><h3>' + esc(r.name) + '</h3><p>' + esc(r.comparison ? 'Comparison report' : r.model) + ' · ' + esc(date(r.createdAt)) + '</p><div class="actions">' + button('Read report',r.comparison ? 'view-comparison' : 'view-report','file','secondary',r.id) + button('Download PDF',r.comparison ? 'pdf-comparison' : 'pdf-report','file','primary',r.id) + '</div></article>').join('') + '</div>' : empty('No reports yet','Compare runs to generate a detailed PDF report.',button('Compare runs','compare','compare','secondary')));
   }
   enhanceMotion(content);
+  startLiveMesh(content);
 }
 function compareView() {
   if (!records.length) return empty('No runs to compare','Add experiments or choose a guided example.',button('Explore demos','demos','spark','secondary'));
