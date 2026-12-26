@@ -12,7 +12,10 @@ import { openapi, docsPage } from './openapi.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 if (existsSync(path.join(root,'.env'))) process.loadEnvFile(path.join(root,'.env'));
-const repo = createRepository({directory:process.env.DATA_DIR || path.join(root,'data')});
+// Preview deployments must explicitly select an isolated database.
+const storageEnv = process.env.VERCEL_ENV === 'preview'
+  ? {...process.env,DATABASE_URL:process.env.STUDIO_PREVIEW_DATABASE_URL} : process.env;
+const repo = createRepository({env:storageEnv,directory:process.env.DATA_DIR || path.join(root,'data')});
 const auth = createAuth(repo);
 const fail = (message,status=400) => { throw Object.assign(new Error(message),{status}); };
 const now = () => new Date().toISOString();

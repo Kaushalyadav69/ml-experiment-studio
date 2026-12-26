@@ -11,7 +11,10 @@ const failure = (message, status) => Object.assign(new Error(message), {status})
 export function createRepository({env = process.env, directory = path.resolve('data'), neonFactory, allowLegacy = false} = {}) {
   const hosted = Boolean(env.VERCEL || env.NODE_ENV === 'production');
   const url = env.DATABASE_URL;
-  if (hosted && !url) throw failure('DATABASE_URL is required in production.', 503);
+  if (hosted && !url) {
+    const unavailable = async () => { throw failure('A database connection is required for this environment.',503); };
+    return {list:unavailable,get:unavailable,put:unavailable,remove:unavailable,identity:unavailable,health:unavailable};
+  }
   let client;
   async function database() {
     if (!client) client = (async () => {

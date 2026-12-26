@@ -27,7 +27,7 @@ Updates to projects and experiments require the version returned by the last rea
 
 ## Deploy and migrate existing Neon data
 
-Use a maintenance window to prevent writes to the old shared workspace during migration. Test on a separate Neon branch and Vercel preview first. The new application refuses to use nonempty legacy collections until migration is marked complete.
+Use a maintenance window to prevent writes to the old shared workspace during migration. Test on a separate Neon branch and Vercel preview first. Set STUDIO_PREVIEW_DATABASE_URL in Vercel Preview to the isolated branch connection string and configure separate Preview admin credentials. Preview intentionally ignores DATABASE_URL. The new application refuses to use nonempty legacy collections until migration is marked complete.
 
 1. In Vercel project settings, configure DATABASE_URL, STUDIO_ADMIN_EMAIL and STUDIO_ADMIN_PASSWORD for the target environment. Set GEMINI_API_KEY if AI is needed. Use secret settings for credentials. Keep STUDIO_AUTH_DISABLED unset.
 2. Back up the database before migration. With PostgreSQL client tools installed, set DATABASE_URL securely in the local environment or private .env, then run `npm run backup -- C:\\private\\studio-before.dump`. Choose an existing private directory outside the repository. Verify the dump with `pg_restore --list` and test restoration on a separate database. Backups contain sensitive data.
