@@ -15,6 +15,7 @@
     .login-card input{width:100%;padding:12px;border:1px solid #c8d0e0;border-radius:8px;font:inherit}
     .login-card .primary{width:100%;padding:12px}
     .login-card .error{margin:0;color:#a51d30}
+    .login-card .login-switch{margin:18px 0 0;text-align:center}
   </style>
   <script src="/login.js" defer></script>
 </head>
@@ -23,13 +24,14 @@
     <section class="login-card" aria-labelledby="login-title">
       <div class="eyebrow">EXPERIMENT STUDIO</div>
       <h1 id="login-title">Sign in</h1>
-      <p>Access your ML experiment workspace.</p>
+      <p id="login-description">Access your ML experiment workspace.</p>
       <form id="login-form" method="post" action="/api/session">
         <label>Email<input name="email" type="email" autocomplete="username" required maxlength="254"></label>
         <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
         <p class="error" id="login-error" role="alert"></p>
         <button class="primary" type="submit">Sign in</button>
       </form>
+      <p class="login-switch"><button class="text-button" id="switch-mode" type="button">New here? Create an account</button></p>
     </section>
   </main>
 </body>

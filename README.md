@@ -17,7 +17,7 @@ Create a project, add experiments with their recorded metrics, and select two to
 
 ## Accounts and external API
 
-The configured administrator owns the original shared workspace after migration. The sign-in page uses an HttpOnly, SameSite=Strict session cookie that expires after eight hours. Changing the administrator password invalidates sessions. Create additional isolated accounts with POST /api/users using the administrator's workspace login. Each account can create and revoke its own API keys through /api/keys. Keys are displayed once and stored as hashes. Use HTTPS outside localhost. Never put credentials in source control, logs or screenshots.
+The configured administrator owns the original shared workspace after migration. New visitors can create an isolated user workspace on the sign-in page. Registration is rate-limited and passwords are hashed. Email ownership is not verified, and password recovery is not configured. The sign-in page uses an HttpOnly, SameSite=Strict session cookie that expires after eight hours. Changing the administrator password invalidates sessions. Administrators can also create accounts with POST /api/users. Each account can create and revoke its own API keys through /api/keys. Keys are displayed once and stored as hashes. Use HTTPS outside localhost. Never put credentials in source control, logs or screenshots.
 
 Open /api/docs after signing in for endpoint documentation. The machine-readable specification is at /api/openapi.json. Send external requests with `Authorization: Bearer YOUR_KEY`. Keys can have read, write and ai scopes. Generating a saved AI report requires write and ai. Account and key management require workspace login.
 

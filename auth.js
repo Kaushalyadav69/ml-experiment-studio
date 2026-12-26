@@ -44,6 +44,10 @@ export function createAuth(repo, env = process.env) {
     const secure = cookieName.startsWith('__Host-') || Boolean(req.socket?.encrypted) || req.headers['x-forwarded-proto'] === 'https';
     return cookieName+'='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+maxAge+(secure?'; Secure':'');
   }
+  function issueSession(req,principal) {
+    const value = Buffer.from(JSON.stringify({id:principal.id,role:principal.role,exp:Date.now()+28800000})).toString('base64url');
+    return sessionCookie(req,value+'.'+sign(value),28800);
+  }
   async function login(req,input) {
     if (!configured) throw denied('Workspace authentication is not configured.',503);
     checkOrigin(req);
@@ -53,8 +57,20 @@ export function createAuth(repo, env = process.env) {
       throw denied('Email or password is incorrect.',401);
     const principal = await credentials(address,supplied,'session');
     if (!principal) throw denied('Email or password is incorrect.',401);
-    const value = Buffer.from(JSON.stringify({id:principal.id,role:principal.role,exp:Date.now()+28800000})).toString('base64url');
-    return sessionCookie(req,value+'.'+sign(value),28800);
+    return issueSession(req,principal);
+  }
+  async function register(req,input) {
+    if (!configured) throw denied('Workspace authentication is not configured.',503);
+    checkOrigin(req);
+    await rate('register:'+ipFor(req),5,600);
+    const address=String(input.email || '').trim().toLowerCase(), supplied=input.password;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length>254 ||
+        typeof supplied!=='string' || supplied.length<16 || supplied.length>256)
+      throw denied('Enter a valid email and a password of 16 to 256 characters.',400);
+    if (address===email) throw denied('Unable to create this account. Try signing in.',409);
+    const user={id:userId(address),email:address,passwordHash:await hashPassword(supplied),role:'user'};
+    await repo.identity('addUser',user);
+    return issueSession(req,user);
   }
   function readSession(req) {
     const cookies = String(req.headers.cookie || '').split(';').map(s=>s.trim());
@@ -102,5 +118,5 @@ export function createAuth(repo, env = process.env) {
     if (!principal.scopes.includes(scope)) throw denied('Insufficient API key scope.',403);
     if (scope === 'ai') await rate('ai:'+principal.id,10,60);
   }
-  return {authenticate,authorize,login,logout:req=>{checkOrigin(req);return sessionCookie(req);},configured,disabled,email};
+  return {authenticate,authorize,login,register,logout:req=>{checkOrigin(req);return sessionCookie(req);},configured,disabled,email};
 }

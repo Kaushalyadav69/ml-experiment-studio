@@ -11,6 +11,8 @@ const string = {type:'string'};
 const paths = {
   '/api/session':{post:operation('Sign in and receive an HttpOnly session cookie','public',{security:[],
     requestBody:body({type:'object',required:['email','password'],properties:{email:{type:'string',format:'email'},password:{type:'string',writeOnly:true}}})})},
+  '/api/session/register':{post:operation('Create an isolated user workspace','public',{security:[],
+    requestBody:body({type:'object',required:['email','password'],properties:{email:{type:'string',format:'email'},password:{type:'string',minLength:16,maxLength:256,writeOnly:true}}})})},
   '/api/session/logout':{post:operation('Clear the workspace session cookie','workspace login')},
   '/api/health':{get:operation('Check database connectivity','read')},
   '/api/projects':{get:operation('List your projects','read'),post:operation('Create project','write',{requestBody:body(ref('Project'))})},

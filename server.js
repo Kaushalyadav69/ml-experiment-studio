@@ -128,6 +128,10 @@ export async function handleRequest(req,res) {
       res.setHeader('Set-Cookie',await auth.login(req,await body(req)));
       return json(res,200,{authenticated:true});
     }
+    if (route==='/api/session/register' && method==='POST') {
+      res.setHeader('Set-Cookie',await auth.register(req,await body(req)));
+      return json(res,201,{authenticated:true});
+    }
     const principal = await auth.authenticate(req), owner = principal.id;
     if (route==='/api/session/logout' && method==='POST') {
       res.setHeader('Set-Cookie',auth.logout(req));
