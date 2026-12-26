@@ -1,3 +1,29 @@
+const themeButton=document.querySelector('#theme-toggle');
+const systemTheme=window.matchMedia('(prefers-color-scheme: dark)');
+let savedTheme;
+try { savedTheme=localStorage.getItem('studio-color-theme'); } catch {}
+function applyTheme(theme) {
+  const dark=theme==='dark';
+  document.documentElement.dataset.theme=dark?'dark':'light';
+  const label=dark?'Switch to light mode':'Switch to dark mode';
+  themeButton.setAttribute('aria-label',label);
+  themeButton.title=label;
+}
+applyTheme(savedTheme==='dark'||savedTheme==='light'?savedTheme:systemTheme.matches?'dark':'light');
+themeButton.addEventListener('click',()=>{
+  savedTheme=document.documentElement.dataset.theme==='dark'?'light':'dark';
+  try { localStorage.setItem('studio-color-theme',savedTheme); } catch {}
+  applyTheme(savedTheme);
+});
+systemTheme.addEventListener('change',()=>{
+  if (savedTheme!=='dark'&&savedTheme!=='light') applyTheme(systemTheme.matches?'dark':'light');
+});
+window.addEventListener('storage',event=>{
+  if (event.key!=='studio-color-theme') return;
+  savedTheme=event.newValue;
+  applyTheme(savedTheme==='dark'||savedTheme==='light'?savedTheme:systemTheme.matches?'dark':'light');
+});
+
 const form=document.querySelector('#login-form');
 const error=document.querySelector('#login-error');
 const loginMode=document.querySelector('#mode-login');

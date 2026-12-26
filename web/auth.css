@@ -140,3 +140,43 @@ button:focus-visible, input:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
 }
+
+:root {color-scheme:light;--auth-ink:#202841;--auth-muted:#59647a;--auth-line:#d9deed;--auth-surface:#fff;--auth-field:#fff;--auth-soft:#eeedf7;--auth-accent:#5140bd}
+:root[data-theme="dark"] {
+  color-scheme:dark;--auth-ink:#e9ecfa;--auth-muted:#b0bad1;--auth-line:#3c4863;
+  --auth-surface:#202a42;--auth-field:#182137;--auth-soft:#29334d;--auth-accent:#b8aaff;
+  background:#141b2d;color:var(--auth-ink)
+}
+.auth-card {position:relative;background:var(--auth-surface);border-color:var(--auth-line)}
+.auth-card h2,#login-form label {color:var(--auth-ink)}
+.auth-description,.password-hint,.auth-foot {color:var(--auth-muted)}
+.auth-kicker {color:var(--auth-accent);padding-right:36px}
+.auth-foot {border-color:var(--auth-line)}
+.mode-switch {background:var(--auth-soft)}
+.mode-switch button {color:var(--auth-muted)}
+.mode-switch button[aria-pressed="true"] {background:var(--auth-surface);color:var(--auth-accent)}
+#login-form input {background:var(--auth-field);color:var(--auth-ink);border-color:var(--auth-line)}
+#login-form input::placeholder {color:var(--auth-muted)}
+#toggle-password {color:var(--auth-accent)}
+#toggle-password:hover {background:var(--auth-soft)}
+.auth-theme-toggle {
+  position:absolute;top:16px;right:16px;width:36px;height:36px;
+  display:grid;place-items:center;border:1px solid var(--auth-line);
+  border-radius:10px;background:var(--auth-soft);color:var(--auth-accent)
+}
+.auth-theme-toggle svg {width:18px;height:18px}
+.auth-theme-toggle:hover {border-color:var(--auth-accent)}
+.theme-sun {display:none}
+[data-theme="dark"] .theme-sun {display:block}
+[data-theme="dark"] .theme-moon {display:none}
+[data-theme="dark"] .auth-panel {
+  background:radial-gradient(ellipse at 100% 0,#373058,transparent 45%),
+    radial-gradient(ellipse at 0 100%,#203452,transparent 45%),#141b2d
+}
+[data-theme="dark"] .auth-error {background:#482636;color:#ffb3c2}
+.auth-submit {transition:transform .18s,box-shadow .18s,background .18s}
+.auth-submit:hover {transform:translateY(-1px)}
+.auth-submit:active {transform:translateY(1px)}
+@media (prefers-reduced-motion:reduce) {
+  .auth-submit:hover,.auth-submit:active {transform:none}
+}

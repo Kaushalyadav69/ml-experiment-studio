@@ -1,4 +1,103 @@
 import { browserRequest } from './local-workspace.js';
+
+// Presentation preferences stay in this browser and never enter API requests.
+const themeButton = document.querySelector('#theme-toggle');
+const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+let savedTheme;
+try { savedTheme = localStorage.getItem('studio-color-theme'); } catch {}
+function applyTheme(theme) {
+  const dark = theme === 'dark';
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  themeButton.setAttribute('aria-label',label);
+  themeButton.title = label;
+}
+applyTheme(savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : systemTheme.matches ? 'dark' : 'light');
+themeButton.addEventListener('click',()=>{
+  savedTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('studio-color-theme',savedTheme); } catch {}
+  applyTheme(savedTheme);
+});
+systemTheme.addEventListener('change',()=>{
+  if (savedTheme !== 'dark' && savedTheme !== 'light') applyTheme(systemTheme.matches ? 'dark' : 'light');
+});
+window.addEventListener('storage',event=>{
+  if (event.key !== 'studio-color-theme') return;
+  savedTheme = event.newValue;
+  applyTheme(savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : systemTheme.matches ? 'dark' : 'light');
+});
+
+const shell = document.querySelector('.shell');
+const sidebar = document.querySelector('#workspace-sidebar');
+const menuToggle = document.querySelector('#menu-toggle');
+const scrim = document.querySelector('#nav-scrim');
+const workspaceMain = document.querySelector('.shell > main');
+const narrowScreen = window.matchMedia('(max-width: 800px)');
+function setNavigation(open,restoreFocus=false) {
+  const isOpen = open && narrowScreen.matches;
+  shell.classList.toggle('navigation-open',isOpen);
+  menuToggle.setAttribute('aria-expanded',String(isOpen));
+  menuToggle.setAttribute('aria-label',isOpen ? 'Close navigation' : 'Open navigation');
+  scrim.hidden = !isOpen;
+  workspaceMain.inert = isOpen;
+  if (isOpen) sidebar.querySelector('.nav.active')?.focus();
+  else if (restoreFocus && narrowScreen.matches) menuToggle.focus();
+}
+menuToggle.addEventListener('click',()=>setNavigation(!shell.classList.contains('navigation-open'),true));
+document.querySelector('#nav-close').addEventListener('click',()=>setNavigation(false,true));
+scrim.addEventListener('click',()=>setNavigation(false,true));
+sidebar.addEventListener('click',event=>{
+  if (event.target.closest('[data-page]') && narrowScreen.matches) setNavigation(false,true);
+});
+narrowScreen.addEventListener('change',()=>setNavigation(false));
+document.addEventListener('keydown',event=>{
+  if (!shell.classList.contains('navigation-open')) return;
+  if (event.key === 'Escape') { event.preventDefault(); setNavigation(false,true); }
+  if (event.key === 'Tab') {
+    const items = [...sidebar.querySelectorAll('button:not([disabled])')].filter(el=>el.getClientRects().length);
+    const first=items[0], last=items.at(-1);
+    if (event.shiftKey && document.activeElement===first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement===last) { event.preventDefault(); first.focus(); }
+  }
+});
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let motionObserver;
+function enhanceMotion(root) {
+  motionObserver?.disconnect();
+  if (reduceMotion.matches || !('IntersectionObserver' in window) || !Element.prototype.animate) return;
+  const animateNumber = el => {
+    const value=Number(el.dataset.count);
+    if (!Number.isSafeInteger(value) || value<=0) return;
+    const start=performance.now();
+    const tick=now=>{
+      if (reduceMotion.matches || !el.isConnected) { el.textContent=String(value); return; }
+      const progress=Math.min(1,(now-start)/420);
+      el.textContent=String(Math.round(value*(1-Math.pow(1-progress,3))));
+      if (progress<1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+  try {
+    const observer=new IntersectionObserver(entries=>{
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const el=entry.target;
+        observer.unobserve(el);
+        if (reduceMotion.matches) continue;
+        const index=Number(el.dataset.stagger || 0);
+        el.animate([{opacity:.65,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],
+          {duration:260,delay:Math.min(index,3)*35,easing:'cubic-bezier(.2,.7,.3,1)'});
+        el.querySelectorAll('[data-count]').forEach(animateNumber);
+      }
+    },{threshold:0.08});
+    motionObserver=observer;
+    root.querySelectorAll('.banner,.stat,.panel,.collection,.demo-card,.report-card,.project-overview,.project-run,.dataset-preview,.page-heading').forEach((el,i)=>{
+      el.dataset.stagger=String(i%4);
+      motionObserver.observe(el);
+    });
+  } catch { motionObserver?.disconnect(); }
+}
 document.querySelector('#sign-out')?.addEventListener('click',async()=>{
   const button=document.querySelector('#sign-out');
   button.disabled=true;
@@ -188,9 +287,9 @@ const demos = [
       {name:'Energy forecast · Weather', model:'Linear Regression', parameters:{features:['temperature']}, metrics:{mae:6.8}},
       {name:'Energy forecast · History', model:'Random Forest', parameters:{features:['temperature','previous usage'],n_estimators:100}, metrics:{mae:4.2}}]}
 ];
-function toast(message) {
+function toast(message,kind='success') {
   const el = document.querySelector('#toast');
-  el.textContent = message; el.classList.add('show');
+  el.textContent = message; el.dataset.kind=kind; el.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 4500);
 }
 async function remoteRequest(url, options = {}) {
@@ -207,7 +306,7 @@ async function refresh() {
   selected = new Set([...selected].filter(id => records.some(r => r.id === id)));
   render();
 }
-function navigate(next) { if (next === 'experiments') next = 'projects'; page = next; if (next !== 'projects') activeProject = null; render(); window.scrollTo({top:0, behavior:'smooth'}); }
+function navigate(next) { if (next === 'experiments') next = 'projects'; page = next; if (next !== 'projects') activeProject = null; render(); window.scrollTo({top:0, behavior:reduceMotion.matches?'auto':'smooth'}); }
 const button = (label, action, symbol, style = 'primary', id = '') => '<button class="' + style + '" data-action="' + action + '"' + (id ? ' data-id="' + esc(id) + '"' : '') + '>' + (symbol ? icon(symbol,17) : '') + esc(label) + '</button>';
 function heading(title, subtitle, action = '') {
   return '<div class="page-heading"><div><div class="eyebrow">ML WORKSPACE</div><h1>' + title + '</h1><p class="sub">' + subtitle + '</p></div>' + action + '</div>';
@@ -252,10 +351,13 @@ function dashboard() {
     ['Reports',records.filter(r => r.report).length + comparisons.length,'Generated documents','file','mint']
   ];
   return '<section class="banner"><div class="banner-copy"><div class="banner-kicker"><i></i> EXPERIMENT STUDIO</div><h1>Your ML workspace</h1><p>Track experiments, compare results and turn your work into clear AI-generated documentation.</p><div class="banner-actions">' + button('New experiment','new','plus','light') + button('Explore demos','demos','play','ghost-light') + '</div></div>' + mesh() + '</section>' +
-    '<div class="stats">' + stats.map(([label,value,caption,symbol,color]) => '<article class="stat ' + color + '"><div class="stat-icon">' + icon(symbol,22) + '</div><div><div class="stat-label">' + label + '</div><div class="stat-value">' + value + '</div><div class="stat-caption">' + caption + '</div></div></article>').join('') + '</div>' +
+    '<div class="stats">' + stats.map(([label,value,caption,symbol,color]) => '<article class="stat ' + color + '"><div class="stat-icon">' + icon(symbol,22) + '</div><div><div class="stat-label">' + label + '</div><div class="stat-value"><span aria-hidden="true" data-count="' + value + '">' + value + '</span><span class="sr-only">' + value + '</span></div><div class="stat-caption">' + caption + '</div></div></article>').join('') + '</div>' +
     '<section class="panel"><div class="panelhead"><div><div class="eyebrow">WORKSPACE ACTIVITY</div><h2>Recent experiments</h2></div><div class="inline-actions">' + button('Compare runs','compare','compare','secondary') + button('View projects','projects','arrow','text-button') + '</div></div>' +
     (records.length ? recentTable(records.slice(0,5)) : empty('No experiments yet','Add a run or explore a guided example.',button('Explore demos','demos','spark','secondary'))) + '</section>' +
-    '<section class="panel"><div class="panelhead"><div><div class="eyebrow">ORGANIZATION</div><h2>Projects</h2></div>' + button('Manage projects','projects','arrow','text-button') + '</div><p class="sub">Open a project to add and manage its experiments.</p></section>' +
+    '<section class="panel"><div class="panelhead"><div><div class="eyebrow">ORGANIZATION</div><h2>Projects</h2></div>' + button('Manage projects','projects','arrow','text-button') + '</div>' +
+    (projects.length ? '<div class="dashboard-projects">' + projects.slice(0,3).map(p =>
+      '<button class="dashboard-project ' + folderColor(p.id) + '" data-action="project-view" data-id="' + esc(p.id) + '"><span class="folder-symbol">' + icon('folder',20) + '</span><span><strong>' + esc(p.name) + '</strong><small>' + records.filter(r=>r.projectId===p.id).length + ' runs</small></span>' + icon('arrow',16) + '</button>').join('') + '</div>' :
+      empty('No projects yet','Group related experiments into a project.',button('Create project','new-project','plus','secondary'))) + '</section>' +
     '<section class="collection"><div class="panelhead"><div><div class="eyebrow">GUIDED EXAMPLES</div><h2>Explore the demo library</h2></div>' + button('All 5 examples','demos','arrow','text-button') + '</div><div class="demo-grid">' + demos.slice(0,3).map(demoCard).join('') + '</div></section>';
 }
 function projectObjective(project) {
@@ -310,6 +412,7 @@ function projectGroups() {
     }).join('') + '</div>' : search ? empty('No matching projects','Try a different project, experiment or dataset name.') : empty('Create your first project','For example, group all student marks experiments together.',button('New project','new-project','plus')));
 }
 function render() {
+  content.setAttribute('aria-busy','false');
   document.querySelector('#breadcrumb').textContent = titles[page];
   document.querySelectorAll('.nav').forEach(el => { el.classList.toggle('active',el.dataset.page === page); el.setAttribute('aria-current',el.dataset.page === page ? 'page' : 'false'); });
   if (page === 'dashboard') content.innerHTML = dashboard();
@@ -338,6 +441,7 @@ function render() {
     content.innerHTML = heading('Documentation','Open detailed reports and download them as PDF files.') +
       (cards.length ? '<div class="report-grid">' + cards.map(r => '<article class="report-card"><div class="stat-icon violet">' + icon(r.comparison ? 'compare' : 'file',22) + '</div><h3>' + esc(r.name) + '</h3><p>' + esc(r.comparison ? 'Comparison report' : r.model) + ' · ' + esc(date(r.createdAt)) + '</p><div class="actions">' + button('Read report',r.comparison ? 'view-comparison' : 'view-report','file','secondary',r.id) + button('Download PDF',r.comparison ? 'pdf-comparison' : 'pdf-report','file','primary',r.id) + '</div></article>').join('') + '</div>' : empty('No reports yet','Compare runs to generate a detailed PDF report.',button('Compare runs','compare','compare','secondary')));
   }
+  enhanceMotion(content);
 }
 function compareView() {
   if (!records.length) return empty('No runs to compare','Add experiments or choose a guided example.',button('Explore demos','demos','spark','secondary'));
@@ -345,6 +449,8 @@ function compareView() {
   const keys = [...new Set(chosen.flatMap(r => Object.keys(r.metrics)))];
   const demo = demos.find(d => chosen.length === 2 && chosen.every(r => r.notes.includes('Demo scenario: ' + d.id)));
   let html = demo ? '<div class="guide-strip">' + icon('spark',22) + '<div><strong>Presenting · ' + demo.title + '</strong><p>' + demo.metric + ' ' + demo.takeaway + '</p></div></div>' : '';
+  html += '<section class="panel"><div class="panelhead"><div><div class="eyebrow">RUN SELECTION</div><h2>Select experiments</h2></div><span class="count-tag">' + chosen.length + ' selected</span></div><div class="select-list">' +
+    records.map(r => '<label class="checkrow"><input type="checkbox" data-select="' + esc(r.id) + '"' + (selected.has(r.id) ? ' checked' : '') + '><span><strong>' + esc(r.name) + '</strong><small>' + esc(modelLabel(r.model)) + ' · ' + esc(r.dataset) + '</small></span></label>').join('') + '</div></section>';
   if (chosen.length >= 2) {
     html += '<section class="panel" id="comparison-results"><div class="panelhead"><div><div class="eyebrow">RESULTS</div><h2>Metric comparison</h2></div></div><p class="sub">These are the results entered for each selected run.</p>' + comparisonInsights(chosen,keys) + '<div class="tablewrap"><table><thead><tr><th>Run</th><th>Inputs</th><th>Dataset</th>' + keys.map(k => '<th>' + esc(k) + '</th>').join('') + '</tr></thead><tbody>' +
       chosen.map(r => '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.features?.join(', ') || 'Not recorded') + '</td><td>' + esc(r.dataset) + '</td>' + keys.map(k => '<td><strong>' + esc(r.metrics[k] ?? '—') + '</strong></td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
@@ -352,8 +458,6 @@ function compareView() {
       '<div class="comparison-footer"><div><strong>Detailed comparison report</strong><p>Includes configurations, metric results, interpretation and limitations. Available without Gemini.</p></div>' +
       (chosen.length <= 10 ? '<div class="inline-actions">' + button('Generate comparison report','generate-comparison','file') + '</div>' : '<span class="muted">Select at most 10 runs to generate a document.</span>') + '</div></section>';
   }
-  html += '<section class="panel"><div class="panelhead"><div><div class="eyebrow">RUN SELECTION</div><h2>Select experiments</h2></div><span class="count-tag">' + chosen.length + ' selected</span></div><div class="select-list">' +
-    records.map(r => '<label class="checkrow"><input type="checkbox" data-select="' + esc(r.id) + '"' + (selected.has(r.id) ? ' checked' : '') + '><span><strong>' + esc(r.name) + '</strong><small>' + esc(modelLabel(r.model)) + ' · ' + esc(r.dataset) + '</small></span></label>').join('') + '</div></section>';
   return html;
 }
 const metricRules = {
@@ -625,7 +729,7 @@ document.addEventListener('change', e => {
   render();
   const checkbox = [...document.querySelectorAll('[data-select]')].find(el => el.dataset.select === id);
   checkbox?.focus({preventScroll:true});
-  if (wasSelected && selected.size === 2) document.querySelector('#comparison-results')?.scrollIntoView({behavior:'smooth',block:'start'});
+  if (wasSelected && selected.size === 2) document.querySelector('#comparison-results')?.scrollIntoView({behavior:reduceMotion.matches?'auto':'smooth',block:'start'});
 });
 document.addEventListener('click', async e => {
   const close = e.target.closest('[data-close]');
@@ -727,7 +831,7 @@ document.addEventListener('click', async e => {
       a.download = 'experiment-report.pdf'; a.click(); return;
     }
   } catch (error) {
-    toast(error.message); el.disabled = false;
+    toast(error.message,'error'); el.disabled = false;
     if (action === 'generate') el.textContent = 'Generate report';
     if (action === 'generate-comparison') el.textContent = 'Generate comparison report';
     if (action === 'organize') el.textContent = 'Organize unassigned';
@@ -739,6 +843,11 @@ try {
   if (!status.databaseConnected) throw new Error('Database unavailable. Please try again later.');
   const badge = document.querySelector('#ai-status');
   badge.innerHTML = '<i></i> ' + (status.geminiConfigured ? 'Gemini configured' : 'Gemini not configured');
+  badge.title = status.geminiConfigured ? 'Gemini configured' : 'Gemini not configured';
   badge.classList.toggle('off',!status.geminiConfigured);
   await refresh();
-} catch (error) { content.textContent = 'Could not load workspace: ' + error.message; }
+} catch (error) {
+  content.setAttribute('aria-busy','false');
+  content.innerHTML = empty('Workspace unavailable',esc(error.message),'<button class="secondary" id="retry-workspace" type="button">Try again</button>');
+  document.querySelector('#retry-workspace').addEventListener('click',()=>location.reload());
+}
