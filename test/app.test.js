@@ -66,7 +66,7 @@ test('experiment lifecycle and documentation configuration', async () => {
   const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
   const dir = mkdtempSync(path.join(os.tmpdir(), 'experiment-studio-'));
   const child = spawn(process.execPath, ['server.js'], {
-    cwd: root, env: { ...process.env, PORT:'0', DATA_DIR:dir, GEMINI_API_KEY:'' },
+    cwd: root, env: { ...process.env, PORT:'0', DATA_DIR:dir, GEMINI_API_KEY:'', STUDIO_AUTH_DISABLED:'1', DATABASE_URL:'', VERCEL:'', NODE_ENV:'test' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   try {
@@ -92,7 +92,7 @@ test('experiment lifecycle and documentation configuration', async () => {
     assert.deepEqual(await (await call('/api/projects')).json(), []);
     assert.equal((await call('/api/projects','POST',{name:''})).status, 400);
     const project = await (await call('/api/projects','POST',{name:'Student marks',description:'Predict marks'})).json();
-    assert.equal((await call('/api/projects/' + project.id,'PUT',{name:'Student marks project'})).status, 200);
+    assert.equal((await call('/api/projects/' + project.id,'PUT',{name:'Student marks project',version:project.version})).status, 200);
     assert.equal((await call('/api/comparisons/document','POST',{ids:[]})).status, 400);
     const input = { name:'Baseline', model:'Forest', dataset:'Houses', parameters:{trees:100}, metrics:{r2:0.89}, projectId:project.id, features:['Size','Location'], evaluation:'Test split 20%' };
     const created = await call('/api/experiments','POST',input);
@@ -103,7 +103,9 @@ test('experiment lifecycle and documentation configuration', async () => {
     assert.equal(record.evaluation, 'Test split 20%');
     const route = '/api/experiments/' + record.id;
     assert.equal((await (await call(route)).json()).name, 'Baseline');
-    assert.equal((await call(route,'PUT',{...input, name:'Tuned'})).status, 200);
+    assert.equal((await call(route,'PUT',{...input, name:'Tuned'})).status, 428);
+    assert.equal((await call(route,'PUT',{...input, name:'Tuned',version:record.version})).status, 200);
+    assert.equal((await call(route,'PUT',{...input, name:'Stale',version:record.version})).status, 409);
     assert.equal((await call(route + '/document','POST')).status, 503);
     const second = await (await call('/api/experiments','POST',{...input,name:'Second'})).json();
     const comparisonResponse = await call('/api/comparisons/document','POST',{ids:[record.id,second.id]});

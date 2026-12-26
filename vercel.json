@@ -1,6 +1,19 @@
 {
   "framework": null,
+  "outputDirectory": "static-empty",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{web/**,db/**,node_modules/@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf,node_modules/@expo-google-fonts/noto-sans-devanagari/400Regular/NotoSansDevanagari_400Regular.ttf}",
+      "maxDuration": 90
+    }
+  },
   "rewrites": [
+    { "source": "/", "destination": "/api/index?page=/" },
+    { "source": "/index.html", "destination": "/api/index?page=/" },
+    { "source": "/app.js", "destination": "/api/index?page=app.js" },
+    { "source": "/style.css", "destination": "/api/index?page=style.css" },
+    { "source": "/comparison-report.js", "destination": "/api/index?page=comparison-report.js" },
+    { "source": "/local-workspace.js", "destination": "/api/index?page=local-workspace.js" },
     { "source": "/api/:path*", "destination": "/api/index?route=:path*" }
   ]
 }

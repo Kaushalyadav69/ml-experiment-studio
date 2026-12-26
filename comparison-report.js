@@ -1,1 +1,1 @@
-export { buildComparisonReport } from './public/comparison-report.js';
+export { buildComparisonReport } from './web/comparison-report.js';

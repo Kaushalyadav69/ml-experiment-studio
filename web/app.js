@@ -7,6 +7,7 @@ const form = document.querySelector('#experiment-form');
 const titles = { dashboard:'Dashboard', projects:'Projects', compare:'Compare runs', reports:'Documentation', demos:'Demo library' };
 let records = [], comparisons = [], projects = [], page = 'dashboard', editing = null, selected = new Set(), search = '', toastTimer;
 let activeProject = null, editingProject = null, presetProject = '';
+let editingVersion = null, projectVersion = null;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const date = value => new Date(value).toLocaleDateString(undefined, { month:'short', day:'numeric', year:'numeric' });
 const friendlyModels = {
@@ -520,6 +521,7 @@ async function loadDemo(d) {
 function openEditor(id = null) {
   editing = id;
   const r = records.find(item => item.id === id);
+  editingVersion = r?.version || null;
   if (detail.open) detail.close();
   form.reset();
   form.elements.projectId.innerHTML = '<option value="">Unassigned</option>' + projects.map(p => '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>').join('');
@@ -548,6 +550,7 @@ form.addEventListener('submit', async e => {
   submit.disabled = true;
   try {
     const data = Object.fromEntries(new FormData(form));
+    if (editingVersion && editing) data.version = editingVersion;
     data.projectId = data.projectId || null;
     data.features = data.featureText.split(',').map(f => f.trim()).filter(Boolean);
     delete data.featureText;
@@ -581,6 +584,7 @@ const projectForm = document.querySelector('#project-form');
 function openProjectEditor(id = null) {
   editingProject = id;
   const project = projects.find(p => p.id === id);
+  projectVersion = project?.version || null;
   projectForm.reset();
   projectForm.elements.name.value = project?.name || '';
   projectForm.elements.description.value = project?.description || '';
@@ -594,6 +598,7 @@ projectForm.addEventListener('submit',async e => {
   submit.disabled = true;
   try {
     const data = Object.fromEntries(new FormData(projectForm));
+    if (projectVersion && editingProject) data.version = projectVersion;
     const project = await request('/api/projects' + (editingProject ? '/' + editingProject : ''), {method:editingProject ? 'PUT' : 'POST',body:JSON.stringify(data)});
     projectEditor.close(); activeProject = project.id; page = 'projects';
     await refresh(); toast('Project saved.');
@@ -719,22 +724,9 @@ document.addEventListener('click', async e => {
 });
 try {
   const status = await request('/api/status');
-  browserMode = !status.storageConfigured;
-  if (browserMode) {
-    document.querySelector('.sidebarfoot strong').textContent = 'Browser workspace';
-    document.querySelector('.sidebarfoot small').textContent = 'Saved on this browser';
-  }
+  if (!status.databaseConnected) throw new Error('Database unavailable. Please try again later.');
   const badge = document.querySelector('#ai-status');
   badge.innerHTML = '<i></i> ' + (status.geminiConfigured ? 'Gemini configured' : 'Gemini not configured');
   badge.classList.toggle('off',!status.geminiConfigured);
-  try {
-    await refresh();
-  } catch (error) {
-    if (!/^(Supabase|PostgreSQL) storage is unavailable/.test(String(error.message))) throw error;
-    browserMode = true;
-    document.querySelector('.sidebarfoot strong').textContent = 'Browser workspace';
-    document.querySelector('.sidebarfoot small').textContent = 'Hosted database unavailable';
-    await refresh();
-    toast('Hosted database is unavailable. Changes will be saved in this browser.');
-  }
+  await refresh();
 } catch (error) { content.textContent = 'Could not load workspace: ' + error.message; }

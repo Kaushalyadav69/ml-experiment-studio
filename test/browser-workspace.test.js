@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { browserRequest } from '../public/local-workspace.js';
+import { browserRequest } from '../web/local-workspace.js';
 
 test('browser workspace saves and compares two experiments locally', async () => {
   const values = new Map();
