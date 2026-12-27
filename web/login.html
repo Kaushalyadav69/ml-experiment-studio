@@ -27,16 +27,42 @@
           <defs>
             <linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a596ff" stop-opacity=".42"/><stop offset="1" stop-color="#a596ff" stop-opacity="0"/></linearGradient>
             <linearGradient id="chart-line" x1="35" y1="180" x2="420" y2="50" gradientUnits="userSpaceOnUse"><stop stop-color="#818dff"/><stop offset="1" stop-color="#d0a7ff"/></linearGradient>
+            <linearGradient id="holo-scan" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#7debff" stop-opacity="0"/><stop offset=".5" stop-color="#9e95ff" stop-opacity=".22"/><stop offset="1" stop-color="#7debff" stop-opacity="0"/></linearGradient>
           </defs>
           <rect x="1" y="1" width="468" height="238" rx="17" fill="#202b4b" stroke="#58638b"/>
           <circle cx="23" cy="22" r="4" fill="#a396ff"/><circle cx="38" cy="22" r="4" fill="#68769e"/><circle cx="53" cy="22" r="4" fill="#68769e"/>
+          <text x="368" y="26" fill="#9fb0db" font-size="10" font-family="Segoe UI,Arial,sans-serif" font-weight="600">LIVE · EPOCH 8</text>
           <path d="M1 42H469" stroke="#465476"/>
           <text x="25" y="69" fill="#d3d9f5" font-size="12" font-family="Segoe UI,Arial,sans-serif" font-weight="600">Model performance</text>
+          <g class="chart-legend" font-family="Segoe UI,Arial,sans-serif" font-size="10" font-weight="600">
+            <circle cx="282" cy="65" r="3.5" fill="#b49aff"/><text x="291" y="69" fill="#cdd6f4">Validation</text>
+            <circle cx="358" cy="65" r="3.5" fill="#56c9bd"/><text x="367" y="69" fill="#9bd8d1">Baseline</text>
+          </g>
           <path d="M26 91H443M26 125H443M26 159H443M26 193H443" stroke="#39476a" stroke-dasharray="4 5"/>
-          <path d="M27 190 82 176 134 163 187 139 239 147 292 113 344 101 394 80 442 65V213H27Z" fill="#7564df" opacity=".22"/>
+          <rect class="holo-beam" x="26" y="76" width="76" height="138" fill="url(#holo-scan)"/>
+          <path class="chart-area" d="M27 190 82 176 134 163 187 139 239 147 292 113 344 101 394 80 442 65V213H27Z" fill="url(#chart-fill)"/>
           <path d="M27 190 82 176 134 163 187 139 239 147 292 113 344 101 394 80 442 65" stroke="url(#chart-line)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="m27 202 55-9 52-8 53-13 52 5 53-22 52-7 50-13 48-9" stroke="#56c9bd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
+          <g class="chart-nodes" fill="#d4b7ff" stroke="#202b4b" stroke-width="2">
+            <circle cx="27" cy="190" r="3.5"/><circle cx="82" cy="176" r="3.5"/><circle cx="134" cy="163" r="3.5"/>
+            <circle cx="187" cy="139" r="3.5"/><circle cx="239" cy="147" r="3.5"/><circle cx="292" cy="113" r="3.5"/>
+            <circle cx="344" cy="101" r="3.5"/><circle cx="394" cy="80" r="3.5"/>
+          </g>
+          <g class="chart-cursor" opacity="0">
+            <line id="cursor-line" x1="442" y1="78" x2="442" y2="213" stroke="#9d92ff" stroke-width="1.2" stroke-dasharray="3 3"/>
+            <circle id="cursor-dot" cx="442" cy="65" r="5" fill="#fff" stroke="#8b7dff" stroke-width="2.5"/>
+            <g id="cursor-pill" transform="translate(362, 76)">
+              <rect width="74" height="22" rx="6" fill="#141c34" stroke="#6f66d9" stroke-width="1"/>
+              <text id="cursor-label" x="37" y="14.5" text-anchor="middle" fill="#eef1ff" font-size="10" font-family="Segoe UI,Arial,sans-serif" font-weight="600">E8 · 94.2%</text>
+            </g>
+          </g>
+          <circle class="peak-ring" cx="442" cy="65" r="10" fill="none" stroke="#d4b7ff" stroke-width="1.5" opacity="0"/>
           <circle cx="442" cy="65" r="6" fill="#d4b7ff" stroke="#51439c" stroke-width="3"/>
+          <g class="chart-stats" font-family="Segoe UI,Arial,sans-serif" font-size="10" font-weight="600">
+            <rect x="25" y="216" width="96" height="17" rx="5" fill="#28355c" stroke="#425180"/><text x="73" y="228" text-anchor="middle" fill="#cfd8ff">Accuracy 94.2%</text>
+            <rect x="129" y="216" width="76" height="17" rx="5" fill="#28355c" stroke="#425180"/><text x="167" y="228" text-anchor="middle" fill="#9de5dc">F1 · 0.91</text>
+            <rect x="213" y="216" width="84" height="17" rx="5" fill="#28355c" stroke="#425180"/><text x="255" y="228" text-anchor="middle" fill="#d8c8ff">Loss · 0.14</text>
+          </g>
         </svg>
       </div>
       <div class="intro-tags"><span>Project tracking</span><span>Run comparisons</span><span>Reports</span></div>

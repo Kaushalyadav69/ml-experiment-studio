@@ -258,8 +258,56 @@ body {
   stroke-dashoffset:560;
   animation:chart-draw 2.8s var(--ease-out-expo) .55s forwards;
 }
-.preview-art circle[cx="442"] {
+.preview-art .chart-area {
+  opacity:0;
+  animation:chart-area-in 2s var(--ease-out-expo) .9s forwards;
+}
+.preview-art .holo-beam {
+  animation:holo-beam-sweep 6s ease-in-out 1.8s infinite;
+}
+.preview-art .chart-nodes circle {
+  opacity:0;
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:node-pop .55s var(--ease-spring) forwards;
+}
+.preview-art .chart-nodes circle:nth-child(1) { animation-delay:.5s; }
+.preview-art .chart-nodes circle:nth-child(2) { animation-delay:.78s; }
+.preview-art .chart-nodes circle:nth-child(3) { animation-delay:1.05s; }
+.preview-art .chart-nodes circle:nth-child(4) { animation-delay:1.32s; }
+.preview-art .chart-nodes circle:nth-child(5) { animation-delay:1.6s; }
+.preview-art .chart-nodes circle:nth-child(6) { animation-delay:1.88s; }
+.preview-art .chart-nodes circle:nth-child(7) { animation-delay:2.15s; }
+.preview-art .chart-nodes circle:nth-child(8) { animation-delay:2.42s; }
+.preview-art .peak-ring {
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:ring-pulse 3.2s ease-out 2.9s infinite;
+}
+.preview-art .chart-cursor {
+  transition:opacity .25s var(--ease-out-expo);
+}
+.preview-art:hover .chart-cursor {
+  opacity:1;
+}
+.preview-art circle[cx="442"]:not(.peak-ring):not(#cursor-dot) {
   animation:dot-pulse 3.2s ease-in-out 2.9s infinite;
+}
+@keyframes chart-area-in {
+  to { opacity:.65; }
+}
+@keyframes node-pop {
+  from { opacity:0; transform:scale(0.3); }
+  to { opacity:1; transform:scale(1); }
+}
+@keyframes holo-beam-sweep {
+  0%, 100% { transform:translateX(-10px); opacity:0; }
+  20%, 80% { opacity:.85; }
+  50% { transform:translateX(350px); }
+}
+@keyframes ring-pulse {
+  0% { opacity:.75; transform:scale(0.65); }
+  100% { opacity:0; transform:scale(1.85); }
 }
 @keyframes holo-float {
   0%, 100% { translate:0 0; }

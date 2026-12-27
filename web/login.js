@@ -59,6 +59,22 @@ authCard?.addEventListener('pointermove',event=>{
   authCard.style.setProperty('--my',(event.clientY-rect.top).toFixed(1)+'px');
 },{passive:true});
 
+const chartPoints=[
+  {x:27,y:190,label:'E0 · 71.4%'},
+  {x:82,y:176,label:'E1 · 74.8%'},
+  {x:134,y:163,label:'E2 · 78.0%'},
+  {x:187,y:139,label:'E3 · 83.2%'},
+  {x:239,y:147,label:'E4 · 81.6%'},
+  {x:292,y:113,label:'E5 · 87.9%'},
+  {x:344,y:101,label:'E6 · 89.7%'},
+  {x:394,y:80,label:'E7 · 92.4%'},
+  {x:442,y:65,label:'E8 · 94.2%'}
+];
+const cursorLine=document.querySelector('#cursor-line');
+const cursorDot=document.querySelector('#cursor-dot');
+const cursorPill=document.querySelector('#cursor-pill');
+const cursorLabel=document.querySelector('#cursor-label');
+
 previewArt?.addEventListener('pointermove',event=>{
   if (reduceMotion.matches) return;
   const rect=previewArt.getBoundingClientRect();
@@ -68,6 +84,23 @@ previewArt?.addEventListener('pointermove',event=>{
   previewArt.style.setProperty('--ry',((px-0.5)*12).toFixed(2)+'deg');
   previewArt.style.setProperty('--hx',(px*100).toFixed(1)+'%');
   previewArt.style.setProperty('--hy',(py*100).toFixed(1)+'%');
+  const svgX=px*470;
+  let nearest=chartPoints[chartPoints.length-1];
+  let best=Infinity;
+  for (const pt of chartPoints) {
+    const d=Math.abs(pt.x-svgX);
+    if (d<best) { best=d; nearest=pt; }
+  }
+  if (cursorLine && cursorDot && cursorPill && cursorLabel) {
+    cursorLine.setAttribute('x1',nearest.x);
+    cursorLine.setAttribute('x2',nearest.x);
+    cursorDot.setAttribute('cx',nearest.x);
+    cursorDot.setAttribute('cy',nearest.y);
+    const pillX=Math.min(Math.max(nearest.x-37,22),368);
+    const pillY=Math.max(nearest.y-32,76);
+    cursorPill.setAttribute('transform',`translate(${pillX}, ${pillY})`);
+    cursorLabel.textContent=nearest.label;
+  }
 },{passive:true});
 previewArt?.addEventListener('pointerleave',()=>{
   previewArt.style.removeProperty('--rx');
