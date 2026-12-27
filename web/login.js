@@ -53,7 +53,22 @@ if (canvas) {
     {yBase:0.25, amp:52, freq:0.0029, speed:-0.32, height:240, c0:'rgba(56, 224, 255, 0.28)', c1:'rgba(76, 178, 255, 0.2)', c2:'rgba(138, 108, 255, 0.09)'},
     {yBase:0.4, amp:34, freq:0.0052, speed:0.56, height:175, c0:'rgba(138, 118, 255, 0.26)', c1:'rgba(98, 240, 218, 0.16)', c2:'rgba(46, 245, 200, 0.04)'}
   ];
-  let shooter=null;
+  const shootingStars=[];
+  let nextStrikeAt=performance.now()+600;
+  function spawnStrike(now) {
+    const dir=Math.random()<0.75 ? 1 : -1;
+    const speed=11+Math.random()*6;
+    const angle=(dir>0 ? 0.32 : Math.PI-0.32) + (Math.random()-0.5)*0.16;
+    shootingStars.push({
+      x:dir>0 ? Math.random()*w*0.55 : w*(0.45+Math.random()*0.5),
+      y:Math.random()*h*0.32,
+      vx:Math.cos(angle)*speed,
+      vy:Math.sin(angle)*speed,
+      len:70+Math.random()*55,
+      life:1
+    });
+    nextStrikeAt=now+1900+Math.random()*1300;
+  }
   function resize() {
     const dpr=Math.min(window.devicePixelRatio||1,2);
     w=canvas.clientWidth; h=canvas.clientHeight;
@@ -105,18 +120,34 @@ if (canvas) {
     }
     ctx.restore();
 
-    if (!shooter && Math.random()<0.008) {
-      shooter={x:Math.random()*w*0.7, y:Math.random()*h*0.35, vx:6+Math.random()*4, vy:2.5+Math.random()*2, life:1};
-    }
-    if (shooter) {
-      ctx.strokeStyle=`rgba(130, 245, 225, ${shooter.life.toFixed(2)})`;
-      ctx.lineWidth=1.8;
+    const now=performance.now();
+    if (now>=nextStrikeAt && w>0) spawnStrike(now);
+    for (let i=shootingStars.length-1; i>=0; i--) {
+      const st=shootingStars[i];
+      const mag=Math.hypot(st.vx,st.vy)||1;
+      const tx=st.x-(st.vx/mag)*st.len;
+      const ty=st.y-(st.vy/mag)*st.len;
+      const grad=ctx.createLinearGradient(tx,ty,st.x,st.y);
+      grad.addColorStop(0,'rgba(80, 220, 255, 0)');
+      grad.addColorStop(0.65,`rgba(125, 245, 235, ${(0.55*st.life).toFixed(2)})`);
+      grad.addColorStop(1,`rgba(255, 255, 255, ${st.life.toFixed(2)})`);
+      ctx.strokeStyle=grad;
+      ctx.lineWidth=2.2;
+      ctx.lineCap='round';
       ctx.beginPath();
-      ctx.moveTo(shooter.x,shooter.y);
-      ctx.lineTo(shooter.x-shooter.vx*4.5,shooter.y-shooter.vy*4.5);
+      ctx.moveTo(tx,ty);
+      ctx.lineTo(st.x,st.y);
       ctx.stroke();
-      shooter.x+=shooter.vx; shooter.y+=shooter.vy; shooter.life-=0.032;
-      if (shooter.life<=0) shooter=null;
+
+      ctx.fillStyle=`rgba(235, 255, 255, ${st.life.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(st.x,st.y,2.1,0,Math.PI*2);
+      ctx.fill();
+
+      st.x+=st.vx*(warpSpeed>1 ? 1.5 : 1);
+      st.y+=st.vy*(warpSpeed>1 ? 1.5 : 1);
+      st.life-=0.022;
+      if (st.life<=0) shootingStars.splice(i,1);
     }
     requestAnimationFrame(frame);
   })();
