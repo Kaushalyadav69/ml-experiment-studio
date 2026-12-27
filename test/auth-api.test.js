@@ -32,7 +32,7 @@ test('workspace authentication, ownership, API scopes, revocation and CSRF',asyn
     assert.equal(login.status,200);
     const cookie=login.headers.get('set-cookie').split(';')[0];
     assert.match(login.headers.get('set-cookie'),/HttpOnly/);
-    assert.match(login.headers.get('set-cookie'),/SameSite=Strict/);
+    assert.match(login.headers.get('set-cookie'),/SameSite=Lax/);
     const sessionCall=(route,method='GET',data,origin)=>fetch(base+route,{method,headers:{cookie,
       'content-type':'application/json',...(origin?{origin}:{})},body:data===undefined?undefined:JSON.stringify(data)});
     const home=await sessionCall('/'); assert.equal(home.status,200);

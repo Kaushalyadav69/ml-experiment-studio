@@ -45,7 +45,7 @@ export function createAuth(repo, env = process.env) {
   }
   function sessionCookie(req,token='',maxAge=0) {
     const secure = cookieName.startsWith('__Host-') || Boolean(req.socket?.encrypted) || req.headers['x-forwarded-proto'] === 'https';
-    return cookieName+'='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+maxAge+(secure?'; Secure':'');
+    return cookieName+'='+token+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+maxAge+(secure?'; Secure':'');
   }
   function stateCookie(req,value='',maxAge=0) {
     const secure = cookieName.startsWith('__Host-') || Boolean(req.socket?.encrypted) || req.headers['x-forwarded-proto'] === 'https';
