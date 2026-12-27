@@ -299,19 +299,19 @@ body {
   border-color:var(--accent);
   box-shadow:0 0 0 4px rgba(56, 226, 199, 0.16);
 }
-.password-field { position:relative; }
-.password-field input { padding-right:64px; }
+.password-field {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:6px;
+}
 #toggle-password {
-  position:absolute;
-  right:8px;
-  top:50%;
-  transform:translateY(-50%);
   border:0;
   background:transparent;
   color:var(--accent);
   font-size:12px;
   font-weight:700;
-  padding:6px 8px;
+  padding:2px 4px;
   cursor:pointer;
 }
 .password-hint {
