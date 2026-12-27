@@ -414,6 +414,10 @@ body {
   border-color:rgba(255, 102, 133, 0.72);
   box-shadow:0 24px 60px rgba(3, 8, 24, 0.65), 0 0 40px rgba(255, 77, 109, 0.35);
 }
+.aurora-stage.is-error .aurora-ribbon {
+  filter:hue-rotate(155deg) saturate(1.9) brightness(1.15);
+  transition:filter .35s ease;
+}
 .aurora-stage.is-vanishing .aurora-ribbon,
 .aurora-stage.is-welcoming .aurora-ribbon {
   opacity:1;
@@ -422,9 +426,7 @@ body {
 }
 .aurora-stage.is-vanishing .auth-card,
 .aurora-stage.is-welcoming .auth-card {
-  opacity:0;
-  transform:translateY(-28px) scale(0.92);
-  filter:blur(16px);
+  animation:aurora-vanish 1.05s var(--ease-out-expo) forwards;
   pointer-events:none;
 }
 .welcome-overlay {
@@ -437,15 +439,10 @@ body {
   text-align:center;
   padding:24px;
   opacity:0;
-  transform:translateY(20px) scale(0.94);
-  filter:blur(12px);
-  transition:opacity .9s var(--ease-out-expo), transform .9s var(--ease-out-expo), filter .9s var(--ease-out-expo);
   pointer-events:none;
 }
 .aurora-stage.is-welcoming .welcome-overlay {
-  opacity:1;
-  transform:translateY(0) scale(1);
-  filter:blur(0);
+  animation:welcome-materialize .95s var(--ease-out-expo) forwards;
 }
 .welcome-ring {
   width:72px;
@@ -491,6 +488,14 @@ body {
 @keyframes aurora-materialize {
   0% { opacity:0; transform:translateY(36px) scale(0.9); filter:blur(18px); }
   60% { opacity:.85; filter:blur(4px); }
+  100% { opacity:1; transform:translateY(0) scale(1); filter:blur(0); }
+}
+@keyframes aurora-vanish {
+  0% { opacity:1; transform:translateY(0) scale(1); filter:blur(0); }
+  100% { opacity:0; transform:translateY(-30px) scale(0.92); filter:blur(16px); }
+}
+@keyframes welcome-materialize {
+  0% { opacity:0; transform:translateY(22px) scale(0.94); filter:blur(14px); }
   100% { opacity:1; transform:translateY(0) scale(1); filter:blur(0); }
 }
 @keyframes aurora-sway-1 {

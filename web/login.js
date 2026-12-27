@@ -37,6 +37,7 @@ const canvas=document.querySelector('#aurora-stars');
 let warpSpeed=1;
 let auroraTime=0;
 let auroraEnergy=1;
+let auroraError=0;
 
 if (canvas) {
   const ctx=canvas.getContext('2d');
@@ -78,10 +79,15 @@ if (canvas) {
 
     ctx.save();
     ctx.globalCompositeOperation='screen';
+    if (auroraError>0.01) auroraError*=0.985;
+    else auroraError=0;
     const step=Math.max(5,Math.floor(w/160));
     for (const c of curtains) {
       const baseY=h*c.yBase;
-      const ribbonH=c.height*Math.min(auroraEnergy,1.7);
+      const ribbonH=c.height*Math.min(auroraEnergy+auroraError*0.45,1.7);
+      const col0=auroraError>0.15 ? `rgba(255, 64, 96, ${(0.36*auroraError).toFixed(2)})` : c.c0;
+      const col1=auroraError>0.15 ? `rgba(255, 92, 122, ${(0.26*auroraError).toFixed(2)})` : c.c1;
+      const col2=auroraError>0.15 ? `rgba(210, 40, 80, ${(0.12*auroraError).toFixed(2)})` : c.c2;
       for (let x=0; x<=w; x+=step) {
         const wave=Math.sin(x*c.freq+auroraTime*c.speed)*c.amp + Math.cos(x*c.freq*0.55-auroraTime*c.speed*1.35)*(c.amp*0.55);
         const y=baseY+wave;
@@ -89,9 +95,9 @@ if (canvas) {
         const rayH=ribbonH*(0.72+0.34*shimmer);
         const grad=ctx.createLinearGradient(x,y-rayH,x,y+rayH*0.28);
         grad.addColorStop(0,'rgba(0,0,0,0)');
-        grad.addColorStop(0.45,c.c2);
-        grad.addColorStop(0.75,c.c1);
-        grad.addColorStop(0.88,c.c0);
+        grad.addColorStop(0.45,col2);
+        grad.addColorStop(0.75,col1);
+        grad.addColorStop(0.88,col0);
         grad.addColorStop(1,'rgba(0,0,0,0)');
         ctx.fillStyle=grad;
         ctx.fillRect(x,y-rayH,step+1,rayH*1.28);
@@ -194,17 +200,23 @@ form.addEventListener('submit',async event=>{
     });
     const result=await response.json();
     if (!response.ok) throw new Error(result.error || 'Could not continue. Please try again.');
+    auroraError=0;
+    stage?.classList.remove('is-error');
     warpSpeed=4.5;
     auroraEnergy=1.8;
     stage?.classList.add('is-vanishing');
     setTimeout(()=>{
+      if (authCard) authCard.hidden=true;
       if (welcomeOverlay) welcomeOverlay.hidden=false;
       requestAnimationFrame(()=>stage?.classList.add('is-welcoming'));
-    },950);
-    setTimeout(()=>location.replace('/'),2850);
+    },1100);
+    setTimeout(()=>location.replace('/'),3100);
   } catch (err) {
     error.textContent=err.message || 'Could not continue. Please try again.';
     error.hidden=false;
+    auroraError=1;
+    stage?.classList.add('is-error');
+    setTimeout(()=>stage?.classList.remove('is-error'),1600);
     if (authCard) {
       authCard.classList.remove('is-error');
       void authCard.offsetWidth;
