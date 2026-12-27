@@ -32,19 +32,26 @@ window.addEventListener('storage',event=>{
 
 const stage=document.querySelector('.aurora-stage');
 const authCard=document.querySelector('.auth-card');
-const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+const welcomeOverlay=document.querySelector('#welcome-overlay');
 const canvas=document.querySelector('#aurora-stars');
 let warpSpeed=1;
+let auroraTime=0;
+let auroraEnergy=1;
 
-if (canvas && !reduceMotion.matches) {
+if (canvas) {
   const ctx=canvas.getContext('2d');
   let w=0, h=0;
-  const stars=Array.from({length:95},()=>({
+  const stars=Array.from({length:115},()=>({
     x:Math.random(), y:Math.random()*0.78,
-    r:Math.random()*1.4+0.4,
+    r:Math.random()*1.5+0.4,
     phase:Math.random()*Math.PI*2,
     speed:0.015+Math.random()*0.025
   }));
+  const curtains=[
+    {yBase:0.32, amp:38, freq:0.0042, speed:0.45, height:170, c1:'rgba(46, 245, 200, 0.28)', c2:'rgba(53, 200, 255, 0.08)'},
+    {yBase:0.25, amp:46, freq:0.0031, speed:-0.35, height:200, c1:'rgba(56, 214, 255, 0.24)', c2:'rgba(124, 108, 255, 0.08)'},
+    {yBase:0.38, amp:30, freq:0.0056, speed:0.62, height:145, c1:'rgba(130, 112, 255, 0.22)', c2:'rgba(46, 245, 200, 0.05)'}
+  ];
   let shooter=null;
   function resize() {
     const dpr=Math.min(window.devicePixelRatio||1,2);
@@ -56,27 +63,51 @@ if (canvas && !reduceMotion.matches) {
   window.addEventListener('resize',resize);
   (function frame() {
     ctx.clearRect(0,0,w,h);
+    auroraTime+=0.016*(0.8+0.4*auroraEnergy);
+
     for (const s of stars) {
       s.phase+=s.speed*warpSpeed;
-      if (warpSpeed>1) s.y-=0.0025*warpSpeed;
+      if (warpSpeed>1) s.y-=0.003*warpSpeed;
       if (s.y<0) s.y=0.78;
-      const alpha=0.3+0.65*(0.5+0.5*Math.sin(s.phase));
-      ctx.fillStyle=`rgba(215, 240, 255, ${alpha.toFixed(2)})`;
+      const alpha=0.28+0.68*(0.5+0.5*Math.sin(s.phase));
+      ctx.fillStyle=`rgba(220, 244, 255, ${alpha.toFixed(2)})`;
       ctx.beginPath();
       ctx.arc(s.x*w,s.y*h,s.r,0,Math.PI*2);
       ctx.fill();
     }
-    if (!shooter && Math.random()<0.006) {
+
+    ctx.save();
+    ctx.globalCompositeOperation='screen';
+    const step=Math.max(12,Math.floor(w/72));
+    for (const c of curtains) {
+      const baseY=h*c.yBase;
+      const ribbonH=c.height*Math.min(auroraEnergy,1.6);
+      for (let x=0; x<=w; x+=step) {
+        const wave=Math.sin(x*c.freq+auroraTime*c.speed)*c.amp + Math.cos(x*c.freq*0.5-auroraTime*c.speed*1.3)*(c.amp*0.5);
+        const y=baseY+wave;
+        const rayH=ribbonH*(0.75+0.25*Math.sin(x*0.012+auroraTime*1.4));
+        const grad=ctx.createLinearGradient(x,y-rayH,x,y+rayH*0.35);
+        grad.addColorStop(0,'rgba(0,0,0,0)');
+        grad.addColorStop(0.55,c.c1);
+        grad.addColorStop(0.85,c.c2);
+        grad.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.fillStyle=grad;
+        ctx.fillRect(x,y-rayH,step+1,rayH*1.35);
+      }
+    }
+    ctx.restore();
+
+    if (!shooter && Math.random()<0.008) {
       shooter={x:Math.random()*w*0.7, y:Math.random()*h*0.35, vx:6+Math.random()*4, vy:2.5+Math.random()*2, life:1};
     }
     if (shooter) {
       ctx.strokeStyle=`rgba(130, 245, 225, ${shooter.life.toFixed(2)})`;
-      ctx.lineWidth=1.6;
+      ctx.lineWidth=1.8;
       ctx.beginPath();
       ctx.moveTo(shooter.x,shooter.y);
-      ctx.lineTo(shooter.x-shooter.vx*4,shooter.y-shooter.vy*4);
+      ctx.lineTo(shooter.x-shooter.vx*4.5,shooter.y-shooter.vy*4.5);
       ctx.stroke();
-      shooter.x+=shooter.vx; shooter.y+=shooter.vy; shooter.life-=0.035;
+      shooter.x+=shooter.vx; shooter.y+=shooter.vy; shooter.life-=0.032;
       if (shooter.life<=0) shooter=null;
     }
     requestAnimationFrame(frame);
@@ -84,7 +115,6 @@ if (canvas && !reduceMotion.matches) {
 }
 
 authCard?.addEventListener('pointermove',event=>{
-  if (reduceMotion.matches) return;
   const rect=authCard.getBoundingClientRect();
   authCard.style.setProperty('--mx',(event.clientX-rect.left).toFixed(1)+'px');
   authCard.style.setProperty('--my',(event.clientY-rect.top).toFixed(1)+'px');
@@ -111,7 +141,7 @@ if (queryError) {
 
 function setMode(next) {
   registering=next;
-  if (authCard && !reduceMotion.matches) {
+  if (authCard) {
     authCard.classList.remove('mode-swap');
     void authCard.offsetWidth;
     authCard.classList.add('mode-swap');
@@ -163,12 +193,14 @@ form.addEventListener('submit',async event=>{
     const result=await response.json();
     if (!response.ok) throw new Error(result.error || 'Could not continue. Please try again.');
     warpSpeed=4.5;
-    stage?.classList.add('is-success');
-    setTimeout(()=>location.replace('/'),reduceMotion.matches?0:480);
+    auroraEnergy=1.8;
+    if (welcomeOverlay) welcomeOverlay.hidden=false;
+    requestAnimationFrame(()=>stage?.classList.add('is-success'));
+    setTimeout(()=>location.replace('/'),1850);
   } catch (err) {
     error.textContent=err.message || 'Could not continue. Please try again.';
     error.hidden=false;
-    if (authCard && !reduceMotion.matches) {
+    if (authCard) {
       authCard.classList.remove('is-error');
       void authCard.offsetWidth;
       authCard.classList.add('is-error');
