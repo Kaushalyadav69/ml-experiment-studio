@@ -2,7 +2,13 @@ const themeButton=document.querySelector('#theme-toggle');
 const systemTheme=window.matchMedia('(prefers-color-scheme: dark)');
 let savedTheme;
 try { savedTheme=localStorage.getItem('studio-color-theme'); } catch {}
-function applyTheme(theme) {
+let themeTimer;
+function applyTheme(theme, animate = false) {
+  if (animate) {
+    document.documentElement.classList.add('theme-transitioning');
+    clearTimeout(themeTimer);
+    themeTimer=setTimeout(()=>document.documentElement.classList.remove('theme-transitioning'),750);
+  }
   const dark=theme==='dark';
   document.documentElement.dataset.theme=dark?'dark':'light';
   const label=dark?'Switch to light mode':'Switch to dark mode';
@@ -13,15 +19,15 @@ applyTheme(savedTheme==='dark'||savedTheme==='light'?savedTheme:systemTheme.matc
 themeButton.addEventListener('click',()=>{
   savedTheme=document.documentElement.dataset.theme==='dark'?'light':'dark';
   try { localStorage.setItem('studio-color-theme',savedTheme); } catch {}
-  applyTheme(savedTheme);
+  applyTheme(savedTheme,true);
 });
 systemTheme.addEventListener('change',()=>{
-  if (savedTheme!=='dark'&&savedTheme!=='light') applyTheme(systemTheme.matches?'dark':'light');
+  if (savedTheme!=='dark'&&savedTheme!=='light') applyTheme(systemTheme.matches?'dark':'light',true);
 });
 window.addEventListener('storage',event=>{
   if (event.key!=='studio-color-theme') return;
   savedTheme=event.newValue;
-  applyTheme(savedTheme==='dark'||savedTheme==='light'?savedTheme:systemTheme.matches?'dark':'light');
+  applyTheme(savedTheme==='dark'||savedTheme==='light'?savedTheme:systemTheme.matches?'dark':'light',true);
 });
 
 const form=document.querySelector('#login-form');

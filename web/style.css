@@ -843,3 +843,16 @@ dialog[open] {
   .banner h1 { color:#fff; background:none; }
   .banner-copy::before, .banner .light::after { display:none!important; }
 }
+@media (prefers-reduced-motion: no-preference) {
+  :root.theme-transitioning,
+  :root.theme-transitioning *,
+  :root.theme-transitioning *::before,
+  :root.theme-transitioning *::after {
+    transition:background-color .7s cubic-bezier(0.22, 1, 0.36, 1),
+               color .7s cubic-bezier(0.22, 1, 0.36, 1),
+               border-color .7s cubic-bezier(0.22, 1, 0.36, 1),
+               box-shadow .7s cubic-bezier(0.22, 1, 0.36, 1),
+               fill .7s cubic-bezier(0.22, 1, 0.36, 1),
+               stroke .7s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+}
