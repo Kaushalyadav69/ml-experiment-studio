@@ -48,9 +48,9 @@ if (canvas) {
     speed:0.015+Math.random()*0.025
   }));
   const curtains=[
-    {yBase:0.32, amp:38, freq:0.0042, speed:0.45, height:170, c1:'rgba(46, 245, 200, 0.28)', c2:'rgba(53, 200, 255, 0.08)'},
-    {yBase:0.25, amp:46, freq:0.0031, speed:-0.35, height:200, c1:'rgba(56, 214, 255, 0.24)', c2:'rgba(124, 108, 255, 0.08)'},
-    {yBase:0.38, amp:30, freq:0.0056, speed:0.62, height:145, c1:'rgba(130, 112, 255, 0.22)', c2:'rgba(46, 245, 200, 0.05)'}
+    {yBase:0.33, amp:44, freq:0.0038, speed:0.42, height:210, c0:'rgba(62, 255, 210, 0.34)', c1:'rgba(46, 245, 200, 0.24)', c2:'rgba(53, 200, 255, 0.08)'},
+    {yBase:0.25, amp:52, freq:0.0029, speed:-0.32, height:240, c0:'rgba(56, 224, 255, 0.28)', c1:'rgba(76, 178, 255, 0.2)', c2:'rgba(138, 108, 255, 0.09)'},
+    {yBase:0.4, amp:34, freq:0.0052, speed:0.56, height:175, c0:'rgba(138, 118, 255, 0.26)', c1:'rgba(98, 240, 218, 0.16)', c2:'rgba(46, 245, 200, 0.04)'}
   ];
   let shooter=null;
   function resize() {
@@ -78,21 +78,23 @@ if (canvas) {
 
     ctx.save();
     ctx.globalCompositeOperation='screen';
-    const step=Math.max(12,Math.floor(w/72));
+    const step=Math.max(5,Math.floor(w/160));
     for (const c of curtains) {
       const baseY=h*c.yBase;
-      const ribbonH=c.height*Math.min(auroraEnergy,1.6);
+      const ribbonH=c.height*Math.min(auroraEnergy,1.7);
       for (let x=0; x<=w; x+=step) {
-        const wave=Math.sin(x*c.freq+auroraTime*c.speed)*c.amp + Math.cos(x*c.freq*0.5-auroraTime*c.speed*1.3)*(c.amp*0.5);
+        const wave=Math.sin(x*c.freq+auroraTime*c.speed)*c.amp + Math.cos(x*c.freq*0.55-auroraTime*c.speed*1.35)*(c.amp*0.55);
         const y=baseY+wave;
-        const rayH=ribbonH*(0.75+0.25*Math.sin(x*0.012+auroraTime*1.4));
-        const grad=ctx.createLinearGradient(x,y-rayH,x,y+rayH*0.35);
+        const shimmer=0.65+0.35*Math.sin(x*0.028+auroraTime*2.1)*Math.cos(x*0.011-auroraTime*0.9);
+        const rayH=ribbonH*(0.72+0.34*shimmer);
+        const grad=ctx.createLinearGradient(x,y-rayH,x,y+rayH*0.28);
         grad.addColorStop(0,'rgba(0,0,0,0)');
-        grad.addColorStop(0.55,c.c1);
-        grad.addColorStop(0.85,c.c2);
+        grad.addColorStop(0.45,c.c2);
+        grad.addColorStop(0.75,c.c1);
+        grad.addColorStop(0.88,c.c0);
         grad.addColorStop(1,'rgba(0,0,0,0)');
         ctx.fillStyle=grad;
-        ctx.fillRect(x,y-rayH,step+1,rayH*1.35);
+        ctx.fillRect(x,y-rayH,step+1,rayH*1.28);
       }
     }
     ctx.restore();
@@ -194,9 +196,12 @@ form.addEventListener('submit',async event=>{
     if (!response.ok) throw new Error(result.error || 'Could not continue. Please try again.');
     warpSpeed=4.5;
     auroraEnergy=1.8;
-    if (welcomeOverlay) welcomeOverlay.hidden=false;
-    requestAnimationFrame(()=>stage?.classList.add('is-success'));
-    setTimeout(()=>location.replace('/'),1850);
+    stage?.classList.add('is-vanishing');
+    setTimeout(()=>{
+      if (welcomeOverlay) welcomeOverlay.hidden=false;
+      requestAnimationFrame(()=>stage?.classList.add('is-welcoming'));
+    },950);
+    setTimeout(()=>location.replace('/'),2850);
   } catch (err) {
     error.textContent=err.message || 'Could not continue. Please try again.';
     error.hidden=false;
