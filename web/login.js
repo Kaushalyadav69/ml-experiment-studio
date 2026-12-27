@@ -41,6 +41,7 @@ const hint=document.querySelector('#password-hint');
 const toggle=document.querySelector('#toggle-password');
 const submit=document.querySelector('#submit-auth');
 const authCard=document.querySelector('.auth-card');
+const previewArt=document.querySelector('.preview-art');
 const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 let registering=false;
 
@@ -57,6 +58,23 @@ authCard?.addEventListener('pointermove',event=>{
   authCard.style.setProperty('--mx',(event.clientX-rect.left).toFixed(1)+'px');
   authCard.style.setProperty('--my',(event.clientY-rect.top).toFixed(1)+'px');
 },{passive:true});
+
+previewArt?.addEventListener('pointermove',event=>{
+  if (reduceMotion.matches) return;
+  const rect=previewArt.getBoundingClientRect();
+  const px=(event.clientX-rect.left)/rect.width;
+  const py=(event.clientY-rect.top)/rect.height;
+  previewArt.style.setProperty('--rx',((0.5-py)*10).toFixed(2)+'deg');
+  previewArt.style.setProperty('--ry',((px-0.5)*12).toFixed(2)+'deg');
+  previewArt.style.setProperty('--hx',(px*100).toFixed(1)+'%');
+  previewArt.style.setProperty('--hy',(py*100).toFixed(1)+'%');
+},{passive:true});
+previewArt?.addEventListener('pointerleave',()=>{
+  previewArt.style.removeProperty('--rx');
+  previewArt.style.removeProperty('--ry');
+  previewArt.style.removeProperty('--hx');
+  previewArt.style.removeProperty('--hy');
+});
 
 function setMode(next) {
   registering=next;
