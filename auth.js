@@ -1,6 +1,5 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual, scrypt } from 'node:crypto';
 import { promisify } from 'node:util';
-import { verifyToken } from '@clerk/backend';
 const derive = promisify(scrypt);
 export const digest = value => createHash('sha256').update(value).digest('hex');
 export const userId = email => 'user_' + digest(email.trim().toLowerCase());
@@ -19,21 +18,11 @@ export function makeKey(owner,label,scopes) {
   return {key,record:{id:randomUUID(),owner,label,scopes,keyHash:digest(key)}};
 }
 const denied = (message,status) => Object.assign(new Error(message),{status});
-function parseCookie(header, name) {
-  for (const part of String(header || '').split(';')) {
-    const idx = part.indexOf('=');
-    if (idx > 0 && part.slice(0, idx).trim() === name) return decodeURIComponent(part.slice(idx + 1).trim());
-  }
-  return '';
-}
 export function createAuth(repo, env = process.env) {
   const email = String(env.STUDIO_ADMIN_EMAIL || '').trim().toLowerCase();
   const password = String(env.STUDIO_ADMIN_PASSWORD || '');
-  const clerkPublishableKey = String(env.CLERK_PUBLISHABLE_KEY || '').trim();
-  const clerkSecretKey = String(env.CLERK_SECRET_KEY || '').trim();
-  const clerkConfigured = Boolean(clerkPublishableKey && clerkSecretKey);
   const disabled = env.STUDIO_AUTH_DISABLED === '1' && !env.VERCEL && env.NODE_ENV !== 'production';
-  const configured = clerkConfigured || Boolean(email && password.length >= 16);
+  const configured = Boolean(email && password.length >= 16);
   async function rate(bucket, limit, seconds) {
     const start = Math.floor(Date.now() / (seconds*1000)) * seconds;
     const hits = await repo.identity('rate',{bucket:digest(bucket),start});
@@ -44,20 +33,10 @@ export function createAuth(repo, env = process.env) {
     if (!configured) throw denied('Workspace authentication is not configured.',503);
     const header = String(req.headers.authorization || '');
     let principal;
-    if (header.startsWith('Bearer es_') && header.length < 200) {
+    if (header.startsWith('Bearer ') && header.length < 200) {
       const key = await repo.identity('key',{keyHash:digest(header.slice(7))});
       if (key) principal = {id:key.owner,role:'user',method:'key',scopes:key.scopes};
-    } else if (clerkConfigured && (header.startsWith('Bearer ') || parseCookie(req.headers.cookie, '__session'))) {
-      const token = header.startsWith('Bearer ') ? header.slice(7).trim() : parseCookie(req.headers.cookie, '__session');
-      if (token) {
-        try {
-          const payload = await verifyToken(token, { secretKey: clerkSecretKey });
-          if (payload?.sub) principal = {id:payload.sub,role:'user',method:'clerk',scopes:['read','write','ai']};
-        } catch {
-          // Invalid or expired Clerk token; fall through to 401
-        }
-      }
-    } else if (email && password.length >= 16 && header.startsWith('Basic ') && header.length < 2048) {
+    } else if (header.startsWith('Basic ') && header.length < 2048) {
       const decoded = Buffer.from(header.slice(6),'base64').toString('utf8');
       const split = decoded.indexOf(':');
       if (split > 0) {
@@ -89,5 +68,5 @@ export function createAuth(repo, env = process.env) {
     if (!principal.scopes.includes(scope)) throw denied('Insufficient API key scope.',403);
     if (scope === 'ai') await rate('ai:'+principal.id,10,60);
   }
-  return {authenticate,authorize,configured,disabled,email,clerkConfigured,clerkPublishableKey};
+  return {authenticate,authorize,configured,disabled,email};
 }

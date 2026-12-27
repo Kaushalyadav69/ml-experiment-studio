@@ -16,7 +16,7 @@ const repo = createRepository({directory:process.env.DATA_DIR || path.join(root,
 const auth = createAuth(repo);
 const fail = (message,status=400) => { throw Object.assign(new Error(message),{status}); };
 const now = () => new Date().toISOString();
-const staticFiles = {'/':['index.html','text/html'], '/index.html':['index.html','text/html'], '/login':['index.html','text/html'], '/login.html':['index.html','text/html'], '/app.js':['app.js','text/javascript'],
+const staticFiles = {'/':['index.html','text/html'], '/app.js':['app.js','text/javascript'],
   '/style.css':['style.css','text/css'], '/comparison-report.js':['comparison-report.js','text/javascript'],
   '/local-workspace.js':['local-workspace.js','text/javascript']};
 
@@ -25,10 +25,7 @@ function secure(res) {
   res.setHeader('X-Frame-Options','DENY');
   res.setHeader('Referrer-Policy','same-origin');
   res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
-  const csp = auth.clerkConfigured
-    ? "default-src 'self'; script-src 'self' https://*.clerk.accounts.dev https://*.clerk.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://img.clerk.com https://*.clerk.com; connect-src 'self' https://*.clerk.accounts.dev https://*.clerk.com https://clerk-telemetry.com; worker-src 'self' blob:; frame-src 'self' https://*.clerk.accounts.dev https://*.clerk.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
-    : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'";
-  res.setHeader('Content-Security-Policy',csp);
+  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
   res.setHeader('Cache-Control','no-store');
 }
 function json(res,status,value) {
@@ -111,14 +108,6 @@ export async function handleRequest(req,res) {
       status:res.statusCode,durationMs:Date.now()-started}));
   });
   try {
-    if (route === '/api/auth/config' && method === 'GET') {
-      return json(res,200,{clerkEnabled:auth.clerkConfigured,publishableKey:auth.clerkConfigured ? auth.clerkPublishableKey : null});
-    }
-    if (auth.clerkConfigured && method === 'GET' && staticFiles[route]) {
-      const [file,type] = staticFiles[route];
-      res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});
-      return res.end(readFileSync(path.join(root,'web',file)));
-    }
     const principal = await auth.authenticate(req), owner = principal.id;
     const scope = ['GET','HEAD'].includes(method) || route === '/api/local/pdf' ? 'read' :
       route === '/api/local/document' ? 'ai' : 'write';
@@ -272,7 +261,7 @@ export async function handleRequest(req,res) {
     }
     return json(res,404,{error:'Route not found.'});
   } catch (error) {
-    if (error.status === 401 && route === '/' && !auth.clerkConfigured) res.setHeader('WWW-Authenticate','Basic realm="Experiment Studio", charset="UTF-8"');
+    if (error.status === 401 && route === '/') res.setHeader('WWW-Authenticate','Basic realm="Experiment Studio", charset="UTF-8"');
     return json(res,error.status || 400,{error:error.message || 'Request failed.'});
   }
 }

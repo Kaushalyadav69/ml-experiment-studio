@@ -1,6 +1,5 @@
 import { browserRequest } from './local-workspace.js';
 let browserMode = false;
-let clerkClient = null, workspaceLoaded = false;
 const content = document.querySelector('#content');
 const editor = document.querySelector('#editor');
 const detail = document.querySelector('#detail');
@@ -182,13 +181,8 @@ function toast(message) {
   el.textContent = message; el.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 4500);
 }
-async function authHeaders() {
-  const token = clerkClient?.session ? await clerkClient.session.getToken() : '';
-  return token ? { Authorization: 'Bearer ' + token } : {};
-}
 async function remoteRequest(url, options = {}) {
-  const auth = await authHeaders();
-  const response = await fetch(url, {...options, headers:{'Content-Type':'application/json', ...auth, ...options.headers}});
+  const response = await fetch(url, {...options, headers:{'Content-Type':'application/json', ...options.headers}});
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'Request failed.');
   return data;
@@ -708,19 +702,10 @@ document.addEventListener('click', async e => {
     }
     if (action === 'pdf-report' || action === 'pdf-comparison') {
       const a = document.createElement('a');
-      if (browserMode || clerkClient) {
-        const endpoint = browserMode
-          ? '/api/local/pdf'
-          : '/api/' + (action === 'pdf-comparison' ? 'comparisons' : 'experiments') + '/' + encodeURIComponent(id) + '/pdf';
-        const auth = await authHeaders();
-        const fetchOpts = browserMode
-          ? (() => {
-              const item = (action === 'pdf-comparison' ? comparisons : records).find(r => r.id === id);
-              if (!item) throw new Error('Report not found.');
-              return { method:'POST', headers:{'Content-Type':'application/json', ...auth}, body:JSON.stringify(item) };
-            })()
-          : { method:'GET', headers:auth };
-        const response = await fetch(endpoint, fetchOpts);
+      if (browserMode) {
+        const item = (action === 'pdf-comparison' ? comparisons : records).find(r => r.id === id);
+        if (!item) throw new Error('Report not found.');
+        const response = await fetch('/api/local/pdf', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(item)});
         if (!response.ok) throw new Error('PDF export failed.');
         const url = URL.createObjectURL(await response.blob());
         a.href = url; a.download = 'experiment-report.pdf'; a.click();
@@ -737,88 +722,11 @@ document.addEventListener('click', async e => {
     if (action === 'load-demo') { el.textContent = 'Add both & compare'; await refresh().catch(() => {}); }
   }
 });
-function clerkFrontendHost(publishableKey) {
-  const raw = String(publishableKey || '').replace(/^pk_(test|live)_/, '');
-  try {
-    const decoded = atob(raw).replace(/\$$/, '');
-    if (decoded.includes('.')) return 'https://' + decoded;
-  } catch {}
-  return '';
-}
-function loadClerkScript(publishableKey) {
-  return new Promise((resolve, reject) => {
-    if (window.Clerk) return resolve(window.Clerk);
-    const host = clerkFrontendHost(publishableKey);
-    const script = document.createElement('script');
-    script.async = true;
-    script.crossOrigin = 'anonymous';
-    script.dataset.clerkPublishableKey = publishableKey;
-    script.src = host
-      ? host + '/npm/@clerk/clerk-js@5/dist/clerk.browser.js'
-      : 'https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js';
-    script.onload = () => window.Clerk ? resolve(window.Clerk) : reject(new Error('Clerk failed to initialize.'));
-    script.onerror = () => reject(new Error('Could not load Clerk authentication script.'));
-    document.head.appendChild(script);
-  });
-}
-async function initWorkspace() {
-  if (workspaceLoaded) return;
-  workspaceLoaded = true;
-  try {
-    const status = await request('/api/status');
-    if (!status.databaseConnected) throw new Error('Database unavailable. Please try again later.');
-    const badge = document.querySelector('#ai-status');
-    badge.innerHTML = '<i></i> ' + (status.geminiConfigured ? 'Gemini configured' : 'Gemini not configured');
-    badge.classList.toggle('off',!status.geminiConfigured);
-    await refresh();
-  } catch (error) {
-    workspaceLoaded = false;
-    content.textContent = 'Could not load workspace: ' + error.message;
-  }
-}
-function showAuthGate(clerk) {
-  document.querySelector('.shell').hidden = true;
-  document.querySelector('#auth-gate').hidden = false;
-  const userEl = document.querySelector('#user-button');
-  userEl.hidden = true;
-  clerk.unmountUserButton(userEl);
-  clerk.mountSignIn(document.querySelector('#clerk-sign-in'));
-}
-function showWorkspace(clerk) {
-  document.querySelector('#auth-gate').hidden = true;
-  document.querySelector('.shell').hidden = false;
-  const signInEl = document.querySelector('#clerk-sign-in');
-  clerk.unmountSignIn(signInEl);
-  const userEl = document.querySelector('#user-button');
-  userEl.hidden = false;
-  clerk.mountUserButton(userEl);
-  initWorkspace();
-}
 try {
-  const authConfig = await fetch('/api/auth/config').then(r => r.json()).catch(() => ({ clerkEnabled: false }));
-  if (authConfig.clerkEnabled && authConfig.publishableKey) {
-    const clerk = await loadClerkScript(authConfig.publishableKey);
-    await clerk.load({ publishableKey: authConfig.publishableKey });
-    clerkClient = clerk;
-    clerk.addListener(({ user }) => {
-      if (user) showWorkspace(clerk);
-      else {
-        workspaceLoaded = false;
-        records = []; comparisons = []; projects = [];
-        showAuthGate(clerk);
-      }
-    });
-    if (clerk.user) showWorkspace(clerk);
-    else showAuthGate(clerk);
-  } else {
-    await initWorkspace();
-  }
-} catch (error) {
-  const authErr = document.querySelector('#auth-error');
-  if (authErr && !document.querySelector('#auth-gate').hidden) {
-    authErr.textContent = error.message;
-    authErr.hidden = false;
-  } else {
-    content.textContent = 'Could not load workspace: ' + error.message;
-  }
-}
+  const status = await request('/api/status');
+  if (!status.databaseConnected) throw new Error('Database unavailable. Please try again later.');
+  const badge = document.querySelector('#ai-status');
+  badge.innerHTML = '<i></i> ' + (status.geminiConfigured ? 'Gemini configured' : 'Gemini not configured');
+  badge.classList.toggle('off',!status.geminiConfigured);
+  await refresh();
+} catch (error) { content.textContent = 'Could not load workspace: ' + error.message; }

@@ -8,18 +8,6 @@
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <section id="auth-gate" class="auth-gate" hidden>
-    <div class="auth-card">
-      <div class="auth-brand">
-        <div class="brandmark" data-icon="brand"></div>
-        <div class="brandname">Experiment<span>Studio</span></div>
-      </div>
-      <h1>Sign in to your workspace</h1>
-      <p class="sub">Authenticate with Clerk to access your ML experiments, comparisons, and reports.</p>
-      <div id="clerk-sign-in" class="clerk-mount"></div>
-      <p id="auth-error" class="error" role="alert" hidden></p>
-    </div>
-  </section>
   <div class="shell">
     <aside class="sidebar">
       <div class="brand">
@@ -43,10 +31,7 @@
     <main>
       <header class="topbar">
         <div class="breadcrumbs"><span data-icon="folder"></span><span>Workspace</span><b>›</b><strong id="breadcrumb">Dashboard</strong></div>
-        <div class="topbar-right">
-          <span id="ai-status" class="status"><i></i> Checking Gemini</span>
-          <div id="user-button" class="user-button" hidden></div>
-        </div>
+        <span id="ai-status" class="status"><i></i> Checking Gemini</span>
       </header>
       <div id="content" class="content" aria-live="polite"></div>
     </main>

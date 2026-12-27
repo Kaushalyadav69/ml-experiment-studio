@@ -14,7 +14,6 @@
     "node": "24.x"
   },
   "dependencies": {
-    "@clerk/backend": "^3.41.0",
     "@expo-google-fonts/noto-sans": "^0.4.2",
     "@expo-google-fonts/noto-sans-devanagari": "^0.4.2",
     "@neondatabase/serverless": "^1.2.2",

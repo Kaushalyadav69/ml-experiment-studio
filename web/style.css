@@ -278,13 +278,3 @@ label>small{display:block;margin:4px 0 0;font-size:11px}
 .dataset-preview .tablewrap{margin:10px 0;overflow-x:auto}
 .dataset-preview th,.dataset-preview td{padding:7px 9px;font-size:12px;white-space:normal}
 .dataset-preview summary{cursor:pointer;color:var(--tone,#5945d7);font-weight:650}
-.topbar-right{display:flex;align-items:center;gap:12px}
-.user-button{display:flex;align-items:center}
-.auth-gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 80% 0%,#4c439333 0%,transparent 50%),linear-gradient(135deg,#171f38 0%,#232d56 60%,#2c2e5e 100%)}
-.auth-card{width:100%;max-width:460px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:0 20px 50px #0c12294d;display:flex;flex-direction:column;align-items:center;text-align:center}
-.auth-brand{display:flex;align-items:center;gap:11px;margin-bottom:16px}
-.auth-brand .brandname{color:var(--ink)}
-.auth-brand .brandname span{color:var(--accent)}
-.auth-card h1{font-size:24px;letter-spacing:-.8px;margin:4px 0 8px}
-.auth-card .sub{margin-bottom:20px;font-size:13px}
-.clerk-mount{width:100%;display:flex;justify-content:center}
