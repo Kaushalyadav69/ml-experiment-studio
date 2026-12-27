@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151d35">
+  <title>Experiment Studio · ML Workspace</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <section id="auth-gate" class="auth-gate" hidden>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brandmark" data-icon="brand"></div>
+        <div class="brandname">Experiment<span>Studio</span></div>
+      </div>
+      <h1>Sign in to your workspace</h1>
+      <p class="sub">Authenticate with Clerk to access your ML experiments, comparisons, and reports.</p>
+      <div id="clerk-sign-in" class="clerk-mount"></div>
+      <p id="auth-error" class="error" role="alert" hidden></p>
+    </div>
+  </section>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brandmark" data-icon="brand"></div>
+        <div class="brandname">Experiment<span>Studio</span></div>
+      </div>
+      <div class="navlabel">WORKSPACE</div>
+      <nav aria-label="Workspace navigation">
+        <button class="nav active" data-page="dashboard"><i data-icon="grid"></i><span>Dashboard</span></button>
+        <button class="nav" data-page="projects"><i data-icon="folder"></i><span>Projects</span></button>
+        <button class="nav" data-page="compare"><i data-icon="compare"></i><span>Compare runs</span></button>
+        <button class="nav" data-page="reports"><i data-icon="file"></i><span>Documentation</span></button>
+        <div class="navlabel navdivider">LEARN &amp; DEMO</div>
+        <button class="nav" data-page="demos"><i data-icon="spark"></i><span>Demo library</span></button>
+      </nav>
+      <div class="sidebarfoot">
+        <div class="workspace-icon" data-icon="flask"></div>
+        <div><strong>Local workspace</strong><small>ML project studio</small></div>
+      </div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <div class="breadcrumbs"><span data-icon="folder"></span><span>Workspace</span><b>›</b><strong id="breadcrumb">Dashboard</strong></div>
+        <div class="topbar-right">
+          <span id="ai-status" class="status"><i></i> Checking Gemini</span>
+          <div id="user-button" class="user-button" hidden></div>
+        </div>
+      </header>
+      <div id="content" class="content" aria-live="polite"></div>
+    </main>
+  </div>
+  <dialog id="editor">
+    <form id="experiment-form">
+      <div class="dialoghead"><div><div class="eyebrow">EXPERIMENT RECORD</div><h2 id="form-title">New experiment</h2></div><button type="button" class="close" data-close="editor" aria-label="Close">×</button></div>
+      <p class="sub">Capture the setup and results of an ML run.</p>
+      <div class="formgrid">
+        <label class="wide">Project group<select name="projectId"><option value="">Unassigned</option></select><small>Group related runs together.</small></label>
+        <label>Experiment name<input name="name" required maxlength="200" placeholder="House price baseline"></label>
+        <label class="wide">Choose a model<select id="model-preset" aria-label="Choose a model" required></select><small id="model-help">Select a common model or enter your own.</small></label>
+        <label class="wide" id="custom-model-label" hidden>Custom model name<input name="model" required maxlength="200" placeholder="Enter model name"></label>
+        <label class="wide">Example dataset<select id="dataset-preset"><option value="">Enter a dataset manually</option></select><small>Choose a simple fictional dataset to preview its columns and fill in the inputs.</small></label>
+        <div id="dataset-preview" class="wide dataset-preview" hidden></div>
+        <label class="wide">Dataset name<input name="dataset" required maxlength="200" placeholder="House Prices"><small>Each experiment can use its own dataset, even inside the same project.</small></label>
+        <label class="wide">Input features<input name="featureText" maxlength="1000" placeholder="Study hours, Attendance"><small>Enter only the inputs used by this run, separated by commas. The value you predict is the target.</small><span id="feature-preview" class="feature-chips"></span></label>
+        <label class="wide">Evaluation setup<input name="evaluation" maxlength="200" placeholder="e.g. Test split 20% · seed 42"><small>Record how the run was tested, if known.</small></label>
+        <fieldset class="wide metric-fieldset">
+          <legend>Evaluation metrics</legend>
+          <p class="field-hint">Enter a metric name and its numeric result, such as accuracy and 0.92.</p>
+          <div id="metric-inputs"></div>
+          <button type="button" class="text-button" data-action="add-metric">＋ Add metric</button>
+        </fieldset>
+        <details class="wide advanced"><summary>Model parameters <small>Optional · JSON</small></summary><textarea name="parameters" rows="3" aria-label="Model parameters as JSON" placeholder='{"n_estimators": 100}'></textarea></details>
+        <label class="wide">Notes<textarea name="notes" rows="3" placeholder="What changed or what did you observe?"></textarea></label>
+      </div>
+      <p id="form-error" class="error" role="alert"></p>
+      <div class="actions"><button type="button" class="secondary" data-close="editor">Cancel</button><button class="primary" type="submit">Save experiment</button></div>
+    </form>
+  </dialog>
+  <dialog id="project-editor">
+    <form id="project-form">
+      <div class="dialoghead"><div><div class="eyebrow">PROJECT GROUP</div><h2 id="project-title">New project</h2></div><button type="button" class="close" data-close="project-editor" aria-label="Close">×</button></div>
+      <div class="formgrid">
+        <label class="wide">Project name<input name="name" required maxlength="200" placeholder="Student Marks Prediction"></label>
+        <label class="wide">Description<textarea name="description" maxlength="1000" rows="3" placeholder="What are these experiments trying to predict?"></textarea></label>
+      </div>
+      <p id="project-error" class="error" role="alert"></p>
+      <div class="actions"><button type="button" class="secondary" data-close="project-editor">Cancel</button><button class="primary" type="submit">Save project</button></div>
+    </form>
+  </dialog>
+  <dialog id="detail"><div id="detail-content"></div></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

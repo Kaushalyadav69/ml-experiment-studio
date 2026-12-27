@@ -1,0 +1,824 @@
+import { browserRequest } from './local-workspace.js';
+let browserMode = false;
+let clerkClient = null, workspaceLoaded = false;
+const content = document.querySelector('#content');
+const editor = document.querySelector('#editor');
+const detail = document.querySelector('#detail');
+const form = document.querySelector('#experiment-form');
+const titles = { dashboard:'Dashboard', projects:'Projects', compare:'Compare runs', reports:'Documentation', demos:'Demo library' };
+let records = [], comparisons = [], projects = [], page = 'dashboard', editing = null, selected = new Set(), search = '', toastTimer;
+let activeProject = null, editingProject = null, presetProject = '';
+let editingVersion = null, projectVersion = null;
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const date = value => new Date(value).toLocaleDateString(undefined, { month:'short', day:'numeric', year:'numeric' });
+const friendlyModels = {
+  'Linear Regression':'Straight-line model',
+  'Random Forest':'Group of trees',
+  'Naive Bayes':'Probability model',
+  'Logistic Regression':'Yes/no model',
+  'Decision Tree':'Question tree'
+};
+const modelHelp = {
+  'Linear Regression':'Draws a simple mathematical line to predict a number.',
+  'Random Forest':'Combines answers from many small decision trees.',
+  'Naive Bayes':'Uses probabilities to choose a category.',
+  'Logistic Regression':'Estimates the chance of a yes or no answer.',
+  'Decision Tree':'Asks a series of questions to reach a prediction.'
+};
+const defaultModels = ['Linear Regression','Random Forest','Decision Tree','Logistic Regression','Naive Bayes'];
+const exampleDatasets = [
+  {id:'marks', name:'Student Study Records', inputs:['Study hours','Attendance'], target:'Exam marks', unit:'hours per day, attendance %, marks out of 100',
+    goal:'Predict exam marks from study time and attendance.', rows:[[1,65,42],[2,75,51],[3,80,60],[4,90,72],[5,95,84]]},
+  {id:'houses', name:'House Size and Prices', inputs:['Size (sq ft)','Bedrooms'], target:'Price (₹ lakh)', unit:'size in square feet, number of bedrooms, price in lakh rupees',
+    goal:'Predict a house price from its size and number of bedrooms.', rows:[[600,1,22],[850,2,31],[1100,2,42],[1400,3,55],[1800,3,70]]},
+  {id:'delivery', name:'Food Delivery Times', inputs:['Distance (km)','Traffic level'], target:'Time (minutes)', unit:'distance in km, traffic from 1 (low) to 3 (high), time in minutes',
+    goal:'Predict how long a food delivery will take.', rows:[[1,1,10],[2,1,14],[3,2,22],[4,3,32],[5,2,30]]},
+  {id:'fruit', name:'Fruit Measurements', inputs:['Weight (g)','Colour'], target:'Fruit', unit:'weight in grams, colour, fruit type',
+    goal:'Classify a fruit using its weight and colour.', rows:[[150,'Red','Apple'],[120,'Yellow','Banana'],[180,'Orange','Orange'],[170,'Red','Apple'],[135,'Yellow','Banana']]},
+  {id:'electricity', name:'Daily Electricity Usage', inputs:['Temperature (°C)','Previous usage (kWh)'], target:'Usage (kWh)', unit:'temperature in °C, electricity usage in kWh',
+    goal:'Predict tomorrow’s electricity usage from temperature and previous usage.', rows:[[22,8,9],[26,9,11],[30,11,13],[34,13,16],[36,15,18]]}
+];
+const datasetPicker = document.querySelector('#dataset-preset');
+const datasetPreview = document.querySelector('#dataset-preview');
+datasetPicker.innerHTML += exampleDatasets.map(d => '<option value="' + d.id + '">' + esc(d.name) + '</option>').join('');
+function datasetPreviewHtml(d) {
+  return '<div class="eyebrow">FICTIONAL SAMPLE DATA</div><strong>' + esc(d.goal) + '</strong><p>Inputs: ' + esc(d.inputs.join(', ')) +
+    ' · Predict: ' + esc(d.target) + '</p><p>Suggested model: ' + esc(d.id === 'fruit' ? 'Decision Tree' : 'Linear Regression') +
+    '</p><div class="tablewrap"><table><thead><tr>' + [...d.inputs,d.target].map(h => '<th>' + esc(h) + '</th>').join('') +
+    '</tr></thead><tbody>' + d.rows.map(row => '<tr>' + row.map(v => '<td>' + esc(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+}
+function showDatasetPreview(d) {
+  datasetPreview.hidden = !d;
+  datasetPreview.innerHTML = d ? datasetPreviewHtml(d) + '<small>Illustrative rows only. Selecting a dataset does not train a model or calculate metrics.</small>' : '';
+}
+datasetPicker.addEventListener('change',() => {
+  const d = exampleDatasets.find(item => item.id === datasetPicker.value);
+  showDatasetPreview(d);
+  if (d) {
+    form.elements.dataset.value = d.name;
+    form.elements.featureText.value = d.inputs.join(', ');
+    if (!modelPreset.value) {
+      modelPreset.value = d.id === 'fruit' ? 'Decision Tree' : 'Linear Regression';
+      updateModelPicker();
+    }
+    updateFeatures();
+  }
+});
+form.elements.dataset.addEventListener('input',() => {
+  datasetPicker.value = '';
+  showDatasetPreview(null);
+});
+const modelPreset = document.querySelector('#model-preset');
+const customModelLabel = document.querySelector('#custom-model-label');
+const modelHint = document.querySelector('#model-help');
+function setupModelPicker(current = '') {
+  const saved = [...new Set(records.map(r => r.model).filter(Boolean))];
+  const extra = saved.filter(name => !defaultModels.includes(name));
+  if (current && !defaultModels.includes(current) && !extra.includes(current)) extra.push(current);
+  modelPreset.innerHTML = '<option value="">Select a model</option><optgroup label="Common models">' +
+    defaultModels.map(name => '<option value="' + esc(name) + '">' + esc(name) + '</option>').join('') + '</optgroup>' +
+    (extra.length ? '<optgroup label="Previously used models">' + extra.map(name => '<option value="' + esc(name) + '">' + esc(name) + '</option>').join('') + '</optgroup>' : '') +
+    '<option value="__custom__">Enter a custom model</option>';
+  modelPreset.value = current || '';
+  form.elements.model.value = current;
+  updateModelPicker();
+}
+function updateModelPicker() {
+  const custom = modelPreset.value === '__custom__';
+  customModelLabel.hidden = !custom;
+  form.elements.model.required = custom;
+  if (!custom) form.elements.model.value = modelPreset.value;
+  modelHint.textContent = custom ? 'Enter the model name used in your experiment.' :
+    modelHelp[modelPreset.value] || (modelPreset.value ? 'Previously recorded model name.' : 'Choose the model used for this run.');
+}
+modelPreset.addEventListener('change',() => {
+  if (modelPreset.value === '__custom__') form.elements.model.value = '';
+  updateModelPicker();
+  if (modelPreset.value === '__custom__') form.elements.model.focus();
+});
+const modelLabel = name => friendlyModels[name] || name;
+function modelDisplay(name) {
+  const label = modelLabel(name);
+  return esc(label) + (label !== name ? '<small class="model-original">' + esc(name) + '</small>' : '');
+}
+const paths = {
+  brand:'<path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  layers:'<path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
+  compare:'<path d="M3 7h15l-3-3m3 3-3 3M21 17H6l3-3m-3 3 3 3"/>',
+  file:'<path d="M6 3h8l5 5v13H6zM14 3v6h5M9 13h7m-7 4h7"/>',
+  spark:'<path d="m12 2 2.3 6.7L21 11l-6.7 2.3L12 20l-2.3-6.7L3 11l6.7-2.3L12 2Z"/><path d="m19 17 1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>',
+  flask:'<path d="M9 3h6m-5 0v7l-6 9a1.3 1.3 0 0 0 1.2 2h13.6a1.3 1.3 0 0 0 1.2-2l-6-9V3M7 16h10"/>',
+  folder:'<path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9H3z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',
+  house:'<path d="m3 11 9-8 9 8M6 10v11h12V10m-8 11v-7h4v7"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+  book:'<path d="M3 5c4-1 7 0 9 3 2-3 5-4 9-3v13c-4-1-7 0-9 2-2-2-5-3-9-2zM12 8v12"/>',
+  flower:'<path d="M12 8c-5-8-9 0-4 3-8 1-3 9 2 5 0 8 8 6 7 0 6 4 10-4 3-6 4-6-4-10-8-2Z"/><circle cx="13" cy="12" r="2.5"/>',
+  bolt:'<path d="m13 2-9 12h7l-1 8 10-13h-8z"/>',
+  chart:'<path d="M4 3v17h17M8 15l4-5 4 3 5-7"/>',
+  cube:'<path d="m12 3 9 5v9l-9 5-9-5V8l9-5Zm0 10 9-5m-9 5L3 8m9 5v9"/>',
+  check:'<path d="m5 12 4 4L19 6"/>',
+  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  play:'<path d="m8 4 12 8-12 8z"/>'
+};
+function icon(name, size = 20) {
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || '') + '</svg>';
+}
+document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon, el.dataset.icon === 'brand' ? 29 : 20));
+
+// All demo metrics are fictional, recorded on the same example test split per scenario.
+const demos = [
+  { id:'houses', title:'House price prediction', type:'Regression', icon:'house', color:'violet',
+    description:'Estimate a home’s price using size and location.',
+    goal:'Predict a numerical selling price from house features.',
+    change:'Compare a linear model with a random forest that can capture nonlinear patterns.',
+    metric:'RMSE measures typical prediction error in price units. Lower is better.',
+    takeaway:'The forest has a lower error on this fictional test set.',
+    runs:[
+      {name:'House prices · Baseline', model:'Linear Regression', parameters:{features:4}, metrics:{rmse:32000,r2:0.76}},
+      {name:'House prices · Forest', model:'Random Forest', parameters:{n_estimators:100,max_depth:10}, metrics:{rmse:24500,r2:0.89}}]},
+  { id:'spam', title:'Email spam detection', type:'Classification', icon:'mail', color:'blue',
+    description:'Classify emails as spam or legitimate.',
+    goal:'Identify unwanted email using patterns in the message text.',
+    change:'Compare a simple Naive Bayes classifier with a logistic regression classifier.',
+    metric:'Precision is the share of flagged emails that really are spam. Higher is better.',
+    takeaway:'The second model flags fewer legitimate emails in proportion to its predictions.',
+    runs:[
+      {name:'Spam filter · Baseline', model:'Naive Bayes', parameters:{alpha:1}, metrics:{precision:0.86,recall:0.81}},
+      {name:'Spam filter · Improved', model:'Logistic Regression', parameters:{C:1}, metrics:{precision:0.93,recall:0.87}}]},
+  { id:'students', title:'Student score prediction', type:'Regression', icon:'book', color:'amber',
+    description:'Estimate exam scores from study-related features.',
+    goal:'Estimate a numerical exam score from study hours and attendance.',
+    change:'Compare a single-feature baseline with a model using additional features.',
+    metric:'MAE is the average absolute difference between predicted and actual scores. Lower is better.',
+    takeaway:'The model with more features has a smaller error in this example. These are fictional scores.',
+    runs:[
+      {name:'Exam scores · Baseline', model:'Linear Regression', parameters:{features:['study hours']}, metrics:{mae:8.4,r2:0.61}},
+      {name:'Exam scores · More features', model:'Linear Regression', parameters:{features:['study hours','attendance']}, metrics:{mae:5.9,r2:0.78}}]},
+  { id:'flowers', title:'Flower species classifier', type:'Classification', icon:'flower', color:'rose',
+    description:'Identify flower species from petal measurements.',
+    goal:'Classify a flower into one of three species using measurements.',
+    change:'Compare two settings of a decision tree using the same example test split.',
+    metric:'Accuracy is the fraction of correct predictions. Higher is better.',
+    takeaway:'The deeper tree scores higher here. Check validation results before assuming it generalizes.',
+    runs:[
+      {name:'Flower classifier · Depth 2', model:'Decision Tree', parameters:{max_depth:2}, metrics:{accuracy:0.87}},
+      {name:'Flower classifier · Depth 4', model:'Decision Tree', parameters:{max_depth:4}, metrics:{accuracy:0.94}}]},
+  { id:'energy', title:'Energy usage forecast', type:'Regression', icon:'bolt', color:'mint',
+    description:'Predict daily electricity consumption.',
+    goal:'Estimate daily electricity consumption from weather and past usage.',
+    change:'Compare a weather-only model with one that also uses previous usage.',
+    metric:'MAE is the average absolute prediction error in kWh. Lower is better.',
+    takeaway:'Adding previous usage reduces error in the fictional evaluation period.',
+    runs:[
+      {name:'Energy forecast · Weather', model:'Linear Regression', parameters:{features:['temperature']}, metrics:{mae:6.8}},
+      {name:'Energy forecast · History', model:'Random Forest', parameters:{features:['temperature','previous usage'],n_estimators:100}, metrics:{mae:4.2}}]}
+];
+function toast(message) {
+  const el = document.querySelector('#toast');
+  el.textContent = message; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 4500);
+}
+async function authHeaders() {
+  const token = clerkClient?.session ? await clerkClient.session.getToken() : '';
+  return token ? { Authorization: 'Bearer ' + token } : {};
+}
+async function remoteRequest(url, options = {}) {
+  const auth = await authHeaders();
+  const response = await fetch(url, {...options, headers:{'Content-Type':'application/json', ...auth, ...options.headers}});
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Request failed.');
+  return data;
+}
+async function request(url, options = {}) {
+  return browserMode ? browserRequest(url, options, remoteRequest) : remoteRequest(url, options);
+}
+async function refresh() {
+  [records, comparisons, projects] = await Promise.all([request('/api/experiments'), request('/api/comparisons'), request('/api/projects')]);
+  selected = new Set([...selected].filter(id => records.some(r => r.id === id)));
+  render();
+}
+function navigate(next) { if (next === 'experiments') next = 'projects'; page = next; if (next !== 'projects') activeProject = null; render(); window.scrollTo({top:0, behavior:'smooth'}); }
+const button = (label, action, symbol, style = 'primary', id = '') => '<button class="' + style + '" data-action="' + action + '"' + (id ? ' data-id="' + esc(id) + '"' : '') + '>' + (symbol ? icon(symbol,17) : '') + esc(label) + '</button>';
+function heading(title, subtitle, action = '') {
+  return '<div class="page-heading"><div><div class="eyebrow">ML WORKSPACE</div><h1>' + title + '</h1><p class="sub">' + subtitle + '</p></div>' + action + '</div>';
+}
+function mesh() {
+  const project = (x,y) => {
+    const z = Math.sin(x * 2.6 + y * 2.1) * 17 + Math.cos(x * 3.2 - y * 1.4) * 11;
+    return [205 + (x-y)*78, 122 + (x+y)*28 - z];
+  };
+  const line = (fixed, swap) => Array.from({length:45}, (_,i) => {
+    const t = -1.15 + i / 44 * 2.3;
+    const [x,y] = swap ? project(t,fixed) : project(fixed,t);
+    return (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+  }).join(' ');
+  let lines = '';
+  for (let i=0;i<19;i++) {
+    const t = -1.15 + i / 18 * 2.3;
+    lines += '<path d="' + line(t,false) + '"/><path d="' + line(t,true) + '"/>';
+  }
+  return '<div class="mesh-art" aria-hidden="true"><svg viewBox="0 0 410 235" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="meshcolor" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#bfaaff"/><stop offset=".5" stop-color="#8078ff"/><stop offset="1" stop-color="#68e5de"/></linearGradient></defs><g fill="none" stroke="url(#meshcolor)" stroke-width="1.05" opacity=".82">' + lines + '</g></svg><span class="mesh-label"><i></i> Model landscape</span></div>';
+}
+function demoCard(d) {
+  return '<article class="demo-card ' + d.color + '"><div class="demo-top"><div class="demo-icon">' + icon(d.icon,25) + '</div><span class="type-tag">' + d.type + '</span></div><h3>' + d.title + '</h3><p>' + d.description + '</p><button class="card-link" data-action="demo" data-id="' + d.id + '">Explore example ' + icon('arrow',16) + '</button></article>';
+}
+function recentTable(rows) {
+  return '<div class="tablewrap"><table><thead><tr><th>Experiment</th><th>Model</th><th>Dataset</th><th>Created</th><th></th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td><button class="table-name" data-action="view" data-id="' + esc(r.id) + '"><span class="table-icon">' + icon('flask',17) + '</span>' + esc(r.name) + '</button></td><td>' + modelDisplay(r.model) + '</td><td>' + esc(r.dataset) + '</td><td class="nowrap">' + esc(date(r.createdAt)) + '</td><td><button class="row-arrow" aria-label="View ' + esc(r.name) + '" data-action="view" data-id="' + esc(r.id) + '">' + icon('arrow',16) + '</button></td></tr>').join('') + '</tbody></table></div>';
+}
+function folderColor(id) {
+  const colors = ['violet','blue','mint','amber','rose'];
+  const index = projects.findIndex(p => p.id === id);
+  return index < 0 ? 'amber' : colors[index % colors.length];
+}
+function empty(message, description, action = '') {
+  return '<div class="empty"><div class="empty-icon">' + icon('layers',24) + '</div><h3>' + message + '</h3><p>' + description + '</p>' + action + '</div>';
+}
+function dashboard() {
+  const stats = [
+    ['Projects',projects.length,'Experiment groups','folder','amber'],
+    ['Experiments',records.length,'Saved model runs','layers','violet'],
+    ['Models',new Set(records.map(r => r.model.toLowerCase())).size,'Distinct model names','cube','blue'],
+    ['Reports',records.filter(r => r.report).length + comparisons.length,'Generated documents','file','mint']
+  ];
+  return '<section class="banner"><div class="banner-copy"><div class="banner-kicker"><i></i> EXPERIMENT STUDIO</div><h1>Your ML workspace</h1><p>Track experiments, compare results and turn your work into clear AI-generated documentation.</p><div class="banner-actions">' + button('New experiment','new','plus','light') + button('Explore demos','demos','play','ghost-light') + '</div></div>' + mesh() + '</section>' +
+    '<div class="stats">' + stats.map(([label,value,caption,symbol,color]) => '<article class="stat ' + color + '"><div class="stat-icon">' + icon(symbol,22) + '</div><div><div class="stat-label">' + label + '</div><div class="stat-value">' + value + '</div><div class="stat-caption">' + caption + '</div></div></article>').join('') + '</div>' +
+    '<section class="panel"><div class="panelhead"><div><div class="eyebrow">WORKSPACE ACTIVITY</div><h2>Recent experiments</h2></div><div class="inline-actions">' + button('Compare runs','compare','compare','secondary') + button('View projects','projects','arrow','text-button') + '</div></div>' +
+    (records.length ? recentTable(records.slice(0,5)) : empty('No experiments yet','Add a run or explore a guided example.',button('Explore demos','demos','spark','secondary'))) + '</section>' +
+    '<section class="panel"><div class="panelhead"><div><div class="eyebrow">ORGANIZATION</div><h2>Projects</h2></div>' + button('Manage projects','projects','arrow','text-button') + '</div><p class="sub">Open a project to add and manage its experiments.</p></section>' +
+    '<section class="collection"><div class="panelhead"><div><div class="eyebrow">GUIDED EXAMPLES</div><h2>Explore the demo library</h2></div>' + button('All 5 examples','demos','arrow','text-button') + '</div><div class="demo-grid">' + demos.slice(0,3).map(demoCard).join('') + '</div></section>';
+}
+function projectObjective(project) {
+  const known = {
+    'student marks prediction':'Predict student marks from study habits and compare which inputs improve predictions.',
+    'email spam detection':'Identify unwanted emails and compare how reliably each approach detects spam.',
+    'house price prediction':'Estimate house prices from property details and compare prediction errors.'
+  };
+  const description = (project.description || '').trim();
+  if (description && description !== 'Experiments grouped by prediction topic.') return description;
+  return known[project.name.toLowerCase()] || description || 'Explore and compare experiments for this prediction task.';
+}
+function projectRunCard(run) {
+  const metrics = Object.entries(run.metrics || {});
+  return '<article class="project-run"><div class="project-run-head"><div class="folder-symbol">' + icon('flask',20) + '</div><div><h3>' + esc(run.name) + '</h3><small>' + esc(date(run.createdAt)) + '</small></div></div>' +
+    '<div class="project-run-info"><div><span>Model used</span><strong>' + esc(run.model) + '</strong></div><div><span>Dataset</span><strong>' + esc(run.dataset) + '</strong></div></div>' +
+    '<div class="project-inputs"><span>Input features for this experiment</span><div>' + (run.features?.length ? run.features.map(f => '<b>' + esc(f) + '</b>').join('') : '<small>Not recorded yet</small>') + '</div></div>' +
+    '<div class="project-metrics">' + (metrics.length ? metrics.map(([k,v]) => '<div><span>' + esc(k.toUpperCase()) + '</span><strong>' + esc(v) + '</strong></div>').join('') : '<small>No metrics recorded</small>') + '</div>' +
+    '<div class="project-run-foot">' + button('View experiment','view','arrow','text-button',run.id) + button('Edit inputs','edit',null,'text-button',run.id) + '</div></article>';
+}
+function projectGroups() {
+  const unassigned = records.filter(r => !r.projectId || !projects.some(p => p.id === r.projectId));
+  const groups = [...projects, ...(unassigned.length ? [{id:'unassigned',name:'Unassigned experiments',description:'Runs that have not been added to a project group.'}] : [])];
+  if (activeProject) {
+    const project = groups.find(p => p.id === activeProject);
+    if (project) {
+      const runs = project.id === 'unassigned' ? unassigned : records.filter(r => r.projectId === project.id);
+      const modelCount = new Set(runs.map(r => r.model)).size;
+      const datasetCount = new Set(runs.map(r => r.dataset)).size;
+      return '<div class="inline-actions back-row">' + button('All projects','projects','arrow','text-button') + '</div>' +
+        '<section class="project-overview ' + folderColor(project.id) + '"><div class="project-kicker">' + icon('folder',18) + ' PROJECT OVERVIEW</div><h1>' + esc(project.name) + '</h1><p>' + esc(projectObjective(project)) + '</p>' +
+        '<div class="project-overview-stats">' + [['Experiments',runs.length],['Models',modelCount],['Datasets',datasetCount]].map(([label,value]) => '<div><strong>' + value + '</strong><span>' + label + '</span></div>').join('') + '</div>' +
+        '<div class="inline-actions">' +
+        (project.id !== 'unassigned' ? button('Edit project','edit-project',null,'secondary',project.id) + button('Add experiment','project-experiment','plus','primary',project.id) : '') +
+        (runs.length >= 2 && project.id !== 'unassigned' ? button('Compare project runs','compare-project','compare','secondary',project.id) : '') + '</div></section>' +
+        '<div class="project-section-heading"><div class="eyebrow">PROJECT CONTENTS</div><h2>Experiment summaries</h2><p>Each experiment can use different inputs and datasets. Compare results on the same test data for a fair evaluation.</p></div>' +
+        (runs.length ? '<div class="project-run-grid">' + runs.map(projectRunCard).join('') + '</div>' : empty('No runs yet','Add an experiment to this project.'));
+    }
+    activeProject = null;
+  }
+  const visible = groups.filter(p => {
+    const query = search.trim().toLowerCase();
+    const runs = p.id === 'unassigned' ? unassigned : records.filter(r => r.projectId === p.id);
+    return [p.name, p.description, ...runs.flatMap(r => [r.name,r.model,r.dataset])].join(' ').toLowerCase().includes(query);
+  });
+  return heading('Projects','Open a project to view, add and manage its experiments.','<div class="inline-actions">' +
+    (unassigned.length ? button('Organize unassigned','organize','folder','secondary') : '') + button('New project','new-project','plus') + '</div>') +
+    '<div class="folder-toolbar"><div class="searchbox">' + icon('search',19) + '<input id="project-search" placeholder="Search projects, experiments or datasets" aria-label="Search projects" value="' + esc(search) + '"></div></div>' +
+    (visible.length ? '<div class="demo-grid">' + visible.map(p => {
+      const count = p.id === 'unassigned' ? unassigned.length : records.filter(r => r.projectId === p.id).length;
+      return '<article class="demo-card ' + folderColor(p.id) + '"><div class="demo-top"><div class="demo-icon">' + icon('folder',24) + '</div><span class="type-tag">' + count + ' runs</span></div><h3>' + esc(p.name) + '</h3><p>' + esc(projectObjective(p)) + '</p><button class="card-link" data-action="project-view" data-id="' + esc(p.id) + '">View project overview ' + icon('arrow',16) + '</button></article>';
+    }).join('') + '</div>' : search ? empty('No matching projects','Try a different project, experiment or dataset name.') : empty('Create your first project','For example, group all student marks experiments together.',button('New project','new-project','plus')));
+}
+function render() {
+  document.querySelector('#breadcrumb').textContent = titles[page];
+  document.querySelectorAll('.nav').forEach(el => { el.classList.toggle('active',el.dataset.page === page); el.setAttribute('aria-current',el.dataset.page === page ? 'page' : 'false'); });
+  if (page === 'dashboard') content.innerHTML = dashboard();
+  if (page === 'projects') {
+    content.innerHTML = projectGroups();
+    const input = document.querySelector('#project-search');
+    if (input) input.oninput = e => {
+      search = e.target.value;
+      const position = e.target.selectionStart;
+      render();
+      const next = document.querySelector('#project-search');
+      next?.focus();
+      next?.setSelectionRange(position,position);
+    };
+  }
+  if (page === 'demos') content.innerHTML = heading('Demo library','Explore simple fictional datasets and guided experiment comparisons.') +
+    '<div class="guide-strip">' + icon('spark',22) + '<div><strong>How to present a demo</strong><p>Explore an example, add its two runs, compare the results, then generate an AI report.</p></div></div>' +
+    '<div class="project-section-heading"><div class="eyebrow">SAMPLE DATA</div><h2>Easy dataset examples</h2><p>Preview real example rows and use a dataset in a new experiment.</p></div>' +
+    '<div class="dataset-library">' + exampleDatasets.map(d => '<article class="dataset-preview">' + datasetPreviewHtml(d) +
+      '<div class="actions">' + button('Use dataset','use-dataset','plus','secondary',d.id) + '</div></article>').join('') + '</div>' +
+    '<div class="project-section-heading"><div class="eyebrow">GUIDED RUNS</div><h2>Comparison examples</h2></div><div class="demo-grid library">' + demos.map(demoCard).join('') + '</div>';
+  if (page === 'compare') content.innerHTML = heading('Compare runs','Select compatible runs to review their metrics side by side.') + compareView();
+  if (page === 'reports') {
+    const reports = records.filter(r => r.report);
+    const cards = [...comparisons.filter(r => r.kind !== 'suggestions').map(r => ({...r, comparison:true})), ...reports];
+    content.innerHTML = heading('Documentation','Open detailed reports and download them as PDF files.') +
+      (cards.length ? '<div class="report-grid">' + cards.map(r => '<article class="report-card"><div class="stat-icon violet">' + icon(r.comparison ? 'compare' : 'file',22) + '</div><h3>' + esc(r.name) + '</h3><p>' + esc(r.comparison ? 'Comparison report' : r.model) + ' · ' + esc(date(r.createdAt)) + '</p><div class="actions">' + button('Read report',r.comparison ? 'view-comparison' : 'view-report','file','secondary',r.id) + button('Download PDF',r.comparison ? 'pdf-comparison' : 'pdf-report','file','primary',r.id) + '</div></article>').join('') + '</div>' : empty('No reports yet','Compare runs to generate a detailed PDF report.',button('Compare runs','compare','compare','secondary')));
+  }
+}
+function compareView() {
+  if (!records.length) return empty('No runs to compare','Add experiments or choose a guided example.',button('Explore demos','demos','spark','secondary'));
+  const chosen = records.filter(r => selected.has(r.id));
+  const keys = [...new Set(chosen.flatMap(r => Object.keys(r.metrics)))];
+  const demo = demos.find(d => chosen.length === 2 && chosen.every(r => r.notes.includes('Demo scenario: ' + d.id)));
+  let html = demo ? '<div class="guide-strip">' + icon('spark',22) + '<div><strong>Presenting · ' + demo.title + '</strong><p>' + demo.metric + ' ' + demo.takeaway + '</p></div></div>' : '';
+  if (chosen.length >= 2) {
+    html += '<section class="panel" id="comparison-results"><div class="panelhead"><div><div class="eyebrow">RESULTS</div><h2>Metric comparison</h2></div></div><p class="sub">These are the results entered for each selected run.</p>' + comparisonInsights(chosen,keys) + '<div class="tablewrap"><table><thead><tr><th>Run</th><th>Inputs</th><th>Dataset</th>' + keys.map(k => '<th>' + esc(k) + '</th>').join('') + '</tr></thead><tbody>' +
+      chosen.map(r => '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.features?.join(', ') || 'Not recorded') + '</td><td>' + esc(r.dataset) + '</td>' + keys.map(k => '<td><strong>' + esc(r.metrics[k] ?? '—') + '</strong></td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
+      '<div class="chart-grid">' + keys.map(k => metricChart(k,chosen)).join('') + '</div>' +
+      '<div class="comparison-footer"><div><strong>Detailed comparison report</strong><p>Includes configurations, metric results, interpretation and limitations. Available without Gemini.</p></div>' +
+      (chosen.length <= 10 ? '<div class="inline-actions">' + button('Generate comparison report','generate-comparison','file') + '</div>' : '<span class="muted">Select at most 10 runs to generate a document.</span>') + '</div></section>';
+  }
+  html += '<section class="panel"><div class="panelhead"><div><div class="eyebrow">RUN SELECTION</div><h2>Select experiments</h2></div><span class="count-tag">' + chosen.length + ' selected</span></div><div class="select-list">' +
+    records.map(r => '<label class="checkrow"><input type="checkbox" data-select="' + esc(r.id) + '"' + (selected.has(r.id) ? ' checked' : '') + '><span><strong>' + esc(r.name) + '</strong><small>' + esc(modelLabel(r.model)) + ' · ' + esc(r.dataset) + '</small></span></label>').join('') + '</div></section>';
+  return html;
+}
+const metricRules = {
+  mae:{direction:'lower',meaning:'Average absolute prediction error'},
+  rmse:{direction:'lower',meaning:'Prediction error with extra weight on large mistakes'},
+  mse:{direction:'lower',meaning:'Average squared prediction error'},
+  accuracy:{direction:'higher',meaning:'Share of correct predictions'},
+  precision:{direction:'higher',meaning:'Share of positive predictions that are correct'},
+  recall:{direction:'higher',meaning:'Share of actual positives found'},
+  f1:{direction:'higher',meaning:'Balance of precision and recall'},
+  r2:{direction:'higher',meaning:'How much variation the model explains relative to a mean baseline'}
+};
+function comparisonInsights(runs,keys) {
+  const sameDataset = new Set(runs.map(r => r.dataset.trim().toLowerCase())).size === 1;
+  const evaluations = new Set(runs.map(r => (r.evaluation || '').trim().toLowerCase()));
+  const sameEvaluation = evaluations.size === 1 && !evaluations.has('');
+  const shared = keys.filter(k => runs.every(r => typeof r.metrics[k] === 'number'));
+  let html = '<div class="insight-box"><div class="insight-title">' + icon('chart',19) + '<strong>What does this mean?</strong></div>';
+  if (!sameDataset) html += '<p>The dataset names differ. Check that the runs use comparable data before drawing a conclusion.</p>';
+  if (!sameEvaluation) html += '<p>Evaluation setups differ or are missing. Record the same test setup before choosing a better run.</p>';
+  if (!shared.length) html += '<p>No metric name is shared by every selected run. Add matching metrics to compare them directly.</p>';
+  for (const key of shared) {
+    const rule = metricRules[key.toLowerCase().replace(/²/g,'2').replace(/[^a-z0-9]/g,'')];
+    if (!rule) { html += '<p><strong>' + esc(key) + '</strong> · Values are shown below. Check whether higher or lower is better for this metric.</p>'; continue; }
+    const values = runs.map(r => r.metrics[key]);
+    const best = rule.direction === 'lower' ? Math.min(...values) : Math.max(...values);
+    const winners = runs.filter(r => r.metrics[key] === best);
+    html += '<p><strong>' + esc(key.toUpperCase()) + '</strong> · ' + esc(rule.meaning) + '. ' + (rule.direction === 'lower' ? 'Lower is better.' : 'Higher is better.');
+    if (sameDataset && sameEvaluation) {
+      html += winners.length === runs.length ? ' The recorded values are tied.' : ' Best recorded value: <b>' + esc(winners.map(r => r.name).join(', ')) + '</b> (' + esc(best) + ').';
+      if (runs.length === 2 && values[0] !== values[1]) {
+        const gap = Number(Math.abs(values[0] - values[1]).toPrecision(6));
+        const unit = key.toLowerCase() === 'mae' && runs[0].dataset.toLowerCase().includes('marks') ? ' marks' : ' units';
+        html += ' The difference is ' + esc(gap) + (key.toLowerCase() === 'mae' ? unit : '') + '.';
+      }
+    }
+    html += '</p>';
+  }
+  if (sameDataset) html += '<small>' + (sameEvaluation ? 'Recorded evaluation labels match. Confirm the underlying test conditions.' : 'Interpretation assumes the same test split and metric definition.') + ' Shorter bars do not always mean better results.</small>';
+  return html + '</div>';
+}
+function metricChart(key, runs) {
+  const values = runs.map(r => r.metrics[key]).filter(v => typeof v === 'number');
+  if (!values.length || values.some(v => v < 0)) return '';
+  const max = Math.max(...values, 0);
+  return '<div class="metric-chart"><h3>' + esc(key) + '</h3><small>Relative to the largest value in this comparison</small>' +
+    runs.map((r,i) => {
+      const value = r.metrics[key];
+      const width = typeof value === 'number' && max ? value / max * 100 : 0;
+      return '<div class="bar-row"><div class="bar-label"><span>' + esc(r.name) + '</span><strong>' + esc(value ?? '—') + '</strong></div><div class="bar-track"><div class="bar-fill bar-' + (i%4) + '" style="width:' + width.toFixed(2) + '%"></div></div></div>';
+    }).join('') + '</div>';
+}
+function showDetail(html) {
+  document.querySelector('#detail-content').innerHTML = html;
+  if (!detail.open) detail.showModal();
+  detail.scrollTop = 0;
+}
+function detailHead(kicker, title) {
+  return '<div class="dialoghead"><div><div class="eyebrow">' + esc(kicker) + '</div><h2>' + esc(title) + '</h2></div><button class="close" data-close="detail" aria-label="Close">×</button></div>';
+}
+function demoDetail(d) {
+  showDetail(detailHead('GUIDED EXAMPLE · ' + d.type,d.title) +
+    '<p class="sub">Fictional data for a classroom demonstration.</p>' +
+    '<div class="explain"><h3>1. What are we predicting?</h3><p>' + d.goal + '</p><h3>2. What changes between runs?</h3><p>' + d.change + '</p><h3>3. How do we read the result?</h3><p>' + d.metric + '</p></div>' +
+    '<div class="mini-runs">' + d.runs.map((r,i) => '<div><span class="count-tag">Run ' + (i+1) + '</span><strong>' + esc(modelLabel(r.model)) + '</strong><small>' + esc(r.model) + '</small><small>' + esc(modelHelp[r.model] || '') + '</small><small>' + esc(Object.entries(r.metrics).map(([k,v]) => k + ' ' + v).join(' · ')) + '</small></div>').join('') + '</div>' +
+    '<div class="takeaway">' + icon('spark',19) + '<span><strong>Presentation takeaway</strong><br>' + d.takeaway + '</span></div>' +
+    '<div class="actions">' + button('Add both & compare','load-demo','compare','primary',d.id) + '</div>');
+}
+function experimentDetail(r) {
+  const sample = exampleDatasets.find(d => d.name === r.dataset);
+  showDetail(detailHead('EXPERIMENT DETAILS',r.name) +
+    '<div class="detail-meta"><div><small>Model</small><strong>' + modelDisplay(r.model) + '</strong></div><div><small>Dataset</small><strong>' + esc(r.dataset) + '</strong></div><div><small>Created</small><strong>' + esc(date(r.createdAt)) + '</strong></div></div>' +
+    (modelHelp[r.model] ? '<p class="sub">' + esc(modelHelp[r.model]) + '</p>' : '') +
+    (sample ? '<details class="dataset-preview"><summary>Preview example dataset</summary>' + datasetPreviewHtml(sample) + '</details>' : '') +
+    '<h3>Input features</h3><div class="feature-chips">' + (r.features?.length ? r.features.map(f => '<span>' + esc(f) + '</span>').join('') : '<small>None recorded</small>') + '</div>' +
+    (r.evaluation ? '<p class="sub">Evaluation setup · ' + esc(r.evaluation) + '</p>' : '') +
+    (r.projectId ? '<p class="sub">Project · ' + esc(projects.find(p => p.id === r.projectId)?.name || 'Unassigned') + '</p>' : '') +
+    '<h3>Recorded metrics</h3><div class="metrics">' + (Object.entries(r.metrics).map(([k,v]) => '<span class="metric"><small>' + esc(k) + '</small><strong>' + esc(v) + '</strong></span>').join('') || '<p class="sub">No metrics recorded.</p>') + '</div>' +
+    '<h3>Parameters</h3><pre class="codeblock">' + esc(JSON.stringify(r.parameters,null,2)) + '</pre>' +
+    (r.notes ? '<h3>Notes</h3><p class="sub">' + esc(r.notes) + '</p>' : '') +
+    '<div class="actions">' + button('Compare this run','compare-one','compare','secondary',r.id) + button('Edit','edit',null,'secondary',r.id) + button('Delete','delete',null,'danger',r.id) +
+    (r.report ? button('Read report','view-report','file','secondary',r.id) : '') + button(r.report ? 'Regenerate report' : 'Generate report','generate','spark','primary',r.id) + '</div>');
+}
+function markdown(text) {
+  const inline = s => esc(s).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>');
+  let inList = false, html = '';
+  const lines = String(text).split('\n');
+  const cells = line => line.trim().replace(/^\||\|$/g,'').split('|').map(c => c.trim());
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.includes('|') && i + 1 < lines.length && cells(lines[i+1]).every(c => /^:?-{3,}:?$/.test(c))) {
+      if (inList) { html += '</ul>'; inList = false; }
+      const headers = cells(line);
+      html += '<div class="tablewrap"><table><thead><tr>' + headers.map(c => '<th>' + inline(c) + '</th>').join('') + '</tr></thead><tbody>';
+      i += 2;
+      while (i < lines.length && lines[i].includes('|')) {
+        html += '<tr>' + cells(lines[i]).map(c => '<td>' + inline(c) + '</td>').join('') + '</tr>';
+        i++;
+      }
+      html += '</tbody></table></div>';
+      i--;
+      continue;
+    }
+    const bullet = line.match(/^\s*[-*] (.+)$/);
+    if (bullet) {
+      if (!inList) { html += '<ul>'; inList = true; }
+      html += '<li>' + inline(bullet[1]) + '</li>';
+      continue;
+    }
+    if (inList) { html += '</ul>'; inList = false; }
+    const h = line.match(/^#{1,6}\s+(.+)$/);
+    if (h) html += '<h3>' + inline(h[1]) + '</h3>';
+    else if (line.trim()) html += '<p>' + inline(line) + '</p>';
+  }
+  return html + (inList ? '</ul>' : '');
+}
+function reportDetail(r) {
+  const isComparison = Array.isArray(r.ids);
+  const analysis = r.analysis;
+  const preview = analysis ? comparisonPreview(analysis) : markdown(r.report);
+  showDetail(detailHead(analysis ? 'DETAILED COMPARISON REPORT' : 'DOCUMENTATION',r.name) +
+    '<div class="document">' + preview + '</div><div class="actions">' +
+    button('Download PDF',isComparison ? 'pdf-comparison' : 'pdf-report','file','primary',r.id) + '</div>');
+}
+function comparisonPreview(a) {
+  const fields = [['Model','model'],['Dataset','dataset'],['Input features','features'],['Evaluation','evaluation'],['Parameters','parameters']];
+  const table = '<div class="tablewrap"><table><thead><tr><th>Field</th>' + a.profiles.map(p => '<th>' + esc(p.label) + '</th>').join('') +
+    '</tr></thead><tbody><tr><td>Experiment</td>' + a.profiles.map(p => '<td>' + esc(p.name) + '</td>').join('') + '</tr>' +
+    fields.map(([label,key]) => '<tr><td>' + label + '</td>' + a.profiles.map(p => '<td>' + esc(p[key]) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+  const list = items => '<ul>' + items.map(v => '<li>' + esc(v) + '</li>').join('') + '</ul>';
+  return '<h3>Experiment configuration</h3>' + table + '<h3>Evaluation metrics</h3>' +
+    (a.metrics.length ? a.metrics.map(m => '<h4>' + esc(m.name) + ' (' + esc(m.key) + ')</h4><p>' + esc(m.meaning) +
+      ' Preferred direction · ' + esc(m.direction) + '</p><p>' + m.values.map((v,i) => esc(a.profiles[i].label) + ' · ' + esc(v ?? 'Not recorded')).join(' | ') +
+      '</p><p>' + esc(m.observation) + '</p>').join('') : '<p>No numeric metrics recorded.</p>') +
+    '<h3>Interpretation</h3>' + list(a.observations) + '<h3>Recorded notes</h3>' +
+    a.profiles.map(p => '<p><strong>' + esc(p.label) + '</strong> · ' + esc(p.notes) + '</p>').join('') +
+    '<h3>Limitations</h3>' + list(a.limitations) + '<h3>Next steps</h3>' + list(a.nextSteps);
+}
+function metricInput(name = '', value = '') {
+  return '<div class="metric-input-row"><input class="metric-name" aria-label="Metric name" placeholder="e.g. accuracy" value="' + esc(name) + '" required>' +
+    '<input class="metric-value" type="number" step="any" aria-label="Metric value" placeholder="e.g. 0.92" value="' + esc(value) + '" required>' +
+    '<button type="button" class="close" data-action="remove-metric" aria-label="Remove metric">×</button></div>';
+}
+async function loadDemo(d) {
+  const marker = 'Demo scenario: ' + d.id;
+  let project = projects.find(p => p.name === d.title);
+  const needsRuns = d.runs.some(run => !records.some(r => r.name === run.name && r.notes.includes(marker)));
+  if (!project && needsRuns) {
+    project = await request('/api/projects',{method:'POST',body:JSON.stringify({name:d.title,description:d.goal})});
+    projects.push(project);
+  }
+  const demoFeatures = {
+    houses:[['Size','Location'],['Size','Location']],
+    spam:[['Email text'],['Email text']],
+    students:[['Study hours'],['Study hours','Attendance']],
+    flowers:[['Petal length','Petal width'],['Petal length','Petal width']],
+    energy:[['Temperature'],['Temperature','Previous usage']]
+  };
+  const ids = [];
+  for (const [index,run] of d.runs.entries()) {
+    let record = records.find(r => r.name === run.name && r.notes.includes(marker));
+    if (!record) {
+      record = await request('/api/experiments', { method:'POST', body:JSON.stringify({
+        ...run, projectId:project?.id || null, features:demoFeatures[d.id]?.[index] || [], evaluation:'Fictional example test split',
+        dataset:d.title + ' (fictional)', notes:marker + '\n' + d.goal + ' ' + d.change
+      }) });
+      records.push(record);
+    }
+    ids.push(record.id);
+  }
+  await refresh();
+  selected = new Set(ids);
+  detail.close();
+  navigate('compare');
+  toast('Demo runs ready for comparison.');
+}
+function openEditor(id = null) {
+  editing = id;
+  const r = records.find(item => item.id === id);
+  editingVersion = r?.version || null;
+  if (detail.open) detail.close();
+  form.reset();
+  form.elements.projectId.innerHTML = '<option value="">Unassigned</option>' + projects.map(p => '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>').join('');
+  form.elements.projectId.value = r?.projectId || presetProject || '';
+  form.elements.featureText.value = (r?.features || []).join(', ');
+  updateFeatures();
+  presetProject = '';
+  const metricRows = r ? Object.entries(r.metrics) : [];
+  document.querySelector('#metric-inputs').innerHTML = (metricRows.length ? metricRows : [['','']]).map(([k,v]) => metricInput(k,v)).join('');
+  form.querySelector('.advanced').open = Boolean(r && Object.keys(r.parameters).length);
+  document.querySelector('#form-title').textContent = r ? 'Edit experiment' : 'New experiment';
+  document.querySelector('#form-error').textContent = '';
+  if (r) {
+    for (const key of ['name','model','dataset','notes','evaluation']) form.elements[key].value = r[key] || '';
+    form.elements.parameters.value = JSON.stringify(r.parameters,null,2);
+  }
+  setupModelPicker(r?.model || '');
+  const sample = exampleDatasets.find(d => d.name === r?.dataset);
+  datasetPicker.value = sample?.id || '';
+  showDatasetPreview(sample);
+  editor.showModal();
+}
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const submit = form.querySelector('[type=submit]');
+  submit.disabled = true;
+  try {
+    const data = Object.fromEntries(new FormData(form));
+    if (editingVersion && editing) data.version = editingVersion;
+    data.projectId = data.projectId || null;
+    data.features = data.featureText.split(',').map(f => f.trim()).filter(Boolean);
+    delete data.featureText;
+    for (const key of ['parameters']) {
+      try { data[key] = JSON.parse(data[key].trim() || '{}'); }
+      catch { throw new Error(key + ' must be valid JSON.'); }
+      if (!data[key] || Array.isArray(data[key]) || typeof data[key] !== 'object') throw new Error(key + ' must be a JSON object.');
+    }
+    data.metrics = {};
+    for (const row of form.querySelectorAll('.metric-input-row')) {
+      const key = row.querySelector('.metric-name').value.trim();
+      const raw = row.querySelector('.metric-value').value;
+      const value = Number(raw);
+      if (!key || raw === '' || !Number.isFinite(value)) throw new Error('Each metric needs a name and numeric value.');
+      if (Object.hasOwn(data.metrics,key)) throw new Error('Metric names must be unique.');
+      data.metrics[key] = value;
+    }
+    await request('/api/experiments' + (editing ? '/' + editing : ''), {method:editing ? 'PUT' : 'POST', body:JSON.stringify(data)});
+    editor.close(); search = ''; activeProject = data.projectId || 'unassigned'; page = 'projects';
+    await refresh(); toast('Experiment saved.');
+  } catch (error) { document.querySelector('#form-error').textContent = error.message; }
+  finally { submit.disabled = false; }
+});
+function updateFeatures() {
+  const features = form.elements.featureText.value.split(',').map(f => f.trim()).filter(Boolean);
+  document.querySelector('#feature-preview').innerHTML = features.map(f => '<span>' + esc(f) + '</span>').join('');
+}
+form.elements.featureText.addEventListener('input',updateFeatures);
+const projectEditor = document.querySelector('#project-editor');
+const projectForm = document.querySelector('#project-form');
+function openProjectEditor(id = null) {
+  editingProject = id;
+  const project = projects.find(p => p.id === id);
+  projectVersion = project?.version || null;
+  projectForm.reset();
+  projectForm.elements.name.value = project?.name || '';
+  projectForm.elements.description.value = project?.description || '';
+  document.querySelector('#project-title').textContent = project ? 'Edit project' : 'New project';
+  document.querySelector('#project-error').textContent = '';
+  projectEditor.showModal();
+}
+projectForm.addEventListener('submit',async e => {
+  e.preventDefault();
+  const submit = projectForm.querySelector('[type=submit]');
+  submit.disabled = true;
+  try {
+    const data = Object.fromEntries(new FormData(projectForm));
+    if (projectVersion && editingProject) data.version = projectVersion;
+    const project = await request('/api/projects' + (editingProject ? '/' + editingProject : ''), {method:editingProject ? 'PUT' : 'POST',body:JSON.stringify(data)});
+    projectEditor.close(); activeProject = project.id; page = 'projects';
+    await refresh(); toast('Project saved.');
+  } catch (error) { document.querySelector('#project-error').textContent = error.message; }
+  finally { submit.disabled = false; }
+});
+document.addEventListener('change', e => {
+  if (!e.target.dataset.select) return;
+  const id = e.target.dataset.select;
+  const wasSelected = e.target.checked;
+  wasSelected ? selected.add(id) : selected.delete(id);
+  render();
+  const checkbox = [...document.querySelectorAll('[data-select]')].find(el => el.dataset.select === id);
+  checkbox?.focus({preventScroll:true});
+  if (wasSelected && selected.size === 2) document.querySelector('#comparison-results')?.scrollIntoView({behavior:'smooth',block:'start'});
+});
+document.addEventListener('click', async e => {
+  const close = e.target.closest('[data-close]');
+  if (close) { document.getElementById(close.dataset.close).close(); return; }
+  const nav = e.target.closest('[data-page]');
+  if (nav) { if (nav.dataset.page === 'projects') activeProject = null; return navigate(nav.dataset.page); }
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const {action,id} = el.dataset;
+  const r = records.find(item => item.id === id);
+  const comparison = comparisons.find(item => item.id === id);
+  const d = demos.find(item => item.id === id);
+  try {
+    if (action === 'new') return openEditor();
+    if (action === 'use-dataset') {
+      openEditor();
+      datasetPicker.value = id;
+      datasetPicker.dispatchEvent(new Event('change'));
+      return;
+    }
+    if (action === 'projects') { activeProject = null; return navigate('projects'); }
+
+    if (action === 'organize') {
+      el.disabled = true; el.textContent = 'Organizing…';
+      const result = await request('/api/projects/organize-unassigned',{method:'POST'});
+      await refresh();
+      toast(result.moved + ' experiments organized into project folders.');
+      return;
+    }
+    if (action === 'new-project') return openProjectEditor();
+    if (action === 'edit-project') return openProjectEditor(id);
+    if (action === 'project-view') { activeProject = id; return navigate('projects'); }
+    if (action === 'project-experiment') { presetProject = id; return openEditor(); }
+    if (action === 'compare-project') {
+      selected = new Set(records.filter(run => id === 'unassigned' ? !run.projectId : run.projectId === id).map(run => run.id));
+      return navigate('compare');
+    }
+    if (action === 'add-metric') {
+      const rows = document.querySelector('#metric-inputs');
+      rows.insertAdjacentHTML('beforeend',metricInput());
+      rows.lastElementChild.querySelector('input').focus(); return;
+    }
+    if (action === 'remove-metric') {
+      const rows = document.querySelector('#metric-inputs');
+      if (rows.children.length > 1) el.closest('.metric-input-row').remove();
+      else rows.querySelectorAll('input').forEach(input => input.value = '');
+      return;
+    }
+    if (action === 'edit') return openEditor(id);
+    if (action === 'all') { activeProject = null; return navigate('projects'); }
+    if (action === 'compare') {
+      if (detail.open) detail.close();
+      return navigate('compare');
+    }
+    if (action === 'compare-one') {
+      selected = new Set([id]);
+      detail.close();
+      navigate('compare');
+      toast('Select one more run to compare.');
+      return;
+    }
+    if (action === 'demos') return navigate('demos');
+    if (action === 'demo') return demoDetail(d);
+    if (action === 'view') return experimentDetail(r);
+    if (action === 'view-report') return reportDetail(r);
+    if (action === 'view-comparison') return reportDetail(comparison);
+    if (action === 'load-demo') {
+      el.disabled = true; el.textContent = 'Adding runs…';
+      await loadDemo(d); return;
+    }
+    if (action === 'delete') {
+      if (!confirm('Delete this experiment and its report?')) return;
+      await request('/api/experiments/' + id, {method:'DELETE'});
+      detail.close(); await refresh(); toast('Experiment deleted.'); return;
+    }
+    if (action === 'generate') {
+      el.disabled = true; el.textContent = 'Generating with Gemini…';
+      await request('/api/experiments/' + id + '/document', {method:'POST'});
+      detail.close(); page = 'reports'; await refresh(); toast('AI report generated.'); return;
+    }
+    if (action === 'generate-comparison') {
+      el.disabled = true; el.textContent = 'Preparing report…';
+      const result = await request('/api/comparisons/document', {method:'POST',body:JSON.stringify({ids:[...selected]})});
+      page = 'reports'; await refresh(); reportDetail(result);
+      toast('Detailed comparison report saved.'); return;
+    }
+    if (action === 'pdf-report' || action === 'pdf-comparison') {
+      const a = document.createElement('a');
+      if (browserMode || clerkClient) {
+        const endpoint = browserMode
+          ? '/api/local/pdf'
+          : '/api/' + (action === 'pdf-comparison' ? 'comparisons' : 'experiments') + '/' + encodeURIComponent(id) + '/pdf';
+        const auth = await authHeaders();
+        const fetchOpts = browserMode
+          ? (() => {
+              const item = (action === 'pdf-comparison' ? comparisons : records).find(r => r.id === id);
+              if (!item) throw new Error('Report not found.');
+              return { method:'POST', headers:{'Content-Type':'application/json', ...auth}, body:JSON.stringify(item) };
+            })()
+          : { method:'GET', headers:auth };
+        const response = await fetch(endpoint, fetchOpts);
+        if (!response.ok) throw new Error('PDF export failed.');
+        const url = URL.createObjectURL(await response.blob());
+        a.href = url; a.download = 'experiment-report.pdf'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000); return;
+      }
+      a.href = '/api/' + (action === 'pdf-comparison' ? 'comparisons' : 'experiments') + '/' + encodeURIComponent(id) + '/pdf';
+      a.download = 'experiment-report.pdf'; a.click(); return;
+    }
+  } catch (error) {
+    toast(error.message); el.disabled = false;
+    if (action === 'generate') el.textContent = 'Generate report';
+    if (action === 'generate-comparison') el.textContent = 'Generate comparison report';
+    if (action === 'organize') el.textContent = 'Organize unassigned';
+    if (action === 'load-demo') { el.textContent = 'Add both & compare'; await refresh().catch(() => {}); }
+  }
+});
+function clerkFrontendHost(publishableKey) {
+  const raw = String(publishableKey || '').replace(/^pk_(test|live)_/, '');
+  try {
+    const decoded = atob(raw).replace(/\$$/, '');
+    if (decoded.includes('.')) return 'https://' + decoded;
+  } catch {}
+  return '';
+}
+function loadClerkScript(publishableKey) {
+  return new Promise((resolve, reject) => {
+    if (window.Clerk) return resolve(window.Clerk);
+    const host = clerkFrontendHost(publishableKey);
+    const script = document.createElement('script');
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    script.dataset.clerkPublishableKey = publishableKey;
+    script.src = host
+      ? host + '/npm/@clerk/clerk-js@5/dist/clerk.browser.js'
+      : 'https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js';
+    script.onload = () => window.Clerk ? resolve(window.Clerk) : reject(new Error('Clerk failed to initialize.'));
+    script.onerror = () => reject(new Error('Could not load Clerk authentication script.'));
+    document.head.appendChild(script);
+  });
+}
+async function initWorkspace() {
+  if (workspaceLoaded) return;
+  workspaceLoaded = true;
+  try {
+    const status = await request('/api/status');
+    if (!status.databaseConnected) throw new Error('Database unavailable. Please try again later.');
+    const badge = document.querySelector('#ai-status');
+    badge.innerHTML = '<i></i> ' + (status.geminiConfigured ? 'Gemini configured' : 'Gemini not configured');
+    badge.classList.toggle('off',!status.geminiConfigured);
+    await refresh();
+  } catch (error) {
+    workspaceLoaded = false;
+    content.textContent = 'Could not load workspace: ' + error.message;
+  }
+}
+function showAuthGate(clerk) {
+  document.querySelector('.shell').hidden = true;
+  document.querySelector('#auth-gate').hidden = false;
+  const userEl = document.querySelector('#user-button');
+  userEl.hidden = true;
+  clerk.unmountUserButton(userEl);
+  clerk.mountSignIn(document.querySelector('#clerk-sign-in'));
+}
+function showWorkspace(clerk) {
+  document.querySelector('#auth-gate').hidden = true;
+  document.querySelector('.shell').hidden = false;
+  const signInEl = document.querySelector('#clerk-sign-in');
+  clerk.unmountSignIn(signInEl);
+  const userEl = document.querySelector('#user-button');
+  userEl.hidden = false;
+  clerk.mountUserButton(userEl);
+  initWorkspace();
+}
+try {
+  const authConfig = await fetch('/api/auth/config').then(r => r.json()).catch(() => ({ clerkEnabled: false }));
+  if (authConfig.clerkEnabled && authConfig.publishableKey) {
+    const clerk = await loadClerkScript(authConfig.publishableKey);
+    await clerk.load({ publishableKey: authConfig.publishableKey });
+    clerkClient = clerk;
+    clerk.addListener(({ user }) => {
+      if (user) showWorkspace(clerk);
+      else {
+        workspaceLoaded = false;
+        records = []; comparisons = []; projects = [];
+        showAuthGate(clerk);
+      }
+    });
+    if (clerk.user) showWorkspace(clerk);
+    else showAuthGate(clerk);
+  } else {
+    await initWorkspace();
+  }
+} catch (error) {
+  const authErr = document.querySelector('#auth-error');
+  if (authErr && !document.querySelector('#auth-gate').hidden) {
+    authErr.textContent = error.message;
+    authErr.hidden = false;
+  } else {
+    content.textContent = 'Could not load workspace: ' + error.message;
+  }
+}
