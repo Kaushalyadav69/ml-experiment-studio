@@ -20,32 +20,34 @@
     </div>
 
     <div class="aurora-horizon" aria-hidden="true">
-      <svg class="mountains" viewBox="0 0 1440 340" preserveAspectRatio="none">
+      <svg class="mountains" viewBox="0 0 1440 260" preserveAspectRatio="none">
         <defs>
-          <linearGradient id="mt-rim" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#4ef2d2" stop-opacity=".28"/>
-            <stop offset="18%" stop-color="#13254a" stop-opacity=".95"/>
-            <stop offset="100%" stop-color="#060c1d"/>
+          <linearGradient id="mt-snow" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f2f7ff" stop-opacity=".95"/>
+            <stop offset="28%" stop-color="#b7d2f7" stop-opacity=".88"/>
+            <stop offset="68%" stop-color="#2d4875" stop-opacity=".96"/>
+            <stop offset="100%" stop-color="#0b1833"/>
           </linearGradient>
           <linearGradient id="mt-mid-grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#2a4878" stop-opacity=".45"/>
-            <stop offset="15%" stop-color="#0b1630"/>
-            <stop offset="100%" stop-color="#040916"/>
+            <stop offset="0%" stop-color="#dceaff" stop-opacity=".82"/>
+            <stop offset="32%" stop-color="#6e92c8" stop-opacity=".85"/>
+            <stop offset="100%" stop-color="#0c1a36"/>
           </linearGradient>
-          <linearGradient id="mt-lake" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#0a1936" stop-opacity=".9"/>
-            <stop offset="50%" stop-color="#123254" stop-opacity=".55"/>
-            <stop offset="100%" stop-color="#040814"/>
+          <linearGradient id="mt-far-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#c6dcff" stop-opacity=".55"/>
+            <stop offset="45%" stop-color="#415f93" stop-opacity=".75"/>
+            <stop offset="100%" stop-color="#112142"/>
           </linearGradient>
         </defs>
-        <path class="mt-far" d="M0 245 Q90 190 165 162 T310 205 Q395 148 475 118 T640 192 Q745 130 835 126 T1015 198 Q1125 135 1215 122 T1380 185 L1440 175 L1440 340 L0 340 Z"/>
-        <path class="mt-mid" fill="url(#mt-mid-grad)" d="M0 268 L58 232 L118 205 L182 228 L258 248 L335 196 L418 158 L495 198 L582 238 L668 188 L758 155 L848 206 L932 242 L1025 182 L1128 148 L1215 196 L1305 228 L1382 192 L1440 212 L1440 340 L0 340 Z"/>
-        <path class="mt-near" fill="url(#mt-rim)" d="M0 292 L85 262 L175 236 L265 268 L355 282 L445 238 L545 208 L638 256 L728 282 L825 232 L918 206 L1015 258 L1112 282 L1205 236 L1292 214 L1380 256 L1440 248 L1440 340 L0 340 Z"/>
-        <rect class="mt-water" x="0" y="294" width="1440" height="46" fill="url(#mt-lake)"/>
+        <path class="mt-far" fill="url(#mt-far-grad)" d="M0 195 Q95 125 170 95 T315 148 Q405 82 485 52 T645 135 Q750 68 840 62 T1020 142 Q1130 74 1220 58 T1385 126 L1440 116 L1440 260 L0 260 Z"/>
+        <path class="mt-mid" fill="url(#mt-mid-grad)" d="M0 218 L62 175 L122 142 L188 172 L262 195 L340 132 L422 92 L500 138 L585 184 L672 126 L762 90 L852 148 L938 190 L1030 120 L1132 82 L1220 138 L1310 176 L1388 134 L1440 156 L1440 260 L0 260 Z"/>
+        <path class="mt-near" fill="url(#mt-snow)" d="M0 245 L88 205 L178 168 L268 212 L358 232 L448 176 L548 138 L640 198 L732 232 L828 170 L922 136 L1018 202 L1116 232 L1208 174 L1296 146 L1384 198 L1440 190 L1440 260 L0 260 Z"/>
       </svg>
       <div class="mist mist-1"></div>
       <div class="mist mist-2"></div>
     </div>
+
+    <canvas id="card-particles" aria-hidden="true"></canvas>
 
     <section class="auth-center" aria-labelledby="auth-title">
       <div class="auth-card">

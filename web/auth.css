@@ -111,10 +111,10 @@ body {
   position:absolute;
   left:0;
   right:0;
-  bottom:0;
-  height:42vh;
-  min-height:220px;
-  max-height:360px;
+  bottom:22vh;
+  height:28vh;
+  min-height:150px;
+  max-height:240px;
   pointer-events:none;
   z-index:2;
 }
@@ -124,13 +124,17 @@ body {
   width:100%;
   height:100%;
 }
-.mt-far { fill:var(--mt-far); opacity:.68; }
+.mt-far { opacity:.78; }
 .mt-mid { opacity:.92; }
-.mt-near { filter:drop-shadow(0 -3px 12px rgba(67, 243, 211, 0.16)); }
-.mt-water { opacity:.75; }
-:root[data-theme="light"] .mt-mid { fill:var(--mt-mid); }
-:root[data-theme="light"] .mt-near { fill:var(--mt-near); filter:none; }
-:root[data-theme="light"] .mt-water { opacity:.25; }
+.mt-near { filter:drop-shadow(0 -4px 14px rgba(180, 225, 255, 0.22)); }
+#card-particles {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:4;
+}
 .mist {
   position:absolute;
   left:-20%;
@@ -405,6 +409,21 @@ body {
 }
 
 /* Interactive Aurora States */
+.auth-card.is-typing {
+  border-color:rgba(86, 245, 232, 0.72);
+  box-shadow:0 28px 70px rgba(3, 8, 24, 0.68), 0 0 44px rgba(67, 243, 211, 0.34), 0 0 18px rgba(122, 140, 255, 0.28), inset 0 0 24px rgba(67, 243, 211, 0.1);
+}
+.auth-card.is-typing::before {
+  opacity:1;
+  background:
+    repeating-linear-gradient(0deg, rgba(110, 248, 255, 0.04) 0 1px, transparent 1px 4px),
+    linear-gradient(125deg, transparent 25%, rgba(86, 245, 232, 0.16) 48%, rgba(145, 130, 255, 0.14) 55%, transparent 75%);
+  animation:holo-typing-sweep 2.2s linear infinite;
+}
+@keyframes holo-typing-sweep {
+  0% { background-position:0 0, -240px 0; }
+  100% { background-position:0 0, 240px 0; }
+}
 .auth-card.mode-swap #auth-title,
 .auth-card.mode-swap .auth-description {
   animation:mode-fade .28s var(--ease-out-expo);
