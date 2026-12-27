@@ -317,3 +317,57 @@ body {
   }
   .auth-card::before { display:none!important; }
 }
+.auth-divider {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin:18px 0 14px;
+  color:var(--muted, #67718a);
+  font-size:12px;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content:"";
+  flex:1;
+  height:1px;
+  background:var(--line, #e2e5ef);
+}
+.google-btn {
+  width:100%;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  padding:12px 16px;
+  border-radius:12px;
+  border:1px solid var(--line, #e2e5ef);
+  background:var(--surface, #fff);
+  color:var(--ink, #202841);
+  font-size:14px;
+  font-weight:650;
+  text-decoration:none;
+  transition:background-color .2s var(--ease-out-expo), border-color .2s var(--ease-out-expo), transform .2s var(--ease-out-expo), box-shadow .2s var(--ease-out-expo);
+}
+.google-btn svg {
+  width:18px;
+  height:18px;
+  flex-shrink:0;
+}
+.google-btn:hover {
+  background:#f7f8fc;
+  border-color:#c7c2f5;
+  transform:translateY(-1px);
+  box-shadow:0 6px 16px rgba(32, 40, 65, 0.08);
+}
+[data-theme="dark"] .google-btn {
+  background:#1f2948;
+  border-color:#344168;
+  color:#eef1ff;
+}
+[data-theme="dark"] .google-btn:hover {
+  background:#27345b;
+  border-color:#695fd1;
+}

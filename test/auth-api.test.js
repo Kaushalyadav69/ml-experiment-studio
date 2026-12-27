@@ -75,3 +75,33 @@ test('workspace authentication, ownership, API scopes, revocation and CSRF',asyn
     rmSync(dir,{recursive:true,force:true});
   }
 });
+
+test('google oauth login redirects to Google when configured',async()=>{
+  const root=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+  const dir=mkdtempSync(path.join(os.tmpdir(),'studio-google-'));
+  const child=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,PORT:'0',DATA_DIR:dir,
+    DATABASE_URL:'',VERCEL:'',NODE_ENV:'test',STUDIO_AUTH_DISABLED:'',STUDIO_ADMIN_EMAIL:'',STUDIO_ADMIN_PASSWORD:'',
+    GOOGLE_CLIENT_ID:'test-google-client-id.apps.googleusercontent.com',GOOGLE_CLIENT_SECRET:'test-google-secret',
+    GEMINI_API_KEY:''},stdio:['ignore','pipe','pipe']});
+  try {
+    const base=await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(new Error('Startup timeout')),10000);
+      child.stdout.on('data',chunk=>{const m=String(chunk).match(/http:\/\/127\.0\.0\.1:\d+/);
+        if(m){clearTimeout(timer);resolve(m[0]);}});
+      child.on('error',reject); child.on('exit',code=>{clearTimeout(timer);reject(new Error('Exit '+code));});
+    });
+    const loginPage=await fetch(base+'/');
+    assert.equal(loginPage.status,200);
+    assert.match(await loginPage.text(),/Continue with Google/);
+
+    const start=await fetch(base+'/api/auth/google',{redirect:'manual'});
+    assert.equal(start.status,302);
+    const location=start.headers.get('location') || '';
+    assert.match(location,/^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?/);
+    assert.match(location,/client_id=test-google-client-id/);
+    assert.match(start.headers.get('set-cookie') || '',/studio_oauth_state=/);
+  } finally {
+    child.kill(); await new Promise(resolve=>child.exitCode!==null?resolve():child.once('exit',resolve));
+    rmSync(dir,{recursive:true,force:true});
+  }
+});

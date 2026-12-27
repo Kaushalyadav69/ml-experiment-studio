@@ -124,6 +124,25 @@ export async function handleRequest(req,res) {
         return res.end(readFileSync(path.join(root,'web','login.html')));
       }
     }
+    if (route==='/api/auth/google' && method==='GET') {
+      if (!auth.googleConfigured) {
+        res.writeHead(302,{Location:'/?error='+encodeURIComponent('Google sign-in is not configured yet.')});
+        return res.end();
+      }
+      const {url:redirectUrl,cookie}=auth.googleAuthUrl(req);
+      res.writeHead(302,{'Set-Cookie':cookie,Location:redirectUrl});
+      return res.end();
+    }
+    if (route==='/api/auth/google/callback' && method==='GET') {
+      try {
+        const {cookie,clearStateCookie}=await auth.googleCallback(req,url);
+        res.writeHead(302,{'Set-Cookie':[cookie,clearStateCookie],Location:'/'});
+        return res.end();
+      } catch (err) {
+        res.writeHead(302,{Location:'/?error='+encodeURIComponent(err.message || 'Google sign-in failed.')});
+        return res.end();
+      }
+    }
     if (route==='/api/session' && method==='POST') {
       res.setHeader('Set-Cookie',await auth.login(req,await body(req)));
       return json(res,200,{authenticated:true});

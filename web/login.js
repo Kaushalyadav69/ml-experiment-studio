@@ -38,6 +38,13 @@ const authCard=document.querySelector('.auth-card');
 const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 let registering=false;
 
+const queryError=new URLSearchParams(location.search).get('error');
+if (queryError) {
+  error.textContent=queryError;
+  error.hidden=false;
+  history.replaceState(null,'',location.pathname);
+}
+
 authCard?.addEventListener('pointermove',event=>{
   if (reduceMotion.matches) return;
   const rect=authCard.getBoundingClientRect();

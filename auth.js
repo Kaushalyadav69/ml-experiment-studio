@@ -21,9 +21,12 @@ const denied = (message,status) => Object.assign(new Error(message),{status});
 export function createAuth(repo, env = process.env) {
   const email = String(env.STUDIO_ADMIN_EMAIL || '').trim().toLowerCase();
   const password = String(env.STUDIO_ADMIN_PASSWORD || '');
+  const googleClientId = String(env.GOOGLE_CLIENT_ID || '').trim();
+  const googleClientSecret = String(env.GOOGLE_CLIENT_SECRET || '').trim();
+  const googleConfigured = Boolean(googleClientId && googleClientSecret);
   const disabled = env.STUDIO_AUTH_DISABLED === '1' && !env.VERCEL && env.NODE_ENV !== 'production';
-  const configured = Boolean(email && password.length >= 16);
-  const signingKey = createHash('sha256').update('experiment-studio-session-v1\0').update(password).digest();
+  const configured = Boolean(email && password.length >= 16) || googleConfigured;
+  const signingKey = createHash('sha256').update('experiment-studio-session-v1\0').update(password || googleClientSecret).digest();
   const cookieName = env.VERCEL || env.NODE_ENV === 'production' ? '__Host-studio_session' : 'studio_session';
   const sign = value => createHmac('sha256',signingKey).update(value).digest('base64url');
   const ipFor = req => env.VERCEL ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : req.socket?.remoteAddress || 'local';
@@ -42,7 +45,62 @@ export function createAuth(repo, env = process.env) {
   }
   function sessionCookie(req,token='',maxAge=0) {
     const secure = cookieName.startsWith('__Host-') || Boolean(req.socket?.encrypted) || req.headers['x-forwarded-proto'] === 'https';
-    return cookieName+'='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+maxAge+(secure?'; Secure':'');
+    return cookieName+'='+token+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+maxAge+(secure?'; Secure':'');
+  }
+  function stateCookie(req,value='',maxAge=0) {
+    const secure = cookieName.startsWith('__Host-') || Boolean(req.socket?.encrypted) || req.headers['x-forwarded-proto'] === 'https';
+    return 'studio_oauth_state='+value+'; Path=/api/auth/google/callback; HttpOnly; SameSite=Lax; Max-Age='+maxAge+(secure?'; Secure':'');
+  }
+  function googleRedirectUri(req) {
+    const proto = req.headers['x-forwarded-proto'] ? String(req.headers['x-forwarded-proto']).split(',')[0].trim() : (req.socket?.encrypted ? 'https' : 'http');
+    return proto+'://'+req.headers.host+'/api/auth/google/callback';
+  }
+  function googleAuthUrl(req) {
+    if (!googleConfigured) throw denied('Google sign-in is not configured yet.',503);
+    const state = randomBytes(24).toString('base64url');
+    const signed = state+'.'+sign('oauth:'+state);
+    const params = new URLSearchParams({
+      client_id:googleClientId,
+      redirect_uri:googleRedirectUri(req),
+      response_type:'code',
+      scope:'openid email profile',
+      state,
+      prompt:'select_account'
+    });
+    return {url:'https://accounts.google.com/o/oauth2/v2/auth?'+params.toString(), cookie:stateCookie(req,signed,600)};
+  }
+  async function googleCallback(req,reqUrl) {
+    if (!googleConfigured) throw denied('Google sign-in is not configured yet.',503);
+    await rate('login:'+ipFor(req),20,60);
+    const err = reqUrl.searchParams.get('error');
+    if (err) throw denied('Google sign-in was cancelled or denied.',401);
+    const code = reqUrl.searchParams.get('code') || '';
+    const state = reqUrl.searchParams.get('state') || '';
+    const cookies = String(req.headers.cookie || '').split(';').map(s=>s.trim());
+    const rawState = cookies.find(c=>c.startsWith('studio_oauth_state='))?.slice('studio_oauth_state='.length) || '';
+    const [cookieState,sig] = rawState.split('.');
+    if (!code || !state || !cookieState || !sig || state !== cookieState || !equal(sign('oauth:'+cookieState),sig))
+      throw denied('Invalid or expired Google sign-in state. Please try again.',401);
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token',{
+      method:'POST',
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({
+        code,
+        client_id:googleClientId,
+        client_secret:googleClientSecret,
+        redirect_uri:googleRedirectUri(req),
+        grant_type:'authorization_code'
+      })
+    });
+    const tokens = await tokenRes.json().catch(()=>({}));
+    if (!tokenRes.ok || !tokens.id_token) throw denied('Could not complete Google sign-in.',401);
+    const infoRes = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(tokens.id_token));
+    const info = await infoRes.json().catch(()=>({}));
+    if (!infoRes.ok || info.aud !== googleClientId || (info.email_verified !== 'true' && info.email_verified !== true) || !info.email)
+      throw denied('Google account email could not be verified.',401);
+    const address = String(info.email).trim().toLowerCase();
+    const role = address === email ? 'admin' : 'user';
+    return {cookie:issueSession(req,{id:userId(address),role}),clearStateCookie:stateCookie(req,'',0)};
   }
   function issueSession(req,principal) {
     const value = Buffer.from(JSON.stringify({id:principal.id,role:principal.role,exp:Date.now()+28800000})).toString('base64url');
@@ -118,5 +176,5 @@ export function createAuth(repo, env = process.env) {
     if (!principal.scopes.includes(scope)) throw denied('Insufficient API key scope.',403);
     if (scope === 'ai') await rate('ai:'+principal.id,10,60);
   }
-  return {authenticate,authorize,login,register,logout:req=>{checkOrigin(req);return sessionCookie(req);},configured,disabled,email};
+  return {authenticate,authorize,login,register,logout:req=>{checkOrigin(req);return sessionCookie(req);},configured,disabled,email,googleConfigured,googleAuthUrl,googleCallback};
 }
