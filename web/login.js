@@ -69,6 +69,79 @@ if (canvas) {
     });
     nextStrikeAt=now+1700+Math.random()*1200;
   }
+  const farRidge=[
+    [0,0.68],[0.08,0.58],[0.16,0.53],[0.24,0.61],[0.33,0.50],[0.42,0.59],[0.52,0.48],
+    [0.61,0.58],[0.71,0.49],[0.80,0.57],[0.89,0.47],[0.96,0.55],[1,0.61]
+  ];
+  const nearPeaks=[
+    {pts:[[0,0.75],[0.07,0.62],[0.14,0.55],[0.23,0.70],[0.30,0.75]], ridge:[0.14,0.55]},
+    {pts:[[0.22,0.75],[0.31,0.59],[0.39,0.50],[0.48,0.64],[0.56,0.75]], ridge:[0.39,0.50]},
+    {pts:[[0.48,0.75],[0.57,0.61],[0.65,0.52],[0.74,0.66],[0.82,0.75]], ridge:[0.65,0.52]},
+    {pts:[[0.73,0.75],[0.82,0.58],[0.90,0.49],[0.97,0.62],[1.02,0.75]], ridge:[0.90,0.49]}
+  ];
+  function drawMountainLayer(horizonY, scaleY=1, offsetY=0, alpha=1) {
+    ctx.save();
+    ctx.globalAlpha=alpha;
+    // Far range
+    ctx.beginPath();
+    ctx.moveTo(0,horizonY);
+    for (const [px,py] of farRidge) {
+      const y=horizonY-(0.75-py)*h*scaleY+offsetY;
+      ctx.lineTo(px*w,y);
+    }
+    ctx.lineTo(w,horizonY);
+    ctx.closePath();
+    const farG=ctx.createLinearGradient(0,horizonY-h*0.28*scaleY,0,horizonY);
+    farG.addColorStop(0,'rgba(155, 192, 240, 0.36)');
+    farG.addColorStop(0.45,'rgba(32, 54, 96, 0.85)');
+    farG.addColorStop(1,'rgba(7, 15, 34, 0.96)');
+    ctx.fillStyle=farG;
+    ctx.fill();
+
+    // Sculpted snowy peaks (lit left snow slope + shadowed right rock slope)
+    for (const pk of nearPeaks) {
+      const pts=pk.pts.map(([px,py])=>[px*w, horizonY-(0.75-py)*h*scaleY+offsetY]);
+      const rx=pk.ridge[0]*w, ry=horizonY-(0.75-pk.ridge[1])*h*scaleY+offsetY;
+      // Full peak shadow base
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0],horizonY);
+      for (const [x,y] of pts) ctx.lineTo(x,y);
+      ctx.lineTo(pts[pts.length-1][0],horizonY);
+      ctx.closePath();
+      const darkG=ctx.createLinearGradient(rx,ry,rx,horizonY);
+      darkG.addColorStop(0,'#2b446e');
+      darkG.addColorStop(0.5,'#0e1b36');
+      darkG.addColorStop(1,'#040917');
+      ctx.fillStyle=darkG;
+      ctx.fill();
+
+      // Lit snowy left face
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0],horizonY);
+      for (const [x,y] of pts) {
+        if (x<=rx+2) ctx.lineTo(x,y);
+      }
+      ctx.lineTo(rx+w*0.015,ry+(horizonY-ry)*0.58);
+      ctx.lineTo(rx-w*0.01,horizonY);
+      ctx.closePath();
+      const snowG=ctx.createLinearGradient(rx-w*0.06,ry,rx,horizonY);
+      snowG.addColorStop(0,'rgba(240, 248, 255, 0.92)');
+      snowG.addColorStop(0.45,'rgba(176, 212, 248, 0.68)');
+      snowG.addColorStop(1,'rgba(32, 58, 98, 0.2)');
+      ctx.fillStyle=snowG;
+      ctx.fill();
+
+      // Subtle aurora rim highlight along the crest
+      ctx.strokeStyle='rgba(170, 245, 235, 0.35)';
+      ctx.lineWidth=1.4;
+      ctx.beginPath();
+      ctx.moveTo(pts[1][0],pts[1][1]);
+      ctx.lineTo(rx,ry);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function resize() {
     const dpr=Math.min(window.devicePixelRatio||1,2);
     w=canvas.clientWidth; h=canvas.clientHeight;
@@ -80,14 +153,14 @@ if (canvas) {
   (function frame() {
     ctx.clearRect(0,0,w,h);
     auroraTime+=0.016*(0.8+0.4*auroraEnergy);
-    const horizonY=h*0.78;
+    const horizonY=h*0.75;
 
     for (const s of stars) {
       s.phase+=s.speed*warpSpeed;
       if (warpSpeed>1) s.y-=0.003*warpSpeed;
-      if (s.y<0) s.y=0.74;
-      const alpha=0.28+0.68*(0.5+0.5*Math.sin(s.phase));
-      ctx.fillStyle=`rgba(220, 244, 255, ${alpha.toFixed(2)})`;
+      if (s.y<0) s.y=0.72;
+      const alpha=0.3+0.68*(0.5+0.5*Math.sin(s.phase));
+      ctx.fillStyle=`rgba(225, 246, 255, ${alpha.toFixed(2)})`;
       ctx.beginPath();
       ctx.arc(s.x*w,s.y*h,s.r,0,Math.PI*2);
       ctx.fill();
@@ -133,17 +206,17 @@ if (canvas) {
       ctx.lineCap='round';
       const glow=ctx.createLinearGradient(tx,ty,st.x,st.y);
       glow.addColorStop(0,'rgba(56, 226, 199, 0)');
-      glow.addColorStop(0.6,`rgba(110, 245, 255, ${(0.45*st.life).toFixed(2)})`);
+      glow.addColorStop(0.6,`rgba(110, 245, 255, ${(0.48*st.life).toFixed(2)})`);
       glow.addColorStop(1,`rgba(255, 255, 255, ${(0.95*st.life).toFixed(2)})`);
       ctx.strokeStyle=glow;
-      ctx.lineWidth=6;
+      ctx.lineWidth=6.5;
       ctx.beginPath();
       ctx.moveTo(tx,ty);
       ctx.lineTo(st.x,st.y);
       ctx.stroke();
 
       ctx.strokeStyle=`rgba(255, 255, 255, ${st.life.toFixed(2)})`;
-      ctx.lineWidth=2.6;
+      ctx.lineWidth=2.8;
       ctx.beginPath();
       ctx.moveTo(tx+(st.x-tx)*0.35,ty+(st.y-ty)*0.35);
       ctx.lineTo(st.x,st.y);
@@ -151,7 +224,7 @@ if (canvas) {
 
       ctx.fillStyle=`rgba(255, 255, 255, ${st.life.toFixed(2)})`;
       ctx.beginPath();
-      ctx.arc(st.x,st.y,3.2,0,Math.PI*2);
+      ctx.arc(st.x,st.y,3.4,0,Math.PI*2);
       ctx.fill();
       ctx.restore();
 
@@ -161,45 +234,67 @@ if (canvas) {
       if (st.life<=0 || st.y>horizonY) shootingStars.splice(i,1);
     }
 
-    // Water surface & reflections below horizonY
+    // Sculpted snowy mountains above horizonY
+    drawMountainLayer(horizonY, 1, 0, 1);
+
+    // Glassy Arctic Water & Reflections below horizonY
     ctx.save();
     ctx.beginPath();
     ctx.rect(0,horizonY,w,h-horizonY);
     ctx.clip();
     const waterGrad=ctx.createLinearGradient(0,horizonY,0,h);
-    waterGrad.addColorStop(0,'rgba(8, 22, 48, 0.92)');
-    waterGrad.addColorStop(1,'rgba(3, 8, 20, 0.98)');
+    waterGrad.addColorStop(0,'rgba(4, 12, 28, 0.96)');
+    waterGrad.addColorStop(1,'rgba(2, 5, 14, 0.99)');
     ctx.fillStyle=waterGrad;
     ctx.fillRect(0,horizonY,w,h-horizonY);
 
+    // Inverted mountain reflection
+    ctx.save();
+    ctx.translate(0, horizonY*2);
+    ctx.scale(1, -0.78);
+    drawMountainLayer(horizonY, 1, 0, 0.34);
+    ctx.restore();
+
+    // Reflected aurora ribbons in water
+    ctx.save();
     ctx.globalCompositeOperation='screen';
     const wStep=Math.max(8,Math.floor(w/110));
     for (let x=0; x<=w; x+=wStep) {
-      const ripple=Math.sin(x*0.02+auroraTime*2.4)*10;
-      const refAlpha=0.18+0.12*Math.sin(x*0.015-auroraTime*1.3);
+      const ripple=Math.sin(x*0.022+auroraTime*2.4)*12;
+      const refAlpha=0.22+0.14*Math.sin(x*0.015-auroraTime*1.3);
       const refColor=auroraError>0.15
-        ? `rgba(255, 76, 108, ${(refAlpha*auroraError*1.3).toFixed(2)})`
-        : `rgba(62, 238, 212, ${(refAlpha*Math.min(auroraEnergy,1.5)).toFixed(2)})`;
+        ? `rgba(255, 76, 108, ${(refAlpha*auroraError*1.35).toFixed(2)})`
+        : `rgba(58, 240, 214, ${(refAlpha*Math.min(auroraEnergy,1.5)).toFixed(2)})`;
       const rg=ctx.createLinearGradient(x,horizonY,x,h);
       rg.addColorStop(0,refColor);
-      rg.addColorStop(0.5,'rgba(110, 155, 255, 0.08)');
+      rg.addColorStop(0.55,'rgba(98, 148, 255, 0.12)');
       rg.addColorStop(1,'rgba(0,0,0,0)');
       ctx.fillStyle=rg;
-      ctx.fillRect(x+ripple*0.25,horizonY+2,wStep+1,h-horizonY);
+      ctx.fillRect(x+ripple*0.3,horizonY,wStep+1,h-horizonY);
     }
-    // Reflected snow-mountain silhouette & lightning stars
-    ctx.fillStyle='rgba(190, 222, 255, 0.1)';
-    for (let y=horizonY+6; y<h; y+=9) {
-      const waveOffset=Math.sin(y*0.25+auroraTime*3.2)*16;
-      ctx.fillRect(w*0.1+waveOffset,y,w*0.8,1.2);
+
+    // Reflected stars in water
+    for (const s of stars) {
+      const sy=s.y*h;
+      const wy=horizonY+(horizonY-sy)*0.48;
+      if (wy>horizonY && wy<h) {
+        const waveX=Math.sin(wy*0.3+auroraTime*2.6)*3.5;
+        const alpha=0.18+0.25*(0.5+0.5*Math.sin(s.phase));
+        ctx.fillStyle=`rgba(210, 242, 255, ${alpha.toFixed(2)})`;
+        ctx.fillRect(s.x*w+waveX-2.5,wy,5,1.2);
+      }
     }
+
+    // Reflected bold lightning stars in water
     for (const st of shootingStars) {
-      const ry=horizonY+(horizonY-st.y)*0.32;
+      const ry=horizonY+(horizonY-st.y)*0.48;
       if (ry>horizonY && ry<h) {
-        const rtx=st.x-(st.vx/16)*st.len*0.6;
-        const rty=horizonY+(horizonY-tyRef(st))*0.32;
-        ctx.strokeStyle=`rgba(140, 245, 255, ${(0.42*st.life).toFixed(2)})`;
-        ctx.lineWidth=3.5;
+        const mag=Math.hypot(st.vx,st.vy)||1;
+        const rtx=st.x-(st.vx/mag)*st.len*0.85;
+        const rty=horizonY+(horizonY-(st.y-(st.vy/mag)*st.len))*0.48;
+        ctx.strokeStyle=`rgba(155, 248, 255, ${(0.5*st.life).toFixed(2)})`;
+        ctx.lineWidth=4;
+        ctx.lineCap='round';
         ctx.beginPath();
         ctx.moveTo(rtx,rty);
         ctx.lineTo(st.x,ry);
@@ -208,12 +303,18 @@ if (canvas) {
     }
     ctx.restore();
 
+    // Subtle water ripple lines & shoreline gleam
+    ctx.fillStyle='rgba(195, 232, 255, 0.08)';
+    for (let y=horizonY+5; y<h; y+=8) {
+      const waveOffset=Math.sin(y*0.28+auroraTime*2.8)*18;
+      ctx.fillRect(w*0.05+waveOffset,y,w*0.9,1);
+    }
+    ctx.fillStyle='rgba(165, 238, 255, 0.22)';
+    ctx.fillRect(0,horizonY,w,1.5);
+    ctx.restore();
+
     requestAnimationFrame(frame);
   })();
-  function tyRef(st) {
-    const mag=Math.hypot(st.vx,st.vy)||1;
-    return st.y-(st.vy/mag)*st.len;
-  }
 }
 
 let triggerDisperse=()=>{};

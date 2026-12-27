@@ -2,9 +2,9 @@
   font-family:Inter,"Segoe UI",Arial,sans-serif;
   --ease-out-expo:cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring:cubic-bezier(0.34, 1.56, 0.64, 1);
-  --sky-top:#040814;
-  --sky-mid:#09142b;
-  --sky-bot:#0f203d;
+  --sky-top:#02050d;
+  --sky-mid:#050c1d;
+  --sky-bot:#081630;
   --ink:#eef3ff;
   --muted:#9fb0d3;
   --card-bg:rgba(13, 22, 46, 0.62);
