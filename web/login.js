@@ -343,8 +343,8 @@ if (particleCanvas && authCard) {
     const sy=edge<0.5 ? (Math.random()<0.5 ? -20 : ph*0.6) : Math.random()*ph*0.7;
     particles.push({
       sx, sy, x:sx, y:sy, tx, ty,
-      delay:Math.random()*550,
-      dur:1550+Math.random()*750,
+      delay:Math.random()*250,
+      dur:1100+Math.random()*550,
       r:Math.random()*2.1+0.8,
       color:colors[i%colors.length],
       alpha:0.95
