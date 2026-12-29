@@ -1106,3 +1106,34 @@ window.addEventListener('keydown', e => {
     else openCommandPalette();
   }
 });
+
+if (!reduceMotion.matches) {
+  const auroraLayer = document.createElement('div');
+  auroraLayer.className = 'cursor-aurora';
+  auroraLayer.setAttribute('aria-hidden', 'true');
+  document.body.prepend(auroraLayer);
+
+  let tx = window.innerWidth * 0.5, ty = window.innerHeight * 0.35;
+  let cx = tx, cy = ty, raf = 0;
+  const step = () => {
+    cx += (tx - cx) * 0.14;
+    cy += (ty - cy) * 0.14;
+    document.documentElement.style.setProperty('--cx', cx.toFixed(1) + 'px');
+    document.documentElement.style.setProperty('--cy', cy.toFixed(1) + 'px');
+    if (Math.abs(tx - cx) > 0.3 || Math.abs(ty - cy) > 0.3) {
+      raf = requestAnimationFrame(step);
+    } else {
+      raf = 0;
+    }
+  };
+  window.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
+    tx = e.clientX;
+    ty = e.clientY;
+    document.body.classList.add('cursor-active');
+    if (!raf) raf = requestAnimationFrame(step);
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => {
+    document.body.classList.remove('cursor-active');
+  });
+}

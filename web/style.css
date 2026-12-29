@@ -1254,6 +1254,39 @@ tbody tr:hover .row-arrow {
   border-radius:12px;
 }
 
+/* Interactive Cursor Background Aurora Light & Constellation Grid */
+.cursor-aurora {
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:0;
+  opacity:0;
+  transition:opacity .45s ease;
+  background:
+    radial-gradient(520px circle at var(--cx, 50%) var(--cy, 50%), rgba(45, 212, 191, 0.18), rgba(59, 130, 246, 0.11) 42%, transparent 72%),
+    radial-gradient(240px circle at var(--cx, 50%) var(--cy, 50%), rgba(251, 191, 36, 0.12), transparent 68%);
+}
+.cursor-aurora::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background-image:radial-gradient(rgba(148, 210, 255, 0.28) 1.1px, transparent 1.1px);
+  background-size:28px 28px;
+  -webkit-mask-image:radial-gradient(260px circle at var(--cx, 50%) var(--cy, 50%), #000 0%, rgba(0, 0, 0, 0.4) 45%, transparent 78%);
+  mask-image:radial-gradient(260px circle at var(--cx, 50%) var(--cy, 50%), #000 0%, rgba(0, 0, 0, 0.4) 45%, transparent 78%);
+}
+:root[data-theme="light"] .cursor-aurora {
+  background:
+    radial-gradient(520px circle at var(--cx, 50%) var(--cy, 50%), rgba(37, 99, 235, 0.14), rgba(20, 184, 166, 0.1) 42%, transparent 72%),
+    radial-gradient(240px circle at var(--cx, 50%) var(--cy, 50%), rgba(245, 158, 11, 0.1), transparent 68%);
+}
+:root[data-theme="light"] .cursor-aurora::after {
+  background-image:radial-gradient(rgba(37, 99, 235, 0.22) 1.1px, transparent 1.1px);
+}
+body.cursor-active .cursor-aurora {
+  opacity:1;
+}
+
 /* Active Sidebar Option Bulge-Out Spring Animation */
 @media (min-width:801px) {
   .sidebar { overflow:visible; }
