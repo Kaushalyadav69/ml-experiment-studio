@@ -1242,6 +1242,17 @@ tbody tr:hover .row-arrow {
 .command-item.is-active small {
   color:var(--accent-pop);
 }
+.brand-home {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  padding:0;
+  border:0;
+  background:transparent;
+  text-align:left;
+  cursor:pointer;
+  border-radius:12px;
+}
 .bento-grid {
   display:grid;
   grid-template-columns:minmax(0, 1.45fr) minmax(0, 1fr);
