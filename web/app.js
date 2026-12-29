@@ -77,11 +77,11 @@ function enhanceMotion(root) {
   if (reduceMotion.matches || !('IntersectionObserver' in window) || !Element.prototype.animate) return;
   const animateNumber = el => {
     const value=Number(el.dataset.count);
-    if (!Number.isSafeInteger(value) || value<10) return;
+    if (!Number.isSafeInteger(value) || value<1) return;
     const start=performance.now();
     const tick=now=>{
       if (reduceMotion.matches || !el.isConnected) { el.textContent=String(value); return; }
-      const progress=Math.min(1,(now-start)/420);
+      const progress=Math.min(1,(now-start)/520);
       el.textContent=String(Math.round(value*(1-Math.pow(1-progress,3))));
       if (progress<1) requestAnimationFrame(tick);
     };
@@ -95,8 +95,8 @@ function enhanceMotion(root) {
         observer.unobserve(el);
         if (reduceMotion.matches) continue;
         const index=Number(el.dataset.stagger || 0);
-        el.animate([{opacity:.65,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],
-          {duration:260,delay:Math.min(index,3)*35,easing:'cubic-bezier(.2,.7,.3,1)'});
+        el.animate([{opacity:.4,transform:'translateY(14px)'},{opacity:1,transform:'translateY(0)'}],
+          {duration:360,delay:Math.min(index,4)*45,easing:'cubic-bezier(.22,1,.36,1)'});
         el.querySelectorAll('[data-count]').forEach(animateNumber);
       }
     },{threshold:0.08});
@@ -478,19 +478,37 @@ function folderColor(id) {
 function empty(message, description, action = '') {
   return '<div class="empty"><div class="empty-icon">' + icon('layers',24) + '</div><h3>' + message + '</h3><p>' + description + '</p>' + action + '</div>';
 }
+function modelMixCard() {
+  const counts = new Map();
+  for (const r of records) {
+    const name = r.model || 'Other';
+    counts.set(name, (counts.get(name) || 0) + 1);
+  }
+  const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const max = top[0]?.[1] || 1;
+  return '<section class="panel bento-mix"><div class="panelhead"><div><div class="eyebrow">ANALYTICS</div><h2>Model distribution</h2></div><span class="count-tag blue">' + records.length + ' total</span></div>' +
+    (top.length ? '<div class="mix-list">' + top.map(([name, count]) => {
+      const pct = Math.max(12, Math.round((count / max) * 100));
+      return '<div class="mix-row"><div class="mix-head"><strong>' + esc(name) + '</strong><span>' + count + (count === 1 ? ' run' : ' runs') + '</span></div><div class="mix-bar-track"><div class="mix-bar-fill" style="--w:' + pct + '%"></div></div></div>';
+    }).join('') + '</div>' : empty('No analytics yet','Save an experiment to see your model breakdown.',button('New experiment','new','plus','secondary'))) +
+    '</section>';
+}
 function dashboard() {
   const starter = !projects.length && !records.length;
   const stats = [
-    ['Projects',projects.length,'Experiment groups','folder','amber'],
+    ['Projects',projects.length,'Experiment groups','folder','blue'],
     ['Experiments',records.length,'Saved model runs','layers','violet'],
-    ['Models',new Set(records.map(r => r.model.toLowerCase())).size,'Distinct model names','cube','blue'],
-    ['Reports',records.filter(r => r.report).length + comparisons.length,'Generated documents','file','mint']
+    ['Models',new Set(records.map(r => r.model.toLowerCase())).size,'Distinct model names','cube','mint'],
+    ['Reports',records.filter(r => r.report).length + comparisons.length,'Generated documents','file','amber']
   ];
   return '<section class="banner"><div class="banner-copy"><div class="banner-kicker"><i></i> EXPERIMENT STUDIO</div><h1>Your ML workspace</h1><p>Track experiments, compare results and turn your work into clear AI-generated documentation.</p><div class="banner-actions">' + button('New experiment','new','plus',starter?'ghost-light':'light') + (starter ? button('Add starter demo','starter-demo','spark','light') : '') + button('Explore demos','demos','play','ghost-light') + '</div></div>' + mesh() + '</section>' +
     (starter ? '<div class="guide-strip starter-guide">' + icon('spark',22) + '<div><strong>Start with a saved example</strong><p>Add one fictional project, two runs and a comparison report to this account. Your workspace is private to your login.</p></div></div>' : '') +
     '<div class="stats">' + stats.map(([label,value,caption,symbol,color]) => '<article class="stat ' + color + '"><div class="stat-icon">' + icon(symbol,22) + '</div><div><div class="stat-label">' + label + '</div><div class="stat-value"><span aria-hidden="true" data-count="' + value + '">' + value + '</span><span class="sr-only">' + value + '</span></div><div class="stat-caption">' + caption + '</div></div></article>').join('') + '</div>' +
-    '<section class="panel"><div class="panelhead"><div><div class="eyebrow">WORKSPACE ACTIVITY</div><h2>Recent experiments</h2></div><div class="inline-actions">' + button('Compare runs','compare','compare','secondary') + button('View projects','projects','arrow','text-button') + '</div></div>' +
-    (records.length ? recentTable(records.slice(0,5)) : empty('No experiments yet','Add a run or save the starter example.',button('Add starter demo','starter-demo','spark','secondary'))) + '</section>' +
+    '<div class="bento-grid">' +
+      '<section class="panel"><div class="panelhead"><div><div class="eyebrow">WORKSPACE ACTIVITY</div><h2>Recent experiments</h2></div><div class="inline-actions">' + button('Compare runs','compare','compare','secondary') + button('View projects','projects','arrow','text-button') + '</div></div>' +
+      (records.length ? recentTable(records.slice(0,5)) : empty('No experiments yet','Add a run or save the starter example.',button('Add starter demo','starter-demo','spark','secondary'))) + '</section>' +
+      modelMixCard() +
+    '</div>' +
     '<section class="panel"><div class="panelhead"><div><div class="eyebrow">ORGANIZATION</div><h2>Projects</h2></div>' + button('Manage projects','projects','arrow','text-button') + '</div>' +
     (projects.length ? '<div class="dashboard-projects">' + projects.slice(0,3).map(p =>
       '<button class="dashboard-project ' + folderColor(p.id) + '" data-action="project-view" data-id="' + esc(p.id) + '"><span class="folder-symbol">' + icon('folder',20) + '</span><span><strong>' + esc(p.name) + '</strong><small>' + records.filter(r=>r.projectId===p.id).length + ' runs</small></span>' + icon('arrow',16) + '</button>').join('') + '</div>' :
