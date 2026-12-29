@@ -1,4 +1,5 @@
 import { browserRequest } from './local-workspace.js';
+import { bindMagnets } from './magnet.js';
 
 // Presentation preferences stay in this browser and never enter API requests.
 const themeButton = document.querySelector('#theme-toggle');
@@ -598,6 +599,7 @@ function render() {
   }
   enhanceMotion(content);
   startLiveMesh(content);
+  bindMagnets(document);
 }
 function compareView() {
   if (!records.length) return empty('No runs to compare','Add experiments or choose a guided example.',button('Explore demos','demos','spark','secondary'));

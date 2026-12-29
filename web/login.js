@@ -1,3 +1,4 @@
+import { bindMagnets } from './magnet.js';
 const themeButton=document.querySelector('#theme-toggle');
 const systemTheme=window.matchMedia('(prefers-color-scheme: dark)');
 let savedTheme;
@@ -34,6 +35,7 @@ window.addEventListener('storage',event=>{
 });
 
 const stage=document.querySelector('.aurora-stage');
+bindMagnets(document);
 const authCard=document.querySelector('.auth-card');
 const welcomeOverlay=document.querySelector('#welcome-overlay');
 const canvas=document.querySelector('#aurora-stars');

@@ -16,6 +16,7 @@
     { "source": "/style.css", "destination": "/api/index?page=style.css" },
     { "source": "/comparison-report.js", "destination": "/api/index?page=comparison-report.js" },
     { "source": "/local-workspace.js", "destination": "/api/index?page=local-workspace.js" },
+    { "source": "/magnet.js", "destination": "/api/index?page=magnet.js" },
     { "source": "/api/:path*", "destination": "/api/index?route=:path*" }
   ]
 }

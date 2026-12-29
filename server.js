@@ -21,7 +21,7 @@ const fail = (message,status=400) => { throw Object.assign(new Error(message),{s
 const now = () => new Date().toISOString();
 const staticFiles = {'/':['index.html','text/html'], '/app.js':['app.js','text/javascript'],
   '/style.css':['style.css','text/css'], '/comparison-report.js':['comparison-report.js','text/javascript'],
-  '/local-workspace.js':['local-workspace.js','text/javascript']};
+  '/local-workspace.js':['local-workspace.js','text/javascript'], '/magnet.js':['magnet.js','text/javascript']};
 
 function secure(res) {
   res.setHeader('X-Content-Type-Options','nosniff');
@@ -111,7 +111,7 @@ export async function handleRequest(req,res) {
       status:res.statusCode,durationMs:Date.now()-started}));
   });
   try {
-    const publicFiles={'/login.js':['login.js','text/javascript'],'/auth.css':['auth.css','text/css'],'/style.css':['style.css','text/css']};
+    const publicFiles={'/login.js':['login.js','text/javascript'],'/auth.css':['auth.css','text/css'],'/style.css':['style.css','text/css'],'/magnet.js':['magnet.js','text/javascript']};
     if (method==='GET' && publicFiles[route]) {
       const [file,type]=publicFiles[route];
       res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});
