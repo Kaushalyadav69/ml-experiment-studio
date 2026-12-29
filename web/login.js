@@ -2,11 +2,14 @@ const themeButton=document.querySelector('#theme-toggle');
 const systemTheme=window.matchMedia('(prefers-color-scheme: dark)');
 let savedTheme;
 try { savedTheme=localStorage.getItem('studio-color-theme'); } catch {}
-let themeTimer;
+let themeTimer, eclipseTimer;
 function applyTheme(theme, animate = false) {
   if (animate) {
     document.documentElement.classList.add('theme-transitioning');
+    themeButton.classList.add('is-eclipsing');
     clearTimeout(themeTimer);
+    clearTimeout(eclipseTimer);
+    eclipseTimer=setTimeout(()=>themeButton.classList.remove('is-eclipsing'),420);
     themeTimer=setTimeout(()=>document.documentElement.classList.remove('theme-transitioning'),750);
   }
   const dark=theme==='dark';
