@@ -1253,6 +1253,38 @@ tbody tr:hover .row-arrow {
   cursor:pointer;
   border-radius:12px;
 }
+
+/* Active Sidebar Option Bulge-Out Spring Animation */
+.nav {
+  transition:transform .34s var(--ease-spring), background .24s ease, color .2s ease, box-shadow .28s ease, border-color .24s ease;
+  border:1px solid transparent;
+}
+.nav.active {
+  transform:translateX(8px) scale(1.045);
+  border-color:rgba(251, 191, 36, 0.45);
+  background:linear-gradient(105deg, rgba(79, 70, 229, 0.48), rgba(45, 212, 191, 0.28));
+  box-shadow:inset 3px 0 var(--accent-pop), 0 12px 28px rgba(3, 10, 28, 0.58), 0 0 20px rgba(45, 212, 191, 0.22);
+  animation:nav-bulge .42s var(--ease-spring) both;
+}
+.nav.active:hover {
+  transform:translateX(10px) scale(1.055);
+}
+.nav.active i {
+  transform:scale(1.16);
+  filter:drop-shadow(0 0 6px rgba(251, 191, 36, 0.55));
+}
+@keyframes nav-bulge {
+  0% { transform:translateX(0) scale(0.96); }
+  55% { transform:translateX(11px) scale(1.065); }
+  100% { transform:translateX(8px) scale(1.045); }
+}
+@media (max-width:800px) {
+  .nav.active,
+  .nav.active:hover {
+    transform:translateY(-2px) scale(1.03);
+    animation:none;
+  }
+}
 .bento-grid {
   display:grid;
   grid-template-columns:minmax(0, 1.45fr) minmax(0, 1fr);
