@@ -334,16 +334,18 @@ if (particleCanvas && authCard) {
 
   const rect=authCard.getBoundingClientRect();
   const colors=['#7cf7e4','#9ee7ff','#b9a6ff','#ffffff'];
-  for (let i=0; i<220; i++) {
+  const assembleStart=performance.now();
+  for (let i=0; i<240; i++) {
     const tx=rect.left+Math.random()*rect.width;
     const ty=rect.top+Math.random()*rect.height;
     const edge=Math.random();
     const sx=edge<0.5 ? Math.random()*pw : (Math.random()<0.5 ? -20 : pw+20);
     const sy=edge<0.5 ? (Math.random()<0.5 ? -20 : ph*0.6) : Math.random()*ph*0.7;
     particles.push({
-      x:sx, y:sy, tx, ty,
-      vx:(Math.random()-0.5)*2, vy:(Math.random()-0.5)*2,
-      r:Math.random()*2+0.8,
+      sx, sy, x:sx, y:sy, tx, ty,
+      delay:Math.random()*550,
+      dur:1550+Math.random()*750,
+      r:Math.random()*2.1+0.8,
       color:colors[i%colors.length],
       alpha:0.95
     });
@@ -366,21 +368,26 @@ if (particleCanvas && authCard) {
       };
     });
   };
-  (function pFrame() {
+  (function pFrame(now=performance.now()) {
     pCtx.clearRect(0,0,pw,ph);
     for (let i=particles.length-1; i>=0; i--) {
       const p=particles[i];
       if (mode==='assemble') {
-        p.x+=(p.tx-p.x)*0.032;
-        p.y+=(p.ty-p.y)*0.032;
-        p.alpha*=0.989;
+        const elapsed=now-assembleStart-p.delay;
+        if (elapsed<0) continue;
+        const t=Math.min(1,elapsed/p.dur);
+        const ease=1-Math.pow(1-t,3);
+        p.x=p.sx+(p.tx-p.sx)*ease;
+        p.y=p.sy+(p.ty-p.sy)*ease;
+        p.alpha=t<0.75 ? 0.95 : 0.95*(1-(t-0.75)/0.25);
+        if (t>=1) { particles.splice(i,1); continue; }
       } else {
         p.x+=p.vx;
         p.y+=p.vy;
         p.vy-=0.04;
         p.alpha*=0.972;
+        if (p.alpha<0.02) { particles.splice(i,1); continue; }
       }
-      if (p.alpha<0.02) { particles.splice(i,1); continue; }
       pCtx.globalAlpha=p.alpha;
       pCtx.fillStyle=p.color;
       pCtx.beginPath();
