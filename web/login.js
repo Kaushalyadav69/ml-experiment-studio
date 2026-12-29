@@ -371,9 +371,9 @@ if (particleCanvas && authCard) {
     for (let i=particles.length-1; i>=0; i--) {
       const p=particles[i];
       if (mode==='assemble') {
-        p.x+=(p.tx-p.x)*0.055;
-        p.y+=(p.ty-p.y)*0.055;
-        p.alpha*=0.982;
+        p.x+=(p.tx-p.x)*0.032;
+        p.y+=(p.ty-p.y)*0.032;
+        p.alpha*=0.989;
       } else {
         p.x+=p.vx;
         p.y+=p.vy;
