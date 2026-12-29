@@ -1103,22 +1103,26 @@ dialog[open] {
 
 /* Dashboard V22: Blue & White Glassmorphism + Glowing Blue Accents */
 :root {
-  --canvas:#eef5ff;
-  --surface:rgba(255, 255, 255, 0.72);
-  --surface-soft:rgba(241, 247, 255, 0.84);
-  --line:rgba(59, 130, 246, 0.16);
+  --canvas:#eef4ff;
+  --surface:rgba(255, 255, 255, 0.74);
+  --surface-soft:rgba(241, 247, 255, 0.86);
+  --line:rgba(79, 70, 229, 0.16);
   --accent:#2563eb;
-  --topbar-glass:rgba(244, 249, 255, 0.76);
-  --spotlight:rgba(56, 189, 248, 0.16);
+  --accent-mint:#14b8a6;
+  --accent-pop:#f59e0b;
+  --topbar-glass:rgba(244, 248, 255, 0.78);
+  --spotlight:rgba(45, 212, 191, 0.16);
 }
 :root[data-theme="dark"] {
   --canvas:#040b1a;
   --surface:rgba(10, 21, 46, 0.68);
   --surface-soft:rgba(16, 32, 66, 0.78);
-  --line:rgba(56, 189, 248, 0.22);
+  --line:rgba(45, 212, 191, 0.22);
   --accent:#38bdf8;
+  --accent-mint:#2dd4bf;
+  --accent-pop:#fbbf24;
   --topbar-glass:rgba(7, 15, 34, 0.78);
-  --spotlight:rgba(56, 189, 248, 0.16);
+  --spotlight:rgba(45, 212, 191, 0.16);
 }
 body {
   background-color:var(--canvas);
@@ -1163,18 +1167,39 @@ body {
   box-shadow:0 20px 44px rgba(2, 8, 24, 0.6), 0 0 28px rgba(56, 189, 248, 0.24), inset 0 1px 0 rgba(186, 230, 253, 0.24);
 }
 .primary {
-  background:linear-gradient(135deg, #2563eb 0%, #3b82f6 55%, #0ea5e9 100%);
+  background:linear-gradient(135deg, #4f46e5 0%, #2563eb 55%, #14b8a6 100%);
   box-shadow:0 6px 20px rgba(37, 99, 235, 0.34);
   transition:transform .2s var(--ease-out-expo), box-shadow .2s var(--ease-out-expo), filter .2s;
 }
 .primary:hover {
-  background:linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0284c7 100%);
+  background:linear-gradient(135deg, #4338ca 0%, #1d4ed8 55%, #0d9488 100%);
   transform:translateY(-1px);
-  box-shadow:0 10px 26px rgba(37, 99, 235, 0.46), 0 0 18px rgba(56, 189, 248, 0.35);
+  box-shadow:0 10px 26px rgba(37, 99, 235, 0.44), 0 0 18px rgba(245, 158, 11, 0.28);
 }
 .nav.active {
-  background:linear-gradient(100deg, rgba(37, 99, 235, 0.34), rgba(56, 189, 248, 0.24));
-  box-shadow:inset 3px 0 #38bdf8, 0 4px 18px rgba(37, 99, 235, 0.28);
+  background:linear-gradient(100deg, rgba(79, 70, 229, 0.36), rgba(45, 212, 191, 0.22));
+  box-shadow:inset 3px 0 var(--accent-pop), 0 4px 18px rgba(37, 99, 235, 0.28);
+}
+.nav.active i {
+  color:var(--accent-pop);
+}
+.banner-kicker i {
+  background:var(--accent-pop);
+  box-shadow:0 0 0 4px rgba(245, 158, 11, 0.26);
+}
+.banner .light {
+  border:1px solid rgba(251, 191, 36, 0.35);
+}
+.banner .light:hover {
+  box-shadow:0 10px 26px rgba(245, 158, 11, 0.28), 0 0 0 2px rgba(251, 191, 36, 0.45);
+}
+.cmd-trigger:hover kbd {
+  border-color:var(--accent-pop);
+  color:var(--accent-pop);
+}
+.stat:hover .stat-value {
+  color:var(--accent-pop);
+  transition:color .25s ease;
 }
 .bento-grid {
   display:grid;
@@ -1219,14 +1244,18 @@ body {
   height:100%;
   width:var(--w, 40%);
   border-radius:inherit;
-  background:linear-gradient(90deg, #2563eb, #38bdf8);
-  box-shadow:0 0 12px rgba(56, 189, 248, 0.5);
+  background:linear-gradient(90deg, #4f46e5, #2dd4bf);
+  box-shadow:0 0 12px rgba(45, 212, 191, 0.45);
   transform-origin:left center;
   animation:mix-grow .8s var(--ease-out-expo) both;
 }
+.mix-row:first-child .mix-bar-fill {
+  background:linear-gradient(90deg, #2563eb, #2dd4bf 65%, #fbbf24);
+  box-shadow:0 0 14px rgba(251, 191, 36, 0.45);
+}
 .mix-row:hover .mix-bar-fill {
   filter:brightness(1.15);
-  box-shadow:0 0 16px rgba(56, 189, 248, 0.78);
+  box-shadow:0 0 16px rgba(245, 158, 11, 0.65);
 }
 @keyframes mix-grow {
   from { transform:scaleX(0); opacity:.4; }
