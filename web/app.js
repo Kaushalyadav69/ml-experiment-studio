@@ -1013,3 +1013,73 @@ try {
   content.innerHTML = empty('Workspace unavailable',esc(error.message),'<button class="secondary" id="retry-workspace" type="button">Try again</button>');
   document.querySelector('#retry-workspace').addEventListener('click',()=>location.reload());
 }
+
+const cmdDialog = document.querySelector('#command-palette');
+const cmdTrigger = document.querySelector('#cmd-trigger');
+const cmdInput = document.querySelector('#command-input');
+const cmdResults = document.querySelector('#command-results');
+let cmdItems = [], cmdIndex = 0;
+
+function buildCommands(query = '') {
+  const q = query.trim().toLowerCase();
+  const base = [
+    { label:'New experiment', meta:'Action', run:()=>openEditor() },
+    { label:'New project', meta:'Action', run:()=>openProjectEditor() },
+    { label:'Toggle light / dark theme', meta:'Theme', run:()=>themeButton?.click() },
+    { label:'Go to Dashboard', meta:'Page', run:()=>navigate('dashboard') },
+    { label:'Go to Projects', meta:'Page', run:()=>navigate('projects') },
+    { label:'Go to Compare runs', meta:'Page', run:()=>navigate('compare') },
+    { label:'Go to Documentation', meta:'Page', run:()=>navigate('reports') },
+    { label:'Go to Demo library', meta:'Page', run:()=>navigate('demos') },
+    ...projects.map(p => ({ label:p.name, meta:'Project', run:()=>{ activeProject = p.id; navigate('projects'); } })),
+    ...records.map(r => ({ label:r.name, meta:`Experiment · ${r.model}`, run:()=>experimentDetail(r) })),
+    ...comparisons.map(c => ({ label:c.name, meta:'Comparison report', run:()=>reportDetail(c) }))
+  ];
+  return q ? base.filter(item => item.label.toLowerCase().includes(q) || item.meta.toLowerCase().includes(q)) : base.slice(0, 10);
+}
+function renderCommands() {
+  cmdItems = buildCommands(cmdInput?.value || '');
+  cmdIndex = Math.min(cmdIndex, Math.max(0, cmdItems.length - 1));
+  if (!cmdResults) return;
+  if (!cmdItems.length) {
+    cmdResults.innerHTML = '<div class="command-empty">No matching experiments, projects, or actions.</div>';
+    return;
+  }
+  cmdResults.innerHTML = cmdItems.map((item, i) =>
+    `<button type="button" class="command-item${i === cmdIndex ? ' is-active' : ''}" data-cmd-idx="${i}" role="option" aria-selected="${i === cmdIndex}">` +
+    `<span>${esc(item.label)}</span><small>${esc(item.meta)}</small></button>`
+  ).join('');
+}
+function openCommandPalette() {
+  if (!cmdDialog || cmdDialog.open) return;
+  cmdInput.value = '';
+  cmdIndex = 0;
+  renderCommands();
+  cmdDialog.showModal();
+  cmdInput.focus();
+}
+function runCommandAt(idx) {
+  const item = cmdItems[idx];
+  if (!item) return;
+  cmdDialog.close();
+  item.run();
+}
+cmdTrigger?.addEventListener('click', openCommandPalette);
+cmdInput?.addEventListener('input', () => { cmdIndex = 0; renderCommands(); });
+cmdInput?.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); if (cmdItems.length) { cmdIndex = (cmdIndex + 1) % cmdItems.length; renderCommands(); } }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); if (cmdItems.length) { cmdIndex = (cmdIndex - 1 + cmdItems.length) % cmdItems.length; renderCommands(); } }
+  else if (e.key === 'Enter') { e.preventDefault(); runCommandAt(cmdIndex); }
+});
+cmdResults?.addEventListener('click', e => {
+  const btn = e.target.closest('[data-cmd-idx]');
+  if (btn) runCommandAt(Number(btn.dataset.cmdIdx));
+});
+cmdDialog?.addEventListener('click', e => { if (e.target === cmdDialog) cmdDialog.close(); });
+window.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    if (cmdDialog?.open) cmdDialog.close();
+    else openCommandPalette();
+  }
+});
