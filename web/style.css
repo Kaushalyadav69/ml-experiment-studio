@@ -1450,39 +1450,48 @@ tbody tr:hover {
   background:rgba(56, 189, 248, 0.1);
 }
 
-/* Interactive Scroll Progress Indicator */
+/* Interactive Scroll Progress Indicator (Sleek Hairline Style) */
 :root {
-  --scroll-track:rgba(99, 102, 241, 0.12);
-  --scroll-grad:linear-gradient(90deg, #7c3aed 0%, #6366f1 42%, #06b6d4 82%, #22d3ee 100%);
-  --scroll-glow:0 0 12px rgba(99, 102, 241, 0.45), 0 0 20px rgba(6, 182, 212, 0.35);
+  --scroll-track:transparent;
+  --scroll-track-hover:rgba(99, 102, 241, 0.1);
+  --scroll-grad:linear-gradient(90deg, #7c3aed 0%, #6366f1 48%, #06b6d4 100%);
+  --scroll-glow:0 1px 6px rgba(99, 102, 241, 0.24);
   --scroll-edge:#06b6d4;
-  --scroll-edge-glow:0 0 10px 2px rgba(34, 211, 238, 0.85), 0 0 18px 4px rgba(124, 58, 237, 0.48);
-  --scroll-marker-bg:rgba(255, 255, 255, 0.92);
-  --scroll-marker-border:rgba(99, 102, 241, 0.48);
-  --scroll-tip-bg:rgba(15, 23, 42, 0.92);
-  --scroll-tip-ink:#f8fafc;
+  --scroll-edge-glow:0 0 8px rgba(6, 182, 212, 0.55);
+  --scroll-tick:rgba(99, 102, 241, 0.28);
+  --scroll-tip-bg:rgba(255, 255, 255, 0.92);
+  --scroll-tip-ink:#17223b;
+  --scroll-tip-border:rgba(99, 102, 241, 0.22);
 }
 :root[data-theme="dark"] {
-  --scroll-track:rgba(148, 163, 184, 0.14);
-  --scroll-grad:linear-gradient(90deg, #a855f7 0%, #6366f1 40%, #06b6d4 78%, #67e8f9 100%);
-  --scroll-glow:0 0 14px rgba(168, 85, 247, 0.55), 0 0 24px rgba(34, 211, 238, 0.45);
+  --scroll-track:transparent;
+  --scroll-track-hover:rgba(148, 163, 184, 0.12);
+  --scroll-grad:linear-gradient(90deg, #a855f7 0%, #6366f1 46%, #22d3ee 100%);
+  --scroll-glow:0 1px 8px rgba(34, 211, 238, 0.26);
   --scroll-edge:#67e8f9;
-  --scroll-edge-glow:0 0 12px 3px rgba(103, 232, 249, 0.95), 0 0 22px 5px rgba(168, 85, 247, 0.65);
-  --scroll-marker-bg:rgba(10, 21, 46, 0.95);
-  --scroll-marker-border:rgba(103, 232, 249, 0.45);
-  --scroll-tip-bg:rgba(10, 21, 46, 0.94);
-  --scroll-tip-ink:#eef4ff;
+  --scroll-edge-glow:0 0 10px rgba(103, 232, 249, 0.65);
+  --scroll-tick:rgba(148, 163, 184, 0.34);
+  --scroll-tip-bg:rgba(8, 16, 36, 0.88);
+  --scroll-tip-ink:#e8f0ff;
+  --scroll-tip-border:rgba(103, 232, 249, 0.25);
 }
 .scroll-progress {
   position:absolute;
   left:0;
   right:0;
   bottom:-1px;
-  height:3px;
+  height:2px;
   z-index:12;
   pointer-events:none;
+  opacity:.78;
+  transition:height .22s var(--ease-out-expo), opacity .25s ease;
+}
+.scroll-progress.is-scrolling,
+.scroll-progress:hover {
   opacity:1;
-  transition:opacity .25s ease;
+}
+.scroll-progress:hover {
+  height:3.5px;
 }
 .scroll-progress[hidden] {
   display:block!important;
@@ -1495,47 +1504,47 @@ tbody tr:hover {
   width:100%;
   height:100%;
   background:var(--scroll-track);
+  transition:background-color .22s ease;
   overflow:visible;
+}
+.scroll-progress:hover .scroll-progress-track {
+  background:var(--scroll-track-hover);
 }
 .scroll-progress-fill {
   position:absolute;
   inset:0;
   width:100%;
   height:100%;
+  border-radius:0 999px 999px 0;
   background-image:var(--scroll-grad);
   background-size:200% 100%;
   box-shadow:var(--scroll-glow);
   transform-origin:left center;
   transform:scaleX(0);
   will-change:transform;
-  animation:scroll-sheen 4s linear infinite;
-  transition:filter .25s ease;
-}
-.scroll-progress.is-scrolling .scroll-progress-fill {
-  filter:brightness(1.14);
+  animation:scroll-sheen 5s linear infinite;
 }
 .scroll-progress-edge {
   position:absolute;
   top:50%;
   left:0;
-  width:10px;
-  height:6px;
+  width:22px;
+  height:100%;
   border-radius:999px;
-  background:radial-gradient(circle, #ffffff 15%, var(--scroll-edge) 70%, transparent 100%);
+  background:linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.92) 75%, var(--scroll-edge));
   box-shadow:var(--scroll-edge-glow);
   opacity:0;
-  transform:translate3d(-5px, -50%, 0);
+  transform:translate3d(-22px, -50%, 0);
   will-change:transform, opacity;
-  transition:opacity .22s ease;
+  transition:opacity .2s ease;
   pointer-events:none;
 }
 .scroll-progress.has-progress .scroll-progress-edge {
-  opacity:1;
-  animation:scroll-edge-pulse 1.8s ease-in-out infinite;
+  opacity:.72;
 }
 .scroll-progress.is-scrolling .scroll-progress-edge {
-  transform-origin:center;
-  filter:brightness(1.25);
+  opacity:1;
+  animation:scroll-edge-pulse 1.6s ease-in-out infinite;
 }
 .scroll-markers {
   position:absolute;
@@ -1545,8 +1554,8 @@ tbody tr:hover {
 .scroll-marker {
   position:absolute;
   top:50%;
-  width:16px;
-  height:16px;
+  width:18px;
+  height:18px;
   padding:0;
   border:0;
   background:transparent;
@@ -1558,51 +1567,66 @@ tbody tr:hover {
 }
 .scroll-marker::before {
   content:"";
-  width:7px;
-  height:7px;
-  border-radius:50%;
-  background:var(--scroll-marker-bg);
-  border:1.5px solid var(--scroll-marker-border);
-  box-shadow:0 1px 4px rgba(2, 8, 24, 0.25);
-  transition:transform .24s var(--ease-spring), background-color .24s ease, border-color .24s ease, box-shadow .24s ease;
+  width:2px;
+  height:6px;
+  border-radius:999px;
+  background:var(--scroll-tick);
+  opacity:.65;
+  transition:width .2s var(--ease-out-expo), height .2s var(--ease-out-expo), background-color .2s ease, opacity .2s ease, box-shadow .2s ease, transform .2s var(--ease-spring);
 }
 .scroll-marker.is-passed::before {
-  background:#22d3ee;
-  border-color:#a855f7;
-  box-shadow:0 0 8px rgba(34, 211, 238, 0.55);
+  background:rgba(34, 211, 238, 0.55);
+  opacity:.85;
 }
 .scroll-marker.is-current::before {
-  transform:scale(1.38);
+  height:9px;
+  width:2.5px;
+  opacity:1;
+  background:var(--scroll-edge);
+  box-shadow:0 0 6px rgba(34, 211, 238, 0.55);
+}
+.scroll-progress:hover .scroll-marker::before {
+  width:6px;
+  height:6px;
+  opacity:.95;
+}
+.scroll-progress:hover .scroll-marker.is-current::before {
+  width:8px;
+  height:8px;
   background:#ffffff;
-  border-color:#22d3ee;
-  box-shadow:0 0 10px 2px rgba(34, 211, 238, 0.8), 0 0 14px rgba(168, 85, 247, 0.55);
+  border:1.5px solid var(--scroll-edge);
 }
 .scroll-marker:hover::before,
 .scroll-marker:focus-visible::before {
-  transform:scale(1.55);
-  border-color:#22d3ee;
+  width:9px;
+  height:9px;
+  background:#ffffff;
+  transform:scale(1.15);
+  box-shadow:0 0 8px rgba(34, 211, 238, 0.75);
 }
 .scroll-marker:focus { outline:none; }
 .scroll-marker:focus-visible::before {
-  box-shadow:0 0 0 3px rgba(34, 211, 238, 0.45);
+  box-shadow:0 0 0 3px rgba(34, 211, 238, 0.38);
 }
 .scroll-marker-tip {
   position:absolute;
-  top:calc(100% + 6px);
+  top:calc(100% + 7px);
   left:50%;
-  transform:translate(-50%, -4px);
+  transform:translate(-50%, -3px);
   padding:4px 9px;
-  border-radius:7px;
+  border-radius:8px;
   background:var(--scroll-tip-bg);
   color:var(--scroll-tip-ink);
-  border:1px solid rgba(103, 232, 249, 0.28);
-  box-shadow:0 8px 20px rgba(2, 8, 24, 0.3);
+  border:1px solid var(--scroll-tip-border);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  box-shadow:0 8px 20px rgba(2, 8, 24, 0.2);
   font-size:11px;
-  font-weight:650;
+  font-weight:600;
   white-space:nowrap;
   opacity:0;
   pointer-events:none;
-  transition:opacity .18s ease, transform .2s var(--ease-out-expo);
+  transition:opacity .16s ease, transform .18s var(--ease-out-expo);
 }
 .scroll-marker:hover .scroll-marker-tip,
 .scroll-marker:focus-visible .scroll-marker-tip {
@@ -1611,7 +1635,7 @@ tbody tr:hover {
 }
 .scroll-marker[data-edge="start"] .scroll-marker-tip {
   left:0;
-  transform:translate(0, -4px);
+  transform:translate(0, -3px);
 }
 .scroll-marker[data-edge="start"]:hover .scroll-marker-tip,
 .scroll-marker[data-edge="start"]:focus-visible .scroll-marker-tip {
@@ -1620,7 +1644,7 @@ tbody tr:hover {
 .scroll-marker[data-edge="end"] .scroll-marker-tip {
   left:auto;
   right:0;
-  transform:translate(0, -4px);
+  transform:translate(0, -3px);
 }
 .scroll-marker[data-edge="end"]:hover .scroll-marker-tip,
 .scroll-marker[data-edge="end"]:focus-visible .scroll-marker-tip {
@@ -1632,14 +1656,15 @@ tbody tr:hover {
 }
 @keyframes scroll-edge-pulse {
   0%, 100% { box-shadow:var(--scroll-edge-glow); }
-  50% { box-shadow:0 0 16px 4px rgba(34, 211, 238, 0.95), 0 0 26px 6px rgba(168, 85, 247, 0.72); }
+  50% { box-shadow:0 0 12px rgba(34, 211, 238, 0.85); }
 }
 @media (prefers-reduced-motion: reduce) {
   .scroll-progress-fill,
-  .scroll-progress.has-progress .scroll-progress-edge {
+  .scroll-progress.is-scrolling .scroll-progress-edge {
     animation:none!important;
   }
   .scroll-progress,
+  .scroll-progress-track,
   .scroll-progress-fill,
   .scroll-progress-edge,
   .scroll-marker::before,

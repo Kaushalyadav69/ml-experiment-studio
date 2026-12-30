@@ -1100,7 +1100,7 @@ function paintScrollProgress() {
   scrollFill.style.transform = `scaleX(${p.toFixed(4)})`;
   if (scrollEdge) {
     const px = (p * trackWidth).toFixed(2);
-    scrollEdge.style.transform = `translate3d(calc(${px}px - 5px), -50%, 0)`;
+    scrollEdge.style.transform = `translate3d(calc(${px}px - 22px), -50%, 0)`;
   }
   scrollRoot.classList.toggle('has-progress', p > 0.004);
 
