@@ -39,10 +39,53 @@ window.addEventListener('storage',event=>{
 
 const shell = document.querySelector('.shell');
 const sidebar = document.querySelector('#workspace-sidebar');
+const sidebarToggle = document.querySelector('#sidebar-toggle');
+const dockNav = document.querySelector('.dock-nav');
+const dockIndicator = document.querySelector('.dock-indicator');
 const menuToggle = document.querySelector('#menu-toggle');
 const scrim = document.querySelector('#nav-scrim');
 const workspaceMain = document.querySelector('.shell > main');
 const narrowScreen = window.matchMedia('(max-width: 800px)');
+const tabletScreen = window.matchMedia('(max-width: 1050px)');
+
+let dockExpanded = false;
+let dockTimer;
+try { dockExpanded = localStorage.getItem('studio-sidebar-expanded') === '1'; } catch {}
+function applyDockState() {
+  const expanded = dockExpanded && !tabletScreen.matches && !narrowScreen.matches;
+  shell.classList.toggle('dock-expanded', expanded);
+  if (sidebarToggle) {
+    sidebarToggle.setAttribute('aria-expanded', String(expanded));
+    sidebarToggle.setAttribute('aria-label', expanded ? 'Collapse sidebar' : 'Expand sidebar');
+    sidebarToggle.dataset.tooltip = expanded ? 'Collapse' : 'Expand';
+  }
+  requestAnimationFrame(positionDockIndicator);
+  clearTimeout(dockTimer);
+  dockTimer = setTimeout(positionDockIndicator, 310);
+}
+function positionDockIndicator() {
+  if (!dockNav || !dockIndicator) return;
+  const active = dockNav.querySelector('.nav.active');
+  if (!active) { dockIndicator.style.opacity = '0'; return; }
+  const navRect = dockNav.getBoundingClientRect();
+  const btnRect = active.getBoundingClientRect();
+  if (!btnRect.height) return;
+  dockIndicator.style.opacity = '1';
+  dockIndicator.style.height = btnRect.height.toFixed(1) + 'px';
+  dockIndicator.style.setProperty('--dock-y', (btnRect.top - navRect.top).toFixed(1) + 'px');
+}
+sidebarToggle?.addEventListener('click', () => {
+  dockExpanded = !dockExpanded;
+  try { localStorage.setItem('studio-sidebar-expanded', dockExpanded ? '1' : '0'); } catch {}
+  applyDockState();
+});
+sidebar?.addEventListener('transitionend', event => {
+  if (event.target === sidebar && event.propertyName === 'width') positionDockIndicator();
+});
+tabletScreen.addEventListener('change', applyDockState);
+window.addEventListener('resize', () => requestAnimationFrame(positionDockIndicator), { passive: true });
+applyDockState();
+
 function setNavigation(open,restoreFocus=false) {
   const isOpen = open && narrowScreen.matches;
   shell.classList.toggle('navigation-open',isOpen);
@@ -50,7 +93,10 @@ function setNavigation(open,restoreFocus=false) {
   menuToggle.setAttribute('aria-label',isOpen ? 'Close navigation' : 'Open navigation');
   scrim.hidden = !isOpen;
   workspaceMain.inert = isOpen;
-  if (isOpen) sidebar.querySelector('.nav.active')?.focus();
+  if (isOpen) {
+    sidebar.querySelector('.nav.active')?.focus();
+    requestAnimationFrame(positionDockIndicator);
+  }
   else if (restoreFocus && narrowScreen.matches) menuToggle.focus();
 }
 menuToggle.addEventListener('click',()=>setNavigation(!shell.classList.contains('navigation-open'),true));
@@ -116,8 +162,8 @@ document.addEventListener('pointermove',event=>{
   card.style.setProperty('--mx',(event.clientX-rect.left).toFixed(1)+'px');
   card.style.setProperty('--my',(event.clientY-rect.top).toFixed(1)+'px');
 },{passive:true});
-document.querySelector('#sign-out')?.addEventListener('click',async()=>{
-  const button=document.querySelector('#sign-out');
+async function handleSignOut(button) {
+  if (!button) return;
   button.disabled=true;
   try {
     const response=await fetch('/api/session/logout',{method:'POST'});
@@ -127,7 +173,9 @@ document.querySelector('#sign-out')?.addEventListener('click',async()=>{
     button.disabled=false;
     alert('Could not sign out. Please try again.');
   }
-});
+}
+document.querySelector('#sign-out')?.addEventListener('click',()=>handleSignOut(document.querySelector('#sign-out')));
+document.querySelector('#dock-sign-out')?.addEventListener('click',()=>handleSignOut(document.querySelector('#dock-sign-out')));
 let browserMode = false;
 const content = document.querySelector('#content');
 const editor = document.querySelector('#editor');
@@ -600,6 +648,7 @@ function render() {
   enhanceMotion(content);
   startLiveMesh(content);
   bindMagnets(document);
+  requestAnimationFrame(positionDockIndicator);
   refreshScrollProgress?.();
 }
 function compareView() {

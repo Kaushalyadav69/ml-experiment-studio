@@ -9,26 +9,36 @@
 </head>
 <body>
   <div class="shell">
-    <aside class="sidebar" id="workspace-sidebar">
-      <div class="brand">
-        <button class="brand-home" type="button" data-page="dashboard" aria-label="Go to Dashboard" title="Go to Dashboard">
+    <aside class="sidebar dock" id="workspace-sidebar">
+      <div class="dock-top">
+        <button class="brand-home" type="button" data-page="dashboard" aria-label="Go to Dashboard" data-tooltip="Experiment Studio">
           <span class="brandmark" data-icon="brand"></span>
           <span class="brandname">Experiment<span>Studio</span></span>
         </button>
+        <button class="dock-toggle" id="sidebar-toggle" type="button" aria-label="Expand sidebar" aria-expanded="false" data-tooltip="Expand">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
         <button class="icon-button nav-close" id="nav-close" type="button" aria-label="Close navigation">×</button>
       </div>
-      <div class="navlabel">WORKSPACE</div>
-      <nav aria-label="Workspace navigation">
-        <button class="nav active" data-page="dashboard"><i data-icon="grid"></i><span>Dashboard</span></button>
-        <button class="nav" data-page="projects"><i data-icon="folder"></i><span>Projects</span></button>
-        <button class="nav" data-page="compare"><i data-icon="compare"></i><span>Compare runs</span></button>
-        <button class="nav" data-page="reports"><i data-icon="file"></i><span>Documentation</span></button>
+      <nav class="dock-nav" aria-label="Workspace navigation">
+        <span class="dock-indicator" aria-hidden="true"></span>
+        <div class="navlabel">WORKSPACE</div>
+        <button class="nav active" data-page="dashboard" data-tooltip="Dashboard"><i data-icon="grid"></i><span class="nav-text">Dashboard</span></button>
+        <button class="nav" data-page="projects" data-tooltip="Projects"><i data-icon="folder"></i><span class="nav-text">Projects</span></button>
+        <button class="nav" data-page="compare" data-tooltip="Compare runs"><i data-icon="compare"></i><span class="nav-text">Compare runs</span></button>
+        <button class="nav" data-page="reports" data-tooltip="Documentation"><i data-icon="file"></i><span class="nav-text">Documentation</span></button>
         <div class="navlabel navdivider">LEARN &amp; DEMO</div>
-        <button class="nav" data-page="demos"><i data-icon="spark"></i><span>Demo library</span></button>
+        <button class="nav" data-page="demos" data-tooltip="Demo library"><i data-icon="spark"></i><span class="nav-text">Demo library</span></button>
       </nav>
-      <div class="sidebarfoot">
-        <div class="workspace-icon" data-icon="flask"></div>
-        <div><strong>Personal workspace</strong><small>ML project studio</small></div>
+      <div class="dock-footer">
+        <div class="dock-profile" data-tooltip="Personal workspace · ML studio">
+          <span class="dock-avatar" aria-hidden="true"><span class="dock-avatar-ring"></span><b>ML</b></span>
+          <span class="dock-profile-text"><strong>Personal workspace</strong><small>ML project studio</small></span>
+        </div>
+        <button class="dock-signout" id="dock-sign-out" type="button" aria-label="Sign out" data-tooltip="Sign out">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17v3H4V4h6v3M9 12h12m-4-4 4 4-4 4"/></svg>
+          <span class="nav-text">Sign out</span>
+        </button>
       </div>
     </aside>
     <button class="nav-scrim" id="nav-scrim" type="button" aria-label="Close navigation" tabindex="-1" hidden></button>
