@@ -600,6 +600,7 @@ function render() {
   enhanceMotion(content);
   startLiveMesh(content);
   bindMagnets(document);
+  refreshScrollProgress?.();
 }
 function compareView() {
   if (!records.length) return empty('No runs to compare','Add experiments or choose a guided example.',button('Explore demos','demos','spark','secondary'));
@@ -1023,6 +1024,159 @@ document.addEventListener('click', async e => {
     }
   }
 });
+// Interactive Scroll Progress Indicator & Section Markers
+const scrollRoot = document.querySelector('#scroll-progress');
+const scrollFill = scrollRoot?.querySelector('.scroll-progress-fill');
+const scrollEdge = scrollRoot?.querySelector('.scroll-progress-edge');
+const scrollMarkersBox = document.querySelector('#scroll-markers');
+const topbarEl = document.querySelector('.topbar');
+let scrollEntries = [];
+let scrollTarget = 0, scrollCurrent = 0, scrollRaf = 0, scrollIdleTimer = 0;
+let markerSignature = '', trackWidth = 0;
+
+function sectionTitle(el) {
+  const headingEl = el.matches('.page-heading, .project-section-heading')
+    ? el.querySelector('h1, h2')
+    : el.querySelector('h1, h2, h3, .eyebrow, strong');
+  const raw = (headingEl?.textContent || '').trim();
+  if (raw) return raw.slice(0, 32);
+  if (el.classList.contains('stats')) return 'Key metrics';
+  if (el.classList.contains('bento-grid')) return 'Activity & analytics';
+  return 'Section';
+}
+
+function measureScrollLayout() {
+  if (!scrollRoot || !scrollFill || !scrollMarkersBox) return;
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  if (maxScroll <= 8) {
+    scrollRoot.hidden = true;
+    scrollRoot.classList.remove('has-progress', 'is-scrolling');
+    scrollTarget = 0;
+    scrollCurrent = 0;
+    scrollEntries = [];
+    if (markerSignature !== '') {
+      markerSignature = '';
+      scrollMarkersBox.innerHTML = '';
+    }
+    return;
+  }
+  scrollRoot.hidden = false;
+  trackWidth = scrollRoot.clientWidth || topbarEl?.clientWidth || window.innerWidth;
+
+  const isLongPage = maxScroll > 180;
+  const candidates = isLongPage
+    ? [...content.querySelectorAll('.banner, .page-heading, .project-overview, .stats, .bento-grid, .panel, .collection, .project-section-heading, .guide-strip, .report-grid, .dataset-library, .demo-grid')]
+        .filter(el => !el.closest('.bento-grid') || el.classList.contains('bento-grid'))
+    : [];
+
+  const topOffset = (topbarEl?.getBoundingClientRect().height || 64) + 14;
+  const rawEntries = [];
+  for (const el of candidates) {
+    const rect = el.getBoundingClientRect();
+    if (rect.height < 24) continue;
+    const scrollTargetY = Math.max(0, Math.min(maxScroll, rect.top + window.scrollY - topOffset));
+    const ratio = Math.min(0.98, Math.max(0.02, scrollTargetY / maxScroll));
+    const last = rawEntries[rawEntries.length - 1];
+    if (last && (Math.abs(ratio - last.ratio) < 0.06 || Math.abs(scrollTargetY - last.y) < 90)) continue;
+    rawEntries.push({ el, y: scrollTargetY, ratio, label: sectionTitle(el) });
+  }
+
+  scrollEntries = rawEntries.length >= 2 ? rawEntries : [];
+  const nextSig = scrollEntries.map(e => `${e.label}:${e.ratio.toFixed(2)}`).join('|');
+  if (nextSig !== markerSignature) {
+    markerSignature = nextSig;
+    scrollMarkersBox.innerHTML = scrollEntries.map((entry, idx) => {
+      const pct = (entry.ratio * 100).toFixed(2);
+      const edge = entry.ratio < 0.14 ? 'start' : entry.ratio > 0.86 ? 'end' : 'mid';
+      return `<button type="button" class="scroll-marker" data-marker-idx="${idx}" data-edge="${edge}" style="left:${pct}%" aria-label="Jump to ${esc(entry.label)}"><span class="scroll-marker-tip">${esc(entry.label)}</span></button>`;
+    }).join('');
+  }
+  updateScrollTarget();
+}
+
+function paintScrollProgress() {
+  if (!scrollRoot || scrollRoot.hidden) return;
+  const p = Math.min(1, Math.max(0, scrollCurrent));
+  scrollFill.style.transform = `scaleX(${p.toFixed(4)})`;
+  if (scrollEdge) {
+    const px = (p * trackWidth).toFixed(2);
+    scrollEdge.style.transform = `translate3d(calc(${px}px - 5px), -50%, 0)`;
+  }
+  scrollRoot.classList.toggle('has-progress', p > 0.004);
+
+  if (scrollEntries.length) {
+    const markers = scrollMarkersBox.querySelectorAll('.scroll-marker');
+    let currentIdx = -1;
+    for (let i = 0; i < scrollEntries.length; i++) {
+      if (p + 0.015 >= scrollEntries[i].ratio) currentIdx = i;
+    }
+    markers.forEach((btn, idx) => {
+      btn.classList.toggle('is-passed', idx < currentIdx);
+      btn.classList.toggle('is-current', idx === currentIdx);
+    });
+  }
+}
+
+function animateScrollProgress() {
+  scrollRaf = 0;
+  if (reduceMotion.matches) {
+    scrollCurrent = scrollTarget;
+    paintScrollProgress();
+    return;
+  }
+  const diff = scrollTarget - scrollCurrent;
+  if (Math.abs(diff) < 0.0008) {
+    scrollCurrent = scrollTarget;
+    paintScrollProgress();
+    return;
+  }
+  scrollCurrent += diff * 0.24;
+  paintScrollProgress();
+  scrollRaf = requestAnimationFrame(animateScrollProgress);
+}
+
+function updateScrollTarget() {
+  if (!scrollRoot || scrollRoot.hidden) return;
+  const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  scrollTarget = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+  if (reduceMotion.matches) {
+    scrollCurrent = scrollTarget;
+    paintScrollProgress();
+  } else if (!scrollRaf) {
+    scrollRaf = requestAnimationFrame(animateScrollProgress);
+  }
+}
+
+function refreshScrollProgress() {
+  measureScrollLayout();
+  paintScrollProgress();
+}
+
+scrollMarkersBox?.addEventListener('click', e => {
+  const btn = e.target.closest('[data-marker-idx]');
+  if (!btn) return;
+  const entry = scrollEntries[Number(btn.dataset.markerIdx)];
+  if (!entry) return;
+  window.scrollTo({ top: entry.y, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+});
+
+window.addEventListener('scroll', () => {
+  if (!scrollRoot || scrollRoot.hidden) return;
+  scrollRoot.classList.add('is-scrolling');
+  clearTimeout(scrollIdleTimer);
+  scrollIdleTimer = setTimeout(() => scrollRoot.classList.remove('is-scrolling'), 220);
+  updateScrollTarget();
+}, { passive: true });
+
+window.addEventListener('resize', () => refreshScrollProgress(), { passive: true });
+if ('ResizeObserver' in window && content) {
+  new ResizeObserver(() => refreshScrollProgress()).observe(content);
+}
+if ('MutationObserver' in window && content) {
+  new MutationObserver(() => refreshScrollProgress()).observe(content, { childList: true, subtree: true });
+}
+refreshScrollProgress();
+
 try {
   const status = await request('/api/status');
   if (!status.databaseConnected) throw new Error('Database unavailable. Please try again later.');
