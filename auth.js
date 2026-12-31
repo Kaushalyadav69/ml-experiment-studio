@@ -188,7 +188,9 @@ export function createAuth(repo, env = process.env) {
     if (scope === 'ai') await rate('ai:'+principal.id,10,60);
   }
   const rawOtpFrom = String(env.STUDIO_OTP_FROM || '').trim();
+  const brevoKey = String(env.BREVO_API_KEY || '').trim();
   const resendKey = String(env.RESEND_API_KEY || (rawOtpFrom.startsWith('re_') ? rawOtpFrom : '')).trim();
+  const emailConfigured = Boolean(brevoKey || resendKey);
   const otpFrom = rawOtpFrom && !rawOtpFrom.startsWith('re_') ? rawOtpFrom : 'Experiment Studio <onboarding@resend.dev>';
   const maskEmail = addr => {
     const [u, d] = addr.split('@');
@@ -212,19 +214,40 @@ export function createAuth(repo, env = process.env) {
       return Number.isFinite(data.exp) && data.exp > Date.now() ? data : null;
     } catch { return null; }
   }
+  function parseSender(str) {
+    const m = String(str || '').match(/^(.*?)<([^>]+)>$/);
+    return m ? { name: m[1].trim() || 'Experiment Studio', email: m[2].trim() } : { name: 'Experiment Studio', email: str || email || 'noreply@example.com' };
+  }
   async function sendOtpEmail(address, code, purpose) {
     const action = purpose === 'reset' ? 'reset your password' : 'sign in to Experiment Studio';
+    const subject = `${code} is your Experiment Studio verification code`;
+    const html = `<div style="font-family:system-ui,sans-serif;padding:24px;background:#090908;color:#f2efe9;border-radius:12px"><p style="margin:0 0 12px;color:#b8b0a2">Use this 6-digit code to ${action}:</p><p style="font-size:30px;font-weight:700;letter-spacing:8px;color:#e5a94c;margin:0 0 16px">${code}</p><p style="margin:0;font-size:12px;color:#8c867d">Expires in 5 minutes.</p></div>`;
+    if (brevoKey) {
+      const sender = parseSender(rawOtpFrom && !rawOtpFrom.startsWith('re_') ? rawOtpFrom : (email || 'onboarding@brevo.com'));
+      const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: { 'api-key': brevoKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sender, to: [{ email: address }], subject, htmlContent: html })
+      });
+      if (!r.ok) {
+        const err = await r.json().catch(() => ({}));
+        throw denied(err.message || 'Could not deliver verification email via Brevo.', 502);
+      }
+      return;
+    }
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + resendKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from: otpFrom,
-        to: [address],
-        subject: `${code} is your Experiment Studio verification code`,
-        html: `<div style="font-family:system-ui,sans-serif;padding:24px;background:#090908;color:#f2efe9;border-radius:12px"><p style="margin:0 0 12px;color:#b8b0a2">Use this 6-digit code to ${action}:</p><p style="font-size:30px;font-weight:700;letter-spacing:8px;color:#e5a94c;margin:0 0 16px">${code}</p><p style="margin:0;font-size:12px;color:#8c867d">Expires in 5 minutes.</p></div>`
-      })
+      body: JSON.stringify({ from: otpFrom, to: [address], subject, html })
     });
-    if (!r.ok) throw denied('Could not deliver verification email. Check RESEND_API_KEY configuration.', 502);
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({}));
+      const msg = String(err.message || '');
+      if (r.status === 403 && /testing emails|verify a domain/i.test(msg)) {
+        throw denied('Resend test mode only sends to your own email. Verify a domain on Resend or set BREVO_API_KEY to send to any email.', 502);
+      }
+      throw denied(msg || 'Could not deliver verification email. Check RESEND_API_KEY configuration.', 502);
+    }
   }
   async function requestOtp(req, input) {
     if (!configured) throw denied('Workspace authentication is not configured.', 503);
@@ -241,17 +264,17 @@ export function createAuth(repo, env = process.env) {
     const exp = Date.now() + 300000;
     const salt = randomBytes(8).toString('hex');
     const otpHash = digest(`${code}:${exp}:${salt}:${purpose}:${address}`);
-    if (resendKey) {
+    if (emailConfigured) {
       await sendOtpEmail(address, code, purpose);
     } else if (env.VERCEL && env.STUDIO_OTP_PREVIEW !== '1') {
-      throw denied('Email OTP delivery (RESEND_API_KEY) is not configured on this server.', 503);
+      throw denied('Email OTP delivery (BREVO_API_KEY or RESEND_API_KEY) is not configured on this server.', 503);
     }
     const token = packToken('otp', { email: address, purpose, exp, salt, otpHash, attemptsLeft: 3 });
     return {
       cookie: makeCookie(req, 'studio_otp', '/api/session', token, 300),
-      delivery: resendKey ? 'email' : 'preview',
+      delivery: emailConfigured ? 'email' : 'preview',
       maskedEmail: maskEmail(address),
-      ...(resendKey ? {} : { previewCode: code })
+      ...(emailConfigured ? {} : { previewCode: code })
     };
   }
   async function verifyOtp(req, input) {
