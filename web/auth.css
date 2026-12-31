@@ -665,3 +665,444 @@ h1 {
     animation: none !important;
   }
 }
+
+/* === Forgot Password Link, OTP Entry & OtpKey Animation Styles === */
+.stage {
+  max-width: 860px;
+  grid-template-columns: 1fr minmax(352px, auto);
+}
+
+.panel {
+  width: 356px;
+  transition:
+    opacity 440ms ease,
+    transform 460ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 420ms ease,
+    box-shadow 420ms ease,
+    width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.panel.is-otp-wide {
+  width: min(100%, 400px);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 10px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+
+.back-link:hover {
+  color: rgb(var(--core));
+}
+
+.forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 7px;
+}
+
+.forgot-btn {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+
+.forgot-btn:hover {
+  color: rgb(var(--core));
+  text-decoration: underline;
+}
+
+.otp-entry-btn {
+  width: 100%;
+  height: 40px;
+  margin-bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(var(--mid), 0.28);
+  background: rgba(var(--mid), 0.08);
+  color: rgb(var(--core));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, transform 150ms ease;
+}
+
+.otp-entry-btn:hover {
+  border-color: rgba(var(--mid), 0.6);
+  background: rgba(var(--mid), 0.14);
+}
+
+.otp-entry-btn:active {
+  transform: scale(0.985);
+}
+
+/* Native OtpKey Mechanism Layer (iayushch/otp-key faithful geometry) */
+.otp-key-host {
+  margin-top: 4px;
+}
+
+.sl-okey {
+  --fuse: 0;
+  --ok: 0;
+  --err: 0;
+  --green: #22c55e;
+  --red: #ef4444;
+  --accent-key: rgb(var(--mid));
+  --slot-bg: #0c0b0a;
+  --slot-border: rgba(255, 248, 236, 0.15);
+  --glass: rgba(255, 255, 255, 0.05);
+  --guide: rgba(242, 239, 233, 0.22);
+  position: relative;
+  width: 100%;
+  user-select: none;
+}
+
+.sl-okey__lane {
+  position: relative;
+  min-height: 6px;
+  margin-bottom: 6px;
+}
+
+.sl-okey__banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid rgba(var(--mid), 0.34);
+  border-radius: 16px;
+  background: rgba(28, 25, 20, 0.92);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+
+.sl-okey__banner:hover {
+  border-color: rgba(var(--mid), 0.65);
+}
+
+.sl-okey__avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #f2d79c, #c88c34);
+  color: #150e05;
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.sl-okey__banner-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.sl-okey__banner-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.sl-okey__banner-from {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sl-okey__banner-text {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+}
+
+.sl-okey__banner-code {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-weight: 700;
+  color: rgb(var(--core));
+  letter-spacing: 0.06em;
+}
+
+.sl-okey__banner-fill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--btn);
+  color: #150e05;
+  font-size: 11.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.sl-okey__mech-stage {
+  display: flex;
+  justify-content: center;
+  overflow: visible;
+}
+
+.sl-okey__mech-box {
+  position: relative;
+  width: 340px;
+  height: 268px;
+  flex-shrink: 0;
+}
+
+.sl-okey__abs {
+  position: absolute;
+  inset: 0;
+}
+
+.sl-okey__svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sl-okey__guide {
+  stroke: var(--guide);
+  stroke-width: 1.5;
+}
+
+.sl-okey__slots {
+  position: absolute;
+  inset: 0;
+}
+
+.sl-okey__slot {
+  --cut: 0;
+  position: absolute;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--slot-border), transparent calc(var(--fuse) * 100%));
+  background-color: color-mix(in srgb, var(--slot-bg), var(--glass) calc(var(--fuse) * 100%));
+  box-shadow:
+    inset 0 1.5px 3px rgba(0, 0, 0, calc(0.55 * (1 - var(--fuse)))),
+    0 0 0 calc(var(--cut) * 4px) rgba(229, 169, 76, calc(var(--cut) * 0.35)),
+    0 0 calc(var(--cut) * 20px) rgba(255, 181, 71, calc(var(--cut) * 0.55));
+  color: #f2efe9;
+  transition: border-color 180ms ease;
+}
+
+.sl-okey[style*="--err"] .sl-okey__slot {
+  border-color: color-mix(in srgb, var(--slot-border), var(--red) calc(var(--err) * 75%));
+}
+
+.sl-okey__digit-box {
+  position: absolute;
+  inset: 0;
+  width: 40px;
+  height: 54px;
+}
+
+.sl-okey__digit {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff6de;
+  animation: digit-pop 240ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes digit-pop {
+  from { opacity: 0; transform: translateY(-14px) scale(1.4); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.sl-okey__seam {
+  position: absolute;
+  width: 2px;
+  background: linear-gradient(180deg, rgba(255, 241, 206, 0), rgba(255, 241, 206, 0.9), rgba(255, 241, 206, 0));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sl-okey__frame {
+  position: absolute;
+  border: 2px solid rgba(255, 241, 206, 0.28);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sl-okey__ring {
+  position: absolute;
+  left: 0;
+  border-radius: 14px;
+  box-shadow: 0 0 0 2px rgb(var(--mid)), 0 0 0 5px rgba(var(--mid), 0.16);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+}
+
+.sl-okey__input {
+  position: absolute;
+  left: 0;
+  width: 280px;
+  opacity: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  cursor: text;
+}
+
+.sl-okey__cut-glow {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 232, 165, 0.85), rgba(242, 178, 76, 0.28) 45%, transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sl-okey__sparks,
+.sl-okey__flight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sl-okey__spark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--c, #ffe7a3);
+  box-shadow: 0 0 6px var(--c, #ffe7a3);
+  opacity: 0;
+}
+
+.sl-okey__flyer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff6de;
+  text-shadow: 0 0 10px rgb(var(--mid));
+}
+
+.sl-okey__verified {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sl-okey__seal {
+  position: relative;
+  width: 164px;
+  height: 164px;
+  display: grid;
+  place-items: center;
+}
+
+.sl-okey__seal-ring {
+  position: absolute;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: 2px solid #4ade80;
+  opacity: 0;
+}
+
+.sl-okey__seal-dot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #86efac;
+  opacity: 0;
+}
+
+.sl-okey__verified-pill {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  color: #86efac;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  opacity: 0;
+}
+
+.sl-okey__status {
+  margin: 4px 0 10px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.sl-okey__status.is-err {
+  color: #f87171;
+}
+
+.sl-okey__status.is-ok {
+  color: #86efac;
+}
+
+.sl-okey__verify-btn {
+  margin-top: 2px;
+}
+
+.sl-okey__verify-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sl-okey__resend {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.sl-okey__resend button {
+  border: 0;
+  background: none;
+  color: rgb(var(--core));
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 440px) {
+  .sl-okey__mech-box {
+    transform: scale(0.86);
+    transform-origin: top center;
+    margin-bottom: -36px;
+  }
+}

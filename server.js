@@ -111,7 +111,7 @@ export async function handleRequest(req,res) {
       status:res.statusCode,durationMs:Date.now()-started}));
   });
   try {
-    const publicFiles={'/login.js':['login.js','text/javascript'],'/auth.css':['auth.css','text/css'],'/style.css':['style.css','text/css'],'/magnet.js':['magnet.js','text/javascript']};
+    const publicFiles={'/login.js':['login.js','text/javascript'],'/otp-key.js':['otp-key.js','text/javascript'],'/auth.css':['auth.css','text/css'],'/style.css':['style.css','text/css'],'/magnet.js':['magnet.js','text/javascript']};
     if (method==='GET' && publicFiles[route]) {
       const [file,type]=publicFiles[route];
       res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});
@@ -150,6 +150,25 @@ export async function handleRequest(req,res) {
     if (route==='/api/session/register' && method==='POST') {
       res.setHeader('Set-Cookie',await auth.register(req,await body(req)));
       return json(res,201,{authenticated:true});
+    }
+    if (route==='/api/session/otp/request' && method==='POST') {
+      const otp = await auth.requestOtp(req, await body(req));
+      res.setHeader('Set-Cookie', otp.cookie);
+      return json(res, 200, { ok: true, delivery: otp.delivery, maskedEmail: otp.maskedEmail, ...(otp.previewCode ? { previewCode: otp.previewCode } : {}) });
+    }
+    if (route==='/api/session/otp/verify' && method==='POST') {
+      const verified = await auth.verifyOtp(req, await body(req));
+      if (!verified.ok) {
+        res.setHeader('Set-Cookie', verified.cookie);
+        return json(res, 401, { ok: false, error: 'Wrong verification code.', attemptsLeft: verified.attemptsLeft });
+      }
+      res.setHeader('Set-Cookie', verified.cookies);
+      return json(res, 200, { ok: true, purpose: verified.purpose, email: verified.email });
+    }
+    if (route==='/api/session/reset-password' && method==='POST') {
+      const resetRes = await auth.resetPasswordWithOtp(req, await body(req));
+      res.setHeader('Set-Cookie', resetRes.cookies);
+      return json(res, 200, { authenticated: true });
     }
     const principal = await auth.authenticate(req), owner = principal.id;
     if (route==='/api/session/logout' && method==='POST') {

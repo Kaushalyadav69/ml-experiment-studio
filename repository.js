@@ -159,6 +159,7 @@ export function createRepository({env = process.env, directory = path.resolve('d
       const state = local();
       if (action === 'user') return state.users.find(u => u.email === data.email) || null;
       if (action === 'addUser') { if (state.users.some(u => u.email === data.email)) throw failure('Email already exists.',409); state.users.push(data); }
+      if (action === 'updatePassword') { const u = state.users.find(u => u.email === data.email); if (!u) return false; u.passwordHash = data.passwordHash; }
       if (action === 'key') return state.keys.find(k => k.keyHash === data.keyHash && !k.revokedAt) || null;
       if (action === 'addKey') state.keys.push(data);
       if (action === 'keys') return state.keys.filter(k => k.owner === data.owner).map(({keyHash,...k}) => k);
@@ -174,6 +175,7 @@ export function createRepository({env = process.env, directory = path.resolve('d
       const q = (statement,values) => sql.query(statement,values);
       if (action === 'user') { const r = (await q('select id,email,password_hash,role from studio_users where email=$1',[data.email]))[0]; return r ? {id:r.id,email:r.email,passwordHash:r.password_hash,role:r.role} : null; }
       if (action === 'addUser') { const r = await q("insert into studio_users(id,email,password_hash,role) values($1,$2,$3,$4) on conflict(email) do nothing returning id",[data.id,data.email,data.passwordHash,data.role]); if (!r.length) throw failure('Email already exists.',409); return true; }
+      if (action === 'updatePassword') return Boolean((await q('update studio_users set password_hash=$2 where email=$1 returning id',[data.email,data.passwordHash])).length);
       if (action === 'key') { const r = (await q('select id,owner_id,label,scopes from studio_api_keys where key_hash=$1 and revoked_at is null',[data.keyHash]))[0]; return r ? {id:r.id,owner:r.owner_id,label:r.label,scopes:r.scopes} : null; }
       if (action === 'addKey') { await q('insert into studio_api_keys(id,owner_id,label,key_hash,scopes) values($1,$2,$3,$4,$5::jsonb)',[data.id,data.owner,data.label,data.keyHash,JSON.stringify(data.scopes)]); return true; }
       if (action === 'keys') return q('select id,label,scopes,created_at as "createdAt",revoked_at as "revokedAt" from studio_api_keys where owner_id=$1 order by created_at desc',[data.owner]);

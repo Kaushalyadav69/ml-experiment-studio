@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual, scrypt } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual, scrypt } from 'node:crypto';
 import { promisify } from 'node:util';
 const derive = promisify(scrypt);
 export const digest = value => createHash('sha256').update(value).digest('hex');
@@ -187,5 +187,116 @@ export function createAuth(repo, env = process.env) {
     if (!principal.scopes.includes(scope)) throw denied('Insufficient API key scope.',403);
     if (scope === 'ai') await rate('ai:'+principal.id,10,60);
   }
-  return {authenticate,authorize,login,register,logout:req=>{checkOrigin(req);return sessionCookie(req);},configured,disabled,email,googleConfigured,googleAuthUrl,googleCallback};
+  const resendKey = String(env.RESEND_API_KEY || '').trim();
+  const otpFrom = String(env.STUDIO_OTP_FROM || 'Experiment Studio <onboarding@resend.dev>').trim();
+  const maskEmail = addr => {
+    const [u, d] = addr.split('@');
+    return (u.length <= 2 ? u[0] + '*' : u.slice(0, 2) + '•'.repeat(Math.min(4, Math.max(2, u.length - 2)))) + '@' + d;
+  };
+  function makeCookie(req, name, pathStr, value = '', maxAge = 0) {
+    const secure = Boolean(req.socket?.encrypted) || req.headers['x-forwarded-proto'] === 'https';
+    return `${name}=${value}; Path=${pathStr}; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
+  }
+  function packToken(purpose, payload) {
+    const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
+    return body + '.' + sign(purpose + ':' + body);
+  }
+  function unpackToken(req, name, purpose) {
+    const cookies = String(req.headers.cookie || '').split(';').map(s => s.trim());
+    const raw = cookies.find(c => c.startsWith(name + '='))?.slice(name.length + 1) || '';
+    const [body, sig] = raw.split('.');
+    if (!body || !sig || !equal(sign(purpose + ':' + body), sig)) return null;
+    try {
+      const data = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+      return Number.isFinite(data.exp) && data.exp > Date.now() ? data : null;
+    } catch { return null; }
+  }
+  async function sendOtpEmail(address, code, purpose) {
+    const action = purpose === 'reset' ? 'reset your password' : 'sign in to Experiment Studio';
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + resendKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: otpFrom,
+        to: [address],
+        subject: `${code} is your Experiment Studio verification code`,
+        html: `<div style="font-family:system-ui,sans-serif;padding:24px;background:#090908;color:#f2efe9;border-radius:12px"><p style="margin:0 0 12px;color:#b8b0a2">Use this 6-digit code to ${action}:</p><p style="font-size:30px;font-weight:700;letter-spacing:8px;color:#e5a94c;margin:0 0 16px">${code}</p><p style="margin:0;font-size:12px;color:#8c867d">Expires in 5 minutes.</p></div>`
+      })
+    });
+    if (!r.ok) throw denied('Could not deliver verification email. Check RESEND_API_KEY configuration.', 502);
+  }
+  async function requestOtp(req, input) {
+    if (!configured) throw denied('Workspace authentication is not configured.', 503);
+    checkOrigin(req);
+    await rate('otp-send:' + ipFor(req), 12, 60);
+    const address = String(input.email || '').trim().toLowerCase();
+    const purpose = input.purpose === 'reset' ? 'reset' : 'signin';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length > 254)
+      throw denied('Enter a valid email address.', 400);
+    await rate('otp-email:' + address, 6, 300);
+    if (purpose === 'reset' && address === email)
+      throw denied('Admin password is set by server configuration. Use OTP sign-in instead.', 400);
+    const code = String(randomInt(100000, 1000000));
+    const exp = Date.now() + 300000;
+    const salt = randomBytes(8).toString('hex');
+    const otpHash = digest(`${code}:${exp}:${salt}:${purpose}:${address}`);
+    if (resendKey) {
+      await sendOtpEmail(address, code, purpose);
+    } else if (env.VERCEL && env.STUDIO_OTP_PREVIEW !== '1') {
+      throw denied('Email OTP delivery (RESEND_API_KEY) is not configured on this server.', 503);
+    }
+    const token = packToken('otp', { email: address, purpose, exp, salt, otpHash, attemptsLeft: 3 });
+    return {
+      cookie: makeCookie(req, 'studio_otp', '/api/session', token, 300),
+      delivery: resendKey ? 'email' : 'preview',
+      maskedEmail: maskEmail(address),
+      ...(resendKey ? {} : { previewCode: code })
+    };
+  }
+  async function verifyOtp(req, input) {
+    if (!configured) throw denied('Workspace authentication is not configured.', 503);
+    checkOrigin(req);
+    await rate('otp-verify:' + ipFor(req), 20, 60);
+    const data = unpackToken(req, 'studio_otp', 'otp');
+    if (!data || !Number.isInteger(data.attemptsLeft) || data.attemptsLeft <= 0)
+      throw denied('Verification code expired or locked. Request a new code.', 401);
+    const code = String(input.code || '').replace(/\D/g, '').slice(0, 6);
+    const expectedHash = digest(`${code}:${data.exp}:${data.salt}:${data.purpose}:${data.email}`);
+    if (code.length !== 6 || !equal(expectedHash, data.otpHash)) {
+      const nextAttempts = data.attemptsLeft - 1;
+      const cookie = nextAttempts > 0
+        ? makeCookie(req, 'studio_otp', '/api/session', packToken('otp', { ...data, attemptsLeft: nextAttempts }), Math.max(10, Math.ceil((data.exp - Date.now()) / 1000)))
+        : makeCookie(req, 'studio_otp', '/api/session', '', 0);
+      return { ok: false, attemptsLeft: nextAttempts, cookie };
+    }
+    const clearOtp = makeCookie(req, 'studio_otp', '/api/session', '', 0);
+    if (data.purpose === 'reset') {
+      const resetTok = packToken('reset', { email: data.email, exp: Date.now() + 600000 });
+      return { ok: true, purpose: 'reset', email: data.email, cookies: [clearOtp, makeCookie(req, 'studio_reset', '/api/session', resetTok, 600)] };
+    }
+    const role = data.email === email ? 'admin' : 'user';
+    return { ok: true, purpose: 'signin', email: data.email, cookies: [clearOtp, issueSession(req, { id: userId(data.email), role, email: data.email })] };
+  }
+  async function resetPasswordWithOtp(req, input) {
+    if (!configured) throw denied('Workspace authentication is not configured.', 503);
+    checkOrigin(req);
+    const data = unpackToken(req, 'studio_reset', 'reset');
+    if (!data || !data.email) throw denied('Reset session expired. Verify a new code first.', 401);
+    if (data.email === email) throw denied('Admin password cannot be overwritten here.', 400);
+    const nextPassword = input.password;
+    if (typeof nextPassword !== 'string' || nextPassword.length < 10 || nextPassword.length > 256)
+      throw denied('Password must contain 10 to 256 characters.', 400);
+    const passwordHash = await hashPassword(nextPassword);
+    const updated = await repo.identity('updatePassword', { email: data.email, passwordHash });
+    if (!updated) {
+      await repo.identity('addUser', { id: userId(data.email), email: data.email, passwordHash, role: 'user' });
+    }
+    return {
+      cookies: [
+        makeCookie(req, 'studio_reset', '/api/session', '', 0),
+        issueSession(req, { id: userId(data.email), role: 'user', email: data.email })
+      ]
+    };
+  }
+  return {authenticate,authorize,login,register,requestOtp,verifyOtp,resetPasswordWithOtp,logout:req=>{checkOrigin(req);return sessionCookie(req);},configured,disabled,email,googleConfigured,googleAuthUrl,googleCallback};
 }

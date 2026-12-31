@@ -1,4 +1,5 @@
 import { bindMagnets, mountHomeAbout } from './magnet.js';
+import { mountOtpKey } from './otp-key.js';
 
 const scene = document.getElementById('scene');
 const lampWrap = document.getElementById('lampWrap');
@@ -10,10 +11,19 @@ const moodBtn = document.getElementById('moodBtn');
 const moodLabel = document.getElementById('moodLabel');
 const panel = document.getElementById('panel');
 const form = document.getElementById('form');
+const emailField = document.getElementById('emailField');
+const passField = document.getElementById('passField');
 const emailIn = document.getElementById('email');
 const passwordIn = document.getElementById('password');
 const eyeBtn = document.getElementById('eyeBtn');
+const forgotRow = document.getElementById('forgotRow');
+const forgotBtn = document.getElementById('forgotBtn');
+const backAuthBtn = document.getElementById('backAuthBtn');
+const otpLoginBtn = document.getElementById('otpLoginBtn');
+const altAuthBox = document.getElementById('altAuthBox');
+const otpKeyHost = document.getElementById('otpKeyHost');
 const title = document.getElementById('title');
+const subtitle = document.getElementById('subtitle');
 const submitBtn = document.getElementById('submitBtn');
 const switchText = document.getElementById('switchText');
 const switchBtn = document.getElementById('switchBtn');
@@ -29,7 +39,11 @@ const moods = [
 
 let lampOn = false;
 let soundOn = true;
-let isSignup = false;
+// viewMode: 'signin' | 'signup' | 'otp-email' | 'reset-email' | 'otp-key' | 'reset-newpass'
+let viewMode = 'signin';
+let otpPurpose = 'signin';
+let otpEmail = '';
+let destroyOtpKey = null;
 let moodIndex = 0;
 let dragging = false;
 let startY = 0;
@@ -37,7 +51,7 @@ let pullDist = 0;
 let lastBeadStep = 0;
 let submitting = false;
 
-// Tactile Web Audio synthesizer for beaded chain, brass switch, & rotary base click
+// Tactile Web Audio synthesizer for lamp cord, brass switch, & key-cut OTP foley
 let audioCtx = null;
 let clickNoiseBuf = null;
 
@@ -62,14 +76,31 @@ function ensureAudio() {
   }
 }
 
+function playTone(freqStart, freqEnd, dur, gainVal, type = 'sine', delay = 0) {
+  if (!soundOn) return;
+  try {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqStart, t);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), t + dur);
+    g.gain.setValueAtTime(gainVal, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.01);
+  } catch {}
+}
+
 function playPullChainClick(turningOn) {
   if (!soundOn) return;
   try {
     const ctx = ensureAudio();
     if (!ctx) return;
     const t = ctx.currentTime;
-
-    // 1. Crisp metallic pull-chain switch snap
     const src = ctx.createBufferSource();
     src.buffer = clickNoiseBuf;
     const bp = ctx.createBiquadFilter();
@@ -82,19 +113,7 @@ function playPullChainClick(turningOn) {
     src.connect(bp).connect(ng).connect(ctx.destination);
     src.start(t);
 
-    // 2. Mechanical housing clack
-    const osc = ctx.createOscillator();
-    const og = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(turningOn ? 250 : 170, t);
-    osc.frequency.exponentialRampToValueAtTime(turningOn ? 94 : 62, t + 0.04);
-    og.gain.setValueAtTime(turningOn ? 0.24 : 0.18, t);
-    og.gain.exponentialRampToValueAtTime(0.001, t + 0.046);
-    osc.connect(og).connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + 0.05);
-
-    // 3. Warm bulb filament ignition hum
+    playTone(turningOn ? 250 : 170, turningOn ? 94 : 62, 0.04, turningOn ? 0.24 : 0.18, 'triangle');
     if (turningOn) {
       const hum = ctx.createOscillator();
       const hg = ctx.createGain();
@@ -108,52 +127,32 @@ function playPullChainClick(turningOn) {
       hum.start(t + 0.015);
       hum.stop(t + 0.21);
     }
-  } catch {
-    // Ignore audio restrictions in headless/locked contexts
-  }
+  } catch {}
 }
 
-function playChainBeadTick() {
-  if (!soundOn) return;
-  try {
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    const t = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(1520, t);
-    osc.frequency.exponentialRampToValueAtTime(690, t + 0.012);
-    g.gain.setValueAtTime(0.045, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.015);
-    osc.connect(g).connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + 0.017);
-  } catch {
-    // Ignore audio errors
-  }
-}
+const playChainBeadTick = () => playTone(1520, 690, 0.014, 0.045, 'sine');
+const playRotaryClick = () => playTone(540 + moodIndex * 110, 210, 0.026, 0.11, 'triangle');
 
-function playRotaryClick() {
-  if (!soundOn) return;
-  try {
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    const t = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(540 + moodIndex * 110, t);
-    osc.frequency.exponentialRampToValueAtTime(210, t + 0.024);
-    g.gain.setValueAtTime(0.11, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.026);
-    osc.connect(g).connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + 0.028);
-  } catch {
-    // Ignore audio errors
+const otpSfx = {
+  cut: digit => {
+    playTone(1850 + digit * 120, 920 + digit * 40, 0.035, 0.065, 'triangle');
+    playTone(3200, 1400, 0.018, 0.03, 'sine', 0.02);
+  },
+  fuse: () => {
+    playTone(280, 130, 0.06, 0.12, 'triangle');
+    playTone(520, 380, 0.05, 0.06, 'sine', 0.26);
+  },
+  success: () => {
+    playTone(523.25, 523.25, 0.18, 0.08, 'sine', 0.1);
+    playTone(659.25, 659.25, 0.22, 0.08, 'sine', 0.22);
+    playTone(783.99, 783.99, 0.28, 0.09, 'sine', 0.34);
+    playTone(1046.5, 1046.5, 0.35, 0.1, 'triangle', 1.18);
+  },
+  failure: () => {
+    playTone(165, 82, 0.09, 0.14, 'sawtooth', 0.22);
+    playTone(150, 78, 0.09, 0.12, 'sawtooth', 0.42);
   }
-}
+};
 
 function setStatus(msg, isError = false) {
   statusEl.textContent = msg;
@@ -167,14 +166,13 @@ function flickerLamp() {
   lampWrap.classList.add('is-flicker');
 }
 
-// Lamp head stays completely upright unless password field is actively focused and masked
 function syncPosture() {
   if (!lampOn) {
     scene.dataset.posture = 'upright';
     return;
   }
-  const typingHiddenPassword = document.activeElement === passwordIn && passwordIn.type === 'password';
-  scene.dataset.posture = typingHiddenPassword ? 'privacy' : 'upright';
+  const enteringHiddenPassword = !passField.hidden && document.activeElement === passwordIn && passwordIn.type === 'password';
+  scene.dataset.posture = enteringHiddenPassword ? 'privacy' : 'upright';
 }
 
 function applyMood(index) {
@@ -187,7 +185,7 @@ function applyMood(index) {
 
 let savedTemp = null;
 try { savedTemp = localStorage.getItem('studio-lamp-temp'); } catch {}
-const initialMood = Math.max(0, moods.findIndex(m => m.id === savedTemp));
+applyMood(Math.max(0, moods.findIndex(m => m.id === savedTemp)));
 
 function cycleColor({ igniteIfOff = false } = {}) {
   ensureAudio();
@@ -211,7 +209,112 @@ function toggleLamp(withSound = true) {
   syncPosture();
 }
 
-applyMood(initialMood);
+function cleanupOtpHost() {
+  destroyOtpKey?.destroy?.();
+  destroyOtpKey = null;
+  otpKeyHost.hidden = true;
+  otpKeyHost.innerHTML = '';
+}
+
+function setView(next, opts = {}) {
+  viewMode = next;
+  if (next !== 'otp-key') cleanupOtpHost();
+  panel.classList.toggle('is-otp-wide', next === 'otp-key');
+  setStatus('');
+
+  if (next === 'signin' || next === 'signup') {
+    const isUp = next === 'signup';
+    backAuthBtn.hidden = true;
+    form.hidden = false;
+    emailField.hidden = false;
+    passField.hidden = false;
+    forgotRow.hidden = isUp;
+    altAuthBox.hidden = false;
+    title.textContent = isUp ? 'Create account' : 'Sign in';
+    subtitle.textContent = isUp ? 'Create your Experiment Studio credentials' : 'Enter your credentials to continue';
+    submitBtn.textContent = isUp ? 'Create account' : 'Sign in';
+    switchText.textContent = isUp ? 'Already have an account?' : 'No account yet?';
+    switchBtn.textContent = isUp ? 'Sign in' : 'Create account';
+    passwordIn.autocomplete = isUp ? 'new-password' : 'current-password';
+    passwordIn.placeholder = isUp ? 'New password (min 10 characters)' : 'Password';
+  } else if (next === 'otp-email' || next === 'reset-email') {
+    otpPurpose = next === 'reset-email' ? 'reset' : 'signin';
+    backAuthBtn.hidden = false;
+    form.hidden = false;
+    emailField.hidden = false;
+    passField.hidden = true;
+    forgotRow.hidden = true;
+    altAuthBox.hidden = true;
+    title.textContent = otpPurpose === 'reset' ? 'Reset password' : 'Sign in with OTP';
+    subtitle.textContent = otpPurpose === 'reset'
+      ? 'We’ll generate a 6-digit key to verify your email'
+      : 'Enter your email to forge a 6-digit access key';
+    submitBtn.textContent = 'Send 6-digit code';
+    emailIn.focus();
+  } else if (next === 'otp-key') {
+    backAuthBtn.hidden = false;
+    form.hidden = true;
+    altAuthBox.hidden = true;
+    otpKeyHost.hidden = false;
+    title.textContent = otpPurpose === 'reset' ? 'Verify your email' : 'Enter your code';
+    subtitle.textContent = `Every digit cuts a notch for ${opts.maskedEmail || otpEmail}`;
+    mountOtpView(opts.maskedEmail, opts.previewCode);
+  } else if (next === 'reset-newpass') {
+    backAuthBtn.hidden = false;
+    form.hidden = false;
+    emailField.hidden = true;
+    passField.hidden = false;
+    forgotRow.hidden = true;
+    altAuthBox.hidden = true;
+    passwordIn.value = '';
+    passwordIn.type = 'password';
+    passwordIn.autocomplete = 'new-password';
+    passwordIn.placeholder = 'New password (min 10 characters)';
+    eyeBtn?.setAttribute('aria-pressed', 'false');
+    title.textContent = 'Set new password';
+    subtitle.textContent = `Verified ${otpEmail}. Choose your new password.`;
+    submitBtn.textContent = 'Update password & sign in';
+    passwordIn.focus();
+  }
+  syncPosture();
+}
+
+async function requestOtpForEmail(targetEmail, purpose) {
+  const response = await fetch('/api/session/otp/request', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: targetEmail, purpose })
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Could not send code.');
+  return result;
+}
+
+function mountOtpView(maskedEmail, previewCode) {
+  cleanupOtpHost();
+  otpKeyHost.hidden = false;
+  destroyOtpKey = mountOtpKey(otpKeyHost, {
+    maskedEmail,
+    sfx: otpSfx,
+    onVerifyCode: async code => {
+      const response = await fetch('/api/session/otp/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code })
+      });
+      return response.json();
+    },
+    onResend: () => requestOtpForEmail(otpEmail, otpPurpose),
+    onSuccessDone: () => {
+      if (otpPurpose === 'reset') {
+        setView('reset-newpass');
+      } else {
+        location.replace('/');
+      }
+    }
+  });
+  if (previewCode) setTimeout(() => destroyOtpKey?.showBanner(previewCode), 180);
+}
 
 soundBtn?.addEventListener('click', () => {
   soundOn = !soundOn;
@@ -220,7 +323,7 @@ soundBtn?.addEventListener('click', () => {
   if (soundOn) playRotaryClick();
 });
 
-cord.addEventListener('pointerdown', (e) => {
+cord.addEventListener('pointerdown', e => {
   ensureAudio();
   dragging = true;
   startY = e.clientY;
@@ -230,7 +333,7 @@ cord.addEventListener('pointerdown', (e) => {
   cord.setPointerCapture(e.pointerId);
 });
 
-cord.addEventListener('pointermove', (e) => {
+cord.addEventListener('pointermove', e => {
   if (!dragging) return;
   pullDist = Math.max(0, Math.min(46, e.clientY - startY));
   scene.style.setProperty('--pull-y', `${pullDist}px`);
@@ -251,8 +354,7 @@ function releaseCord() {
 
 cord.addEventListener('pointerup', releaseCord);
 cord.addEventListener('pointercancel', releaseCord);
-
-cord.addEventListener('keydown', (e) => {
+cord.addEventListener('keydown', e => {
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault();
     ensureAudio();
@@ -262,13 +364,9 @@ cord.addEventListener('keydown', (e) => {
   }
 });
 
-// Clicking the bottom base button cycles through the 4 colors (no color name printed on base)
 baseSwitch?.addEventListener('click', () => cycleColor({ igniteIfOff: true }));
-
-// Top-right mood pill also cycles all 4 color temperatures
 moodBtn.addEventListener('click', () => cycleColor({ igniteIfOff: false }));
 
-// Only tilt lamp head away when entering masked password; upright otherwise
 passwordIn.addEventListener('focus', syncPosture);
 passwordIn.addEventListener('blur', () => setTimeout(syncPosture, 20));
 emailIn.addEventListener('focus', syncPosture);
@@ -282,16 +380,10 @@ eyeBtn?.addEventListener('click', () => {
   syncPosture();
 });
 
-switchBtn.addEventListener('click', () => {
-  isSignup = !isSignup;
-  title.textContent = isSignup ? 'Create account' : 'Sign in';
-  submitBtn.textContent = isSignup ? 'Create account' : 'Sign in';
-  switchText.textContent = isSignup ? 'Already have an account?' : 'No account yet?';
-  switchBtn.textContent = isSignup ? 'Sign in' : 'Create account';
-  passwordIn.autocomplete = isSignup ? 'new-password' : 'current-password';
-  passwordIn.placeholder = isSignup ? 'Password (min 10 characters)' : 'Password';
-  setStatus('');
-});
+switchBtn.addEventListener('click', () => setView(viewMode === 'signup' ? 'signin' : 'signup'));
+forgotBtn?.addEventListener('click', () => setView('reset-email'));
+otpLoginBtn?.addEventListener('click', () => setView('otp-email'));
+backAuthBtn?.addEventListener('click', () => setView(viewMode === 'otp-key' ? (otpPurpose === 'reset' ? 'reset-email' : 'otp-email') : 'signin'));
 
 const queryError = new URLSearchParams(location.search).get('error');
 if (queryError) {
@@ -300,12 +392,69 @@ if (queryError) {
   history.replaceState(null, '', location.pathname);
 }
 
-form.addEventListener('submit', async (e) => {
+form.addEventListener('submit', async e => {
   e.preventDefault();
   if (submitting || !lampOn) return;
+
+  if (viewMode === 'otp-email' || viewMode === 'reset-email') {
+    const mail = emailIn.value.trim().toLowerCase();
+    if (!mail.includes('@')) {
+      flickerLamp();
+      setStatus('Enter a valid email address.', true);
+      emailIn.focus();
+      return;
+    }
+    submitting = true;
+    submitBtn.disabled = true;
+    setStatus('Sending 6-digit code…');
+    try {
+      const res = await requestOtpForEmail(mail, otpPurpose);
+      otpEmail = mail;
+      setView('otp-key', { maskedEmail: res.maskedEmail, previewCode: res.previewCode });
+    } catch (err) {
+      flickerLamp();
+      setStatus(err.message || 'Could not send code.', true);
+    } finally {
+      submitting = false;
+      submitBtn.disabled = false;
+    }
+    return;
+  }
+
+  if (viewMode === 'reset-newpass') {
+    const newPass = passwordIn.value;
+    if (newPass.length < 10) {
+      flickerLamp();
+      setStatus('Password must be at least 10 characters.', true);
+      passwordIn.focus();
+      return;
+    }
+    submitting = true;
+    submitBtn.disabled = true;
+    setStatus('Updating password…');
+    try {
+      const response = await fetch('/api/session/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: newPass })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not update password.');
+      setStatus('Password updated. Entering studio…');
+      location.replace('/');
+    } catch (err) {
+      flickerLamp();
+      setStatus(err.message || 'Could not update password.', true);
+      submitting = false;
+      submitBtn.disabled = false;
+    }
+    return;
+  }
+
+  // Standard signin / signup
+  const isSignup = viewMode === 'signup';
   const email = emailIn.value.trim();
   const password = passwordIn.value;
-
   if (!email.includes('@')) {
     flickerLamp();
     setStatus('Enter a valid email address.', true);
@@ -366,7 +515,7 @@ function setAboutTour(open) {
         onExploreDemos: () => {
           setAboutTour(false);
           if (!lampOn) toggleLamp(false);
-          if (!isSignup) switchBtn.click();
+          setView('signup');
           emailIn.focus();
         }
       });
