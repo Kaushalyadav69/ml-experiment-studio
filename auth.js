@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual, scrypt } from 'node:crypto';
+import { connect as tlsConnect } from 'node:tls';
 import { promisify } from 'node:util';
 const derive = promisify(scrypt);
 export const digest = value => createHash('sha256').update(value).digest('hex');
@@ -188,10 +189,80 @@ export function createAuth(repo, env = process.env) {
     if (scope === 'ai') await rate('ai:'+principal.id,10,60);
   }
   const rawOtpFrom = String(env.STUDIO_OTP_FROM || '').trim();
+  const gmailPass = String(env.STUDIO_GMAIL_PASS || '').replace(/\s+/g, '');
+  const gmailUser = String(env.STUDIO_GMAIL_USER || email || '').trim().toLowerCase();
+  const gmailConfigured = Boolean(gmailPass && gmailUser && gmailUser.includes('@'));
   const brevoKey = String(env.BREVO_API_KEY || '').trim();
   const resendKey = String(env.RESEND_API_KEY || (rawOtpFrom.startsWith('re_') ? rawOtpFrom : '')).trim();
-  const emailConfigured = Boolean(brevoKey || resendKey);
+  const emailConfigured = Boolean(gmailConfigured || brevoKey || resendKey);
   const otpFrom = rawOtpFrom && !rawOtpFrom.startsWith('re_') ? rawOtpFrom : 'Experiment Studio <onboarding@resend.dev>';
+  async function sendViaGmailSmtp(toAddr, subject, html) {
+    const cleanTo = String(toAddr).replace(/[\r\n]/g, '');
+    const bodyText = [
+      `From: Experiment Studio <${gmailUser}>`,
+      `To: <${cleanTo}>`,
+      `Subject: ${subject.replace(/[\r\n]/g, '')}`,
+      'MIME-Version: 1.0',
+      'Content-Type: text/html; charset=utf-8',
+      '',
+      html.replace(/\r?\n\./g, '\r\n..')
+    ].join('\r\n');
+    await new Promise((resolve, reject) => {
+      let buf = '';
+      let done = false;
+      const sock = tlsConnect({ host: 'smtp.gmail.com', port: 465, servername: 'smtp.gmail.com', timeout: 10000 });
+      const fail = msg => {
+        if (done) return;
+        done = true;
+        sock.destroy();
+        reject(denied(msg, 502));
+      };
+      const steps = [
+        [220, () => `EHLO experiment-studio.local\r\n`],
+        [250, () => `AUTH LOGIN\r\n`],
+        [334, () => Buffer.from(gmailUser).toString('base64') + '\r\n'],
+        [334, () => Buffer.from(gmailPass).toString('base64') + '\r\n'],
+        [235, () => `MAIL FROM:<${gmailUser}>\r\n`],
+        [250, () => `RCPT TO:<${cleanTo}>\r\n`],
+        [250, () => `DATA\r\n`],
+        [354, () => bodyText + '\r\n.\r\n'],
+        [250, () => `QUIT\r\n`]
+      ];
+      let stepIdx = 0;
+      sock.on('timeout', () => fail('Timed out connecting to Gmail SMTP.'));
+      sock.on('error', err => fail('Gmail SMTP error: ' + (err?.message || 'connection failed')));
+      sock.on('data', chunk => {
+        buf += chunk.toString('utf8');
+        while (true) {
+          const nl = buf.indexOf('\n');
+          if (nl < 0) break;
+          const line = buf.slice(0, nl).replace(/\r$/, '');
+          buf = buf.slice(nl + 1);
+          if (/^\d{3}-/.test(line)) continue;
+          const m = line.match(/^(\d{3})(?:\s(.*))?$/);
+          if (!m) continue;
+          const code = Number(m[1]);
+          const current = steps[stepIdx];
+          if (!current) {
+            if (!done) { done = true; sock.end(); resolve(); }
+            return;
+          }
+          if (code !== current[0]) {
+            if (current[0] === 235) fail('Gmail authentication failed. Check STUDIO_GMAIL_USER and your 16-character STUDIO_GMAIL_PASS App Password.');
+            else fail(`Gmail SMTP error (${code}): ${m[2] || ''}`);
+            return;
+          }
+          const out = current[1]();
+          stepIdx++;
+          if (stepIdx >= steps.length) {
+            if (!done) { done = true; sock.end(out); resolve(); }
+            return;
+          }
+          sock.write(out);
+        }
+      });
+    });
+  }
   const maskEmail = addr => {
     const [u, d] = addr.split('@');
     return (u.length <= 2 ? u[0] + '*' : u.slice(0, 2) + '•'.repeat(Math.min(4, Math.max(2, u.length - 2)))) + '@' + d;
@@ -222,6 +293,10 @@ export function createAuth(repo, env = process.env) {
     const action = purpose === 'reset' ? 'reset your password' : 'sign in to Experiment Studio';
     const subject = `${code} is your Experiment Studio verification code`;
     const html = `<div style="font-family:system-ui,sans-serif;padding:24px;background:#090908;color:#f2efe9;border-radius:12px"><p style="margin:0 0 12px;color:#b8b0a2">Use this 6-digit code to ${action}:</p><p style="font-size:30px;font-weight:700;letter-spacing:8px;color:#e5a94c;margin:0 0 16px">${code}</p><p style="margin:0;font-size:12px;color:#8c867d">Expires in 5 minutes.</p></div>`;
+    if (gmailConfigured) {
+      await sendViaGmailSmtp(address, subject, html);
+      return;
+    }
     if (brevoKey) {
       const sender = parseSender(rawOtpFrom && !rawOtpFrom.startsWith('re_') ? rawOtpFrom : (email || 'onboarding@brevo.com'));
       const r = await fetch('https://api.brevo.com/v3/smtp/email', {
