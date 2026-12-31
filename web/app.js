@@ -181,7 +181,7 @@ const content = document.querySelector('#content');
 const editor = document.querySelector('#editor');
 const detail = document.querySelector('#detail');
 const form = document.querySelector('#experiment-form');
-const titles = { home:'Home · About', dashboard:'Dashboard', projects:'Projects', compare:'Compare runs', reports:'Documentation', demos:'Demo library' };
+const titles = { home:'About', dashboard:'Dashboard', projects:'Projects', compare:'Compare runs', reports:'Documentation', demos:'Demo library' };
 let records = [], comparisons = [], projects = [], page = (location.hash === '#about' || location.hash === '#home') ? 'home' : 'dashboard', editing = null, selected = new Set(), search = '', toastTimer;
 let destroyHome = null;
 let starterLoading = false;
@@ -281,7 +281,7 @@ function modelDisplay(name) {
 }
 const paths = {
   brand:'<path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
-  home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  home:'<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
   grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   layers:'<path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
   compare:'<path d="M3 7h15l-3-3m3 3-3 3M21 17H6l3-3m-3 3 3 3"/>',
@@ -1356,7 +1356,7 @@ function buildCommands(query = '') {
     { label:'New experiment', meta:'Action', run:()=>openEditor() },
     { label:'New project', meta:'Action', run:()=>openProjectEditor() },
     { label:'Toggle light / dark theme', meta:'Theme', run:()=>themeButton?.click() },
-    { label:'Go to Home & About', meta:'Page', run:()=>navigate('home') },
+    { label:'Go to About', meta:'Page', run:()=>navigate('home') },
     { label:'Go to Dashboard', meta:'Page', run:()=>navigate('dashboard') },
     { label:'Go to Projects', meta:'Page', run:()=>navigate('projects') },
     { label:'Go to Compare runs', meta:'Page', run:()=>navigate('compare') },
