@@ -2119,16 +2119,16 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
       if (isTrainActive()) {
         tCtx.clearRect(0, 0, tw, th);
 
-        // ~3.6 epochs/sec => smooth ~11s sweep + gentle hold & cinematic dissolve before loop
-        const cycleEnd = totalEpochs + 12;
+        // ~6.8 epochs/sec => smooth ~6s sweep + crisp hold & dissolve before loop
+        const cycleEnd = totalEpochs + 7;
         if (trainAuto && !reduceMotion.matches) {
-          epochProgress += dt * 3.6;
+          epochProgress += dt * 6.8;
           if (epochProgress > cycleEnd) epochProgress = 1;
         }
 
-        const loopFade = epochProgress > totalEpochs + 7
-          ? Math.max(0, 1 - (epochProgress - (totalEpochs + 7)) / 5)
-          : Math.min(1, epochProgress / 2.2);
+        const loopFade = epochProgress > totalEpochs + 4
+          ? Math.max(0, 1 - (epochProgress - (totalEpochs + 4)) / 3)
+          : Math.min(1, epochProgress / 1.6);
 
         const clampedProg = Math.min(totalEpochs - 1, Math.max(1, epochProgress));
         const baseIdx = Math.floor(clampedProg);
