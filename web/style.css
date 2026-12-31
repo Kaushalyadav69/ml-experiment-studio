@@ -2674,8 +2674,12 @@ body {
   -webkit-mask-image: radial-gradient(ellipse 84% 84% at 54% 52%, #000 62%, transparent 98%);
   mask-image: radial-gradient(ellipse 84% 84% at 54% 52%, #000 62%, transparent 98%);
 }
-.banner::after {
-  display: none;
+.banner::after,
+.banner-copy::before,
+.banner:hover .banner-copy::before {
+  display: none !important;
+  opacity: 0 !important;
+  background: none !important;
 }
 .mesh-label {
   pointer-events: auto;
