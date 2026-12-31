@@ -1,5 +1,5 @@
 import { browserRequest } from './local-workspace.js';
-import { bindMagnets } from './magnet.js';
+import { bindMagnets, mountHomeAbout } from './magnet.js';
 
 // Presentation preferences stay in this browser and never enter API requests.
 const themeButton = document.querySelector('#theme-toggle');
@@ -181,8 +181,9 @@ const content = document.querySelector('#content');
 const editor = document.querySelector('#editor');
 const detail = document.querySelector('#detail');
 const form = document.querySelector('#experiment-form');
-const titles = { dashboard:'Dashboard', projects:'Projects', compare:'Compare runs', reports:'Documentation', demos:'Demo library' };
-let records = [], comparisons = [], projects = [], page = 'dashboard', editing = null, selected = new Set(), search = '', toastTimer;
+const titles = { home:'Home · About', dashboard:'Dashboard', projects:'Projects', compare:'Compare runs', reports:'Documentation', demos:'Demo library' };
+let records = [], comparisons = [], projects = [], page = (location.hash === '#about' || location.hash === '#home') ? 'home' : 'dashboard', editing = null, selected = new Set(), search = '', toastTimer;
+let destroyHome = null;
 let starterLoading = false;
 let activeProject = null, editingProject = null, presetProject = '';
 let editingVersion = null, projectVersion = null;
@@ -280,6 +281,7 @@ function modelDisplay(name) {
 }
 const paths = {
   brand:'<path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
+  home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   layers:'<path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
   compare:'<path d="M3 7h15l-3-3m3 3-3 3M21 17H6l3-3m-3 3 3 3"/>',
@@ -616,9 +618,18 @@ function projectGroups() {
     }).join('') + '</div>' : search ? empty('No matching projects','Try a different project, experiment or dataset name.') : empty('Create your first project','For example, group all student marks experiments together.',button('New project','new-project','plus')));
 }
 function render() {
+  destroyHome?.();
+  destroyHome = null;
   content.setAttribute('aria-busy','false');
   document.querySelector('#breadcrumb').textContent = titles[page];
   document.querySelectorAll('.nav').forEach(el => { el.classList.toggle('active',el.dataset.page === page); el.setAttribute('aria-current',el.dataset.page === page ? 'page' : 'false'); });
+  if (page === 'home') {
+    destroyHome = mountHomeAbout(content, {
+      isSignedIn: true,
+      onOpenWorkspace: () => navigate('dashboard'),
+      onExploreDemos: () => navigate('demos')
+    });
+  }
   if (page === 'dashboard') content.innerHTML = dashboard();
   if (page === 'projects') {
     content.innerHTML = projectGroups();
@@ -1252,6 +1263,7 @@ function buildCommands(query = '') {
     { label:'New experiment', meta:'Action', run:()=>openEditor() },
     { label:'New project', meta:'Action', run:()=>openProjectEditor() },
     { label:'Toggle light / dark theme', meta:'Theme', run:()=>themeButton?.click() },
+    { label:'Go to Home & About', meta:'Page', run:()=>navigate('home') },
     { label:'Go to Dashboard', meta:'Page', run:()=>navigate('dashboard') },
     { label:'Go to Projects', meta:'Page', run:()=>navigate('projects') },
     { label:'Go to Compare runs', meta:'Page', run:()=>navigate('compare') },
@@ -1290,6 +1302,7 @@ function runCommandAt(idx) {
   cmdDialog.close();
   item.run();
 }
+document.querySelector('#about-trigger')?.addEventListener('click', () => navigate('home'));
 cmdTrigger?.addEventListener('click', openCommandPalette);
 cmdInput?.addEventListener('input', () => { cmdIndex = 0; renderCommands(); });
 cmdInput?.addEventListener('keydown', e => {

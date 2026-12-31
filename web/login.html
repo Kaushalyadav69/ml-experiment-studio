@@ -9,7 +9,13 @@
   <script type="module" src="/login.js"></script>
 </head>
 <body>
-  <main class="aurora-stage">
+  <div class="auth-tour-bar">
+    <button type="button" id="toggle-about-tour" class="about-tour-btn" aria-expanded="false">
+      <span class="tour-dot" aria-hidden="true"></span>
+      <span id="tour-btn-label">What is Experiment Studio? · 3D Tour</span>
+    </button>
+  </div>
+  <main class="aurora-stage" id="auth-stage">
     <canvas id="aurora-stars" aria-hidden="true"></canvas>
 
     <div class="aurora-sky" aria-hidden="true">
@@ -88,5 +94,6 @@
       </div>
     </section>
   </main>
+  <section id="public-about-container" class="public-about-container" hidden aria-label="About Experiment Studio"></section>
 </body>
 </html>

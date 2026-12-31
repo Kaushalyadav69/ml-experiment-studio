@@ -2484,3 +2484,25 @@ tbody tr:hover {
     animation: none !important;
   }
 }
+
+/* Home / About integration inside workspace shell */
+.content .es-home-bar {
+  top: 64px;
+}
+.content .es-home-progress {
+  display: none;
+}
+@media (max-width: 800px) {
+  .content .es-home-bar {
+    top: 60px;
+  }
+}
+@media (max-width: 600px) {
+  .about-trigger {
+    padding: 7px 9px;
+    font-size: 11.5px;
+  }
+  .about-trigger span {
+    display: inline !important;
+  }
+}

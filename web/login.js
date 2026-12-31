@@ -1,4 +1,4 @@
-import { bindMagnets } from './magnet.js';
+import { bindMagnets, mountHomeAbout } from './magnet.js';
 const themeButton=document.querySelector('#theme-toggle');
 const systemTheme=window.matchMedia('(prefers-color-scheme: dark)');
 let savedTheme;
@@ -36,6 +36,36 @@ window.addEventListener('storage',event=>{
 
 const stage=document.querySelector('.aurora-stage');
 bindMagnets(document);
+const tourBtn=document.querySelector('#toggle-about-tour');
+const tourLabel=document.querySelector('#tour-btn-label');
+const publicAbout=document.querySelector('#public-about-container');
+let destroyPublicAbout=null;
+function setAboutTour(open) {
+  if (!publicAbout || !stage) return;
+  if (open) {
+    stage.hidden=true;
+    publicAbout.hidden=false;
+    if (!destroyPublicAbout) {
+      destroyPublicAbout=mountHomeAbout(publicAbout,{
+        isSignedIn:false,
+        onOpenWorkspace:()=>{ setAboutTour(false); document.querySelector('#email')?.focus(); },
+        onExploreDemos:()=>{ setAboutTour(false); if (!registering) setMode(true); document.querySelector('#email')?.focus(); }
+      });
+    }
+    if (tourLabel) tourLabel.textContent='← Back to Sign in';
+    tourBtn?.setAttribute('aria-expanded','true');
+  } else {
+    destroyPublicAbout?.();
+    destroyPublicAbout=null;
+    publicAbout.hidden=true;
+    publicAbout.innerHTML='';
+    stage.hidden=false;
+    if (tourLabel) tourLabel.textContent='What is Experiment Studio? · 3D Tour';
+    tourBtn?.setAttribute('aria-expanded','false');
+  }
+}
+tourBtn?.addEventListener('click',()=>setAboutTour(publicAbout?.hidden));
+if (location.hash==='#about' || location.hash==='#home') setAboutTour(true);
 const authCard=document.querySelector('.auth-card');
 const welcomeOverlay=document.querySelector('#welcome-overlay');
 const canvas=document.querySelector('#aurora-stars');

@@ -688,3 +688,60 @@ body {
   .aurora-ribbon, .aurora-glow, .mist, .auth-card { animation:none!important; }
   .auth-card::before { display:none!important; }
 }
+
+.auth-tour-bar {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 30;
+}
+.about-tour-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--ink);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 8px 24px rgba(3, 8, 24, 0.25);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease;
+}
+.about-tour-btn:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgba(56, 226, 199, 0.22);
+}
+.tour-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7C5CFF;
+  box-shadow: 0 0 8px #22D3EE;
+}
+.public-about-container {
+  min-height: 100vh;
+  padding: 66px clamp(14px, 3vw, 36px) 36px;
+  background: #0B0D14;
+}
+.public-about-container .es-home-brand {
+  display: none;
+}
+.public-about-container .es-home-bar {
+  padding-left: clamp(190px, 24vw, 230px);
+}
+@media (max-width: 600px) {
+  .public-about-container .es-home-bar {
+    justify-content: flex-end;
+    padding-left: 16px;
+  }
+}
+.aurora-stage[hidden], .public-about-container[hidden] {
+  display: none !important;
+}

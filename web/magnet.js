@@ -209,3 +209,2542 @@ export function bindMagnets(root = document) {
     root.querySelectorAll(selector).forEach(el => attachMagnet(el, opts));
   }
 }
+
+/* === Experiment Studio · 3D AI Product Home / About Experience === */
+const HOME_CSS = `
+.es-home {
+  --h-bg: #070911;
+  --h-surface: rgba(15, 19, 34, 0.78);
+  --h-surface-solid: #0F1322;
+  --h-ink: #F5F7FA;
+  --h-muted: #9BA7C2;
+  --h-violet: #7C5CFF;
+  --h-violet-hover: #6744F5;
+  --h-cyan: #22D3EE;
+  --h-mint: #12B76A;
+  --h-pink: #EC4899;
+  --h-amber: #F59E0B;
+  --h-border: rgba(148, 163, 184, 0.17);
+  --h-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  color: var(--h-ink);
+  background: var(--h-bg);
+  border-radius: 22px;
+  border: 1px solid var(--h-border);
+  padding: 0 0 60px;
+  overflow-x: clip;
+  box-shadow: 0 30px 80px rgba(2, 4, 12, 0.65);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.es-home::before {
+  content: "";
+  position: absolute;
+  inset: -120px -60px auto;
+  height: 760px;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 48% 52% at 18% 18%, rgba(124, 92, 255, 0.24), transparent 68%),
+    radial-gradient(ellipse 42% 46% at 82% 14%, rgba(34, 211, 238, 0.2), transparent 66%),
+    radial-gradient(ellipse 40% 42% at 52% 44%, rgba(236, 72, 153, 0.13), transparent 70%);
+  animation: es-aurora-shift 12s ease-in-out infinite alternate;
+}
+@keyframes es-aurora-shift {
+  0% { transform: translate3d(0, 0, 0) scale(1); filter: hue-rotate(0deg); }
+  50% { transform: translate3d(2%, 14px, 0) scale(1.04); filter: hue-rotate(18deg); }
+  100% { transform: translate3d(-2%, -8px, 0) scale(1.01); filter: hue-rotate(-14deg); }
+}
+@keyframes es-gradient-pan {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+@keyframes es-pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.45); opacity: 1; }
+}
+@keyframes es-border-glow {
+  0% { border-color: rgba(124, 92, 255, 0.52); box-shadow: 0 18px 42px rgba(124, 92, 255, 0.22); }
+  33% { border-color: rgba(34, 211, 238, 0.58); box-shadow: 0 18px 42px rgba(34, 211, 238, 0.22); }
+  66% { border-color: rgba(236, 72, 153, 0.52); box-shadow: 0 18px 42px rgba(236, 72, 153, 0.18); }
+  100% { border-color: rgba(124, 92, 255, 0.52); box-shadow: 0 18px 42px rgba(124, 92, 255, 0.22); }
+}
+.es-home *, .es-home *::before, .es-home *::after { box-sizing: border-box; }
+.es-home h1, .es-home h2, .es-home h3, .es-home h4, .es-home p { margin-top: 0; }
+
+.es-bg-neural {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.55;
+}
+.es-home > *:not(.es-bg-neural) { position: relative; z-index: 1; }
+
+/* Sticky Section Nav & Chromatic Progress Hairline */
+.es-home-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px clamp(18px, 3vw, 36px);
+  background: rgba(7, 9, 17, 0.84);
+  backdrop-filter: blur(20px) saturate(175%);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  border-bottom: 1px solid var(--h-border);
+  border-radius: 22px 22px 0 0;
+}
+.es-home-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--h-ink);
+  white-space: nowrap;
+}
+.es-home-brand i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--h-violet), var(--h-cyan), var(--h-pink));
+  background-size: 200% 200%;
+  animation: es-gradient-pan 4s ease infinite, es-pulse-dot 2.4s ease-in-out infinite;
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.72);
+}
+.es-home-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.es-home-nav::-webkit-scrollbar { display: none; }
+.es-home-nav button {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--h-muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  padding: 6px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+.es-home-nav button:hover, .es-home-nav button.is-active {
+  color: var(--h-ink);
+  background: linear-gradient(120deg, rgba(124, 92, 255, 0.2), rgba(34, 211, 238, 0.16));
+  border-color: rgba(34, 211, 238, 0.36);
+}
+.es-home-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: rgba(148, 163, 184, 0.12);
+  overflow: hidden;
+  pointer-events: none;
+}
+.es-home-progress-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--h-violet), var(--h-cyan), var(--h-mint), var(--h-pink), var(--h-violet));
+  background-size: 220% 100%;
+  animation: es-gradient-pan 5s linear infinite;
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.es-wrap {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 clamp(18px, 3vw, 38px);
+}
+.es-section {
+  padding-top: clamp(48px, 6vw, 78px);
+}
+.es-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: linear-gradient(120deg, rgba(124, 92, 255, 0.16), rgba(34, 211, 238, 0.12), rgba(236, 72, 153, 0.12));
+  background-size: 200% 200%;
+  animation: es-gradient-pan 6s ease infinite;
+  border: 1px solid rgba(124, 92, 255, 0.36);
+  color: #D6CEFF;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+.es-kicker i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--h-cyan);
+  box-shadow: 0 0 10px var(--h-cyan);
+  animation: es-pulse-dot 2s ease-in-out infinite;
+}
+.es-section-head {
+  max-width: 760px;
+  margin-bottom: 26px;
+}
+.es-section-head h2 {
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+  color: var(--h-ink);
+  margin-bottom: 10px;
+}
+.es-section-head p {
+  color: var(--h-muted);
+  font-size: 15px;
+  line-height: 1.65;
+  margin: 0;
+}
+.es-example-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--h-cyan);
+  background: rgba(34, 211, 238, 0.12);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+}
+
+/* Buttons */
+.es-btn-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.es-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.18s var(--h-ease), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease;
+}
+.es-btn:active { transform: scale(0.97); }
+.es-btn-sm { height: 32px; padding: 0 12px; font-size: 12px; border-radius: 8px; }
+.es-btn-primary {
+  background: linear-gradient(120deg, var(--h-violet), #5B42F3, #0EA5E9, var(--h-violet));
+  background-size: 220% 220%;
+  animation: es-gradient-pan 6s ease infinite;
+  color: #FFFFFF;
+  box-shadow: 0 8px 26px rgba(124, 92, 255, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+.es-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px rgba(34, 211, 238, 0.36);
+}
+.es-btn-ghost {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--h-ink);
+  border-color: var(--h-border);
+}
+.es-btn-ghost:hover {
+  background: rgba(34, 211, 238, 0.12);
+  border-color: rgba(34, 211, 238, 0.48);
+  transform: translateY(-1px);
+}
+.es-btn-auto {
+  background: rgba(18, 183, 106, 0.12);
+  color: #6EE7B7;
+  border-color: rgba(18, 183, 106, 0.38);
+}
+.es-btn-auto[aria-pressed="false"] {
+  background: rgba(148, 163, 184, 0.1);
+  color: var(--h-muted);
+  border-color: var(--h-border);
+}
+.es-btn:focus-visible, .es-home button:focus-visible, .es-home input:focus-visible {
+  outline: 2px solid var(--h-cyan);
+  outline-offset: 2px;
+}
+
+/* 1. Big Hero + Volumetric 3D Neural Hologram Stage */
+.es-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.36fr);
+  gap: clamp(22px, 3.2vw, 40px);
+  align-items: center;
+  padding: clamp(24px, 3.4vw, 44px) clamp(18px, 3vw, 38px) 18px;
+  max-width: 1320px;
+  margin: 0 auto;
+}
+.es-hero h1 {
+  font-size: clamp(32px, 3.8vw, 50px);
+  font-weight: 780;
+  line-height: 1.06;
+  letter-spacing: -0.032em;
+  color: var(--h-ink);
+  margin: 0 0 16px;
+}
+.es-hero h1 span {
+  background: linear-gradient(105deg, #F8FAFC 5%, #C4B5FD 34%, var(--h-cyan) 64%, #F472B6 92%);
+  background-size: 220% 220%;
+  animation: es-gradient-pan 7s ease infinite;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.es-hero-sub {
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--h-muted);
+  max-width: 490px;
+  margin: 0 0 22px;
+}
+.es-hero-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin-top: 20px;
+  font-size: 12.5px;
+  color: var(--h-muted);
+}
+.es-hero-notes span { display: inline-flex; align-items: center; gap: 7px; }
+.es-hero-notes i { width: 7px; height: 7px; border-radius: 50%; background: var(--h-mint); box-shadow: 0 0 8px var(--h-mint); }
+
+.es-nn-stage {
+  position: relative;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 50% 44%, rgba(124, 92, 255, 0.25), rgba(34, 211, 238, 0.08) 44%, rgba(7, 9, 17, 0.96) 76%);
+  border: 1px solid rgba(124, 92, 255, 0.42);
+  animation: es-border-glow 8s ease-in-out infinite;
+  min-height: 540px;
+  overflow: hidden;
+  perspective: 1200px;
+}
+.es-nn-canvas {
+  width: 100%;
+  height: 540px;
+  display: block;
+  cursor: grab;
+}
+.es-nn-canvas:active { cursor: grabbing; }
+.es-nn-top-hud {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  pointer-events: none;
+}
+.es-nn-top-hud > * { pointer-events: auto; }
+.es-nn-float {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 13px;
+  border-radius: 12px;
+  background: rgba(11, 14, 26, 0.84);
+  border: 1px solid rgba(34, 211, 238, 0.34);
+  backdrop-filter: blur(12px);
+  font-size: 11px;
+  color: var(--h-ink);
+  box-shadow: 0 12px 26px rgba(2, 4, 10, 0.5);
+  transition: transform 0.2s ease-out;
+  font-variant-numeric: tabular-nums;
+}
+.es-nn-float div small { display: block; color: var(--h-cyan); font-size: 9.5px; font-weight: 700; letter-spacing: 0.05em; }
+.es-nn-float div strong { font-size: 13px; }
+.es-nn-hud {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  pointer-events: none;
+  font-size: 11px;
+  color: var(--h-muted);
+}
+.es-nn-hud > * { pointer-events: auto; }
+.es-nn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(7, 9, 17, 0.84);
+  border: 1px solid var(--h-border);
+  backdrop-filter: blur(10px);
+}
+.es-nn-pill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--h-cyan);
+  box-shadow: 0 0 8px var(--h-cyan);
+  animation: es-pulse-dot 1.8s ease-in-out infinite;
+}
+
+/* Cards with Chromatic Cursor Glow */
+.es-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.es-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--h-surface);
+  border: 1px solid var(--h-border);
+  border-radius: 18px;
+  padding: 24px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 16px 38px rgba(4, 6, 14, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: transform 0.28s var(--h-ease), border-color 0.24s ease, box-shadow 0.28s ease;
+}
+.es-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(360px circle at var(--gx, 50%) var(--gy, 50%), rgba(34, 211, 238, 0.14), rgba(124, 92, 255, 0.07) 42%, transparent 72%);
+  transition: opacity 0.25s ease;
+}
+.es-card:hover::before { opacity: 1; }
+.es-card:hover {
+  border-color: rgba(34, 211, 238, 0.36);
+  transform: translateY(-3px);
+  box-shadow: 0 22px 46px rgba(10, 14, 32, 0.54), 0 0 24px rgba(124, 92, 255, 0.12);
+}
+.es-card > * { position: relative; z-index: 1; }
+.es-card h3 { font-size: 17px; font-weight: 650; color: var(--h-ink); margin-bottom: 8px; }
+.es-card p { font-size: 14px; line-height: 1.62; color: var(--h-muted); margin: 0; }
+
+.es-example-banner {
+  margin-top: 18px;
+  background: linear-gradient(125deg, rgba(124, 92, 255, 0.16), rgba(34, 211, 238, 0.09) 45%, rgba(236, 72, 153, 0.1) 80%, rgba(15, 19, 34, 0.96));
+  background-size: 200% 200%;
+  animation: es-gradient-pan 9s ease infinite;
+  border: 1px solid rgba(124, 92, 255, 0.34);
+  border-radius: 18px;
+  padding: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+}
+.es-example-runs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.es-mini-run {
+  background: rgba(7, 9, 17, 0.8);
+  border: 1px solid var(--h-border);
+  border-radius: 12px;
+  padding: 14px;
+  transition: transform 0.25s var(--h-ease), border-color 0.25s ease;
+}
+.es-mini-run:hover { transform: translateY(-2px); }
+.es-mini-run.is-winner {
+  border-color: rgba(34, 211, 238, 0.56);
+  animation: es-border-glow 6s ease-in-out infinite;
+}
+.es-mini-run small { display: block; font-size: 11px; color: var(--h-muted); margin-bottom: 4px; }
+.es-mini-run strong { display: block; font-size: 14px; color: var(--h-ink); margin-bottom: 8px; }
+.es-mini-metric { font-size: 21px; font-weight: 700; color: var(--h-cyan); font-variant-numeric: tabular-nums; }
+
+/* Automated 3D Neural Conduit Pipeline */
+.es-flow-bus {
+  width: 100%;
+  height: 44px;
+  display: block;
+  margin-bottom: -6px;
+}
+.es-bus-wire {
+  fill: none;
+  stroke: rgba(148, 163, 184, 0.16);
+  stroke-width: 2;
+}
+.es-bus-flow {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 28 160;
+  animation: es-wire-run 2.4s linear infinite;
+}
+@keyframes es-wire-run {
+  from { stroke-dashoffset: 188; }
+  to { stroke-dashoffset: 0; }
+}
+.es-flow {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  perspective: 1100px;
+}
+.es-flow-step {
+  position: relative;
+  text-align: left;
+  background: var(--h-surface);
+  border: 1px solid var(--h-border);
+  border-radius: 16px;
+  padding: 20px;
+  color: var(--h-ink);
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.34s var(--h-ease), border-color 0.24s ease, box-shadow 0.34s ease, background 0.34s ease;
+}
+.es-flow-step:hover, .es-flow-step.is-active {
+  transform: translateY(-7px) rotateX(6deg) rotateY(-3deg) scale(1.015);
+  border-color: var(--h-cyan);
+}
+.es-flow-step.is-active {
+  background: linear-gradient(150deg, rgba(124, 92, 255, 0.24), rgba(34, 211, 238, 0.12) 55%, rgba(15, 19, 34, 0.96));
+  animation: es-border-glow 5s ease-in-out infinite;
+}
+.es-flow-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(124, 92, 255, 0.22);
+  color: #C4B5FD;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  transform: translateZ(16px);
+  transition: background-color 0.24s ease, color 0.24s ease, box-shadow 0.24s ease;
+}
+.es-flow-step.is-active .es-flow-num {
+  background: linear-gradient(135deg, var(--h-cyan), var(--h-mint));
+  color: #070911;
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.65);
+}
+.es-flow-step h3 { font-size: 15px; margin-bottom: 6px; transform: translateZ(12px); }
+.es-flow-step p { font-size: 13px; color: var(--h-muted); line-height: 1.5; margin: 0; }
+.es-flow-stream {
+  margin-top: 16px;
+  padding: 15px 18px;
+  border-radius: 14px;
+  background: var(--h-surface-solid);
+  border: 1px solid var(--h-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.es-flow-track {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+.es-flow-packet {
+  position: absolute;
+  top: 0;
+  left: -25%;
+  width: 30%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--h-violet), var(--h-cyan), var(--h-pink), transparent);
+  animation: es-stream 2.1s linear infinite;
+}
+@keyframes es-stream { from { transform: translateX(0); } to { transform: translateX(460%); } }
+
+/* Interactive 3D ML Visualizations */
+.es-viz-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.es-viz-wide { grid-column: 1 / -1; }
+.es-viz-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.es-viz-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* 3D Parallax Run Cards */
+.es-3d-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  perspective: 1100px;
+}
+.es-3d-card {
+  position: relative;
+  background: linear-gradient(155deg, rgba(22, 27, 46, 0.92), rgba(10, 13, 24, 0.96));
+  border: 1px solid var(--h-border);
+  border-radius: 16px;
+  padding: 18px;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.2s ease-out, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.es-3d-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(280px circle at var(--gx, 50%) var(--gy, 50%), rgba(34, 211, 238, 0.22), rgba(236, 72, 153, 0.1) 50%, transparent 72%);
+  transition: opacity 0.2s ease;
+}
+.es-3d-card:hover::after { opacity: 1; }
+.es-3d-card.is-selected {
+  animation: es-border-glow 5s ease-in-out infinite;
+  transform: translateY(-4px);
+}
+.es-3d-layer-pop { transform: translateZ(24px); }
+.es-3d-card h4 { font-size: 14.5px; color: var(--h-ink); margin: 10px 0 4px; transform: translateZ(16px); }
+.es-3d-card p { font-size: 12.5px; color: var(--h-muted); margin: 0 0 10px; }
+.es-mini-spark { width: 100%; height: 36px; margin: 4px 0 10px; display: block; }
+.es-spark-anim {
+  stroke-dasharray: 160;
+  stroke-dashoffset: 0;
+  animation: es-spark-flow 3s ease-in-out infinite;
+}
+@keyframes es-spark-flow {
+  0% { stroke-dashoffset: 160; }
+  55%, 100% { stroke-dashoffset: 0; }
+}
+.es-chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.es-chip {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(124, 92, 255, 0.16);
+  color: #C4B5FD;
+  border: 1px solid rgba(124, 92, 255, 0.28);
+}
+.es-3d-detail {
+  margin-top: 14px;
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(124, 92, 255, 0.12), rgba(34, 211, 238, 0.08));
+  border: 1px solid rgba(34, 211, 238, 0.28);
+  font-size: 13px;
+  color: var(--h-ink);
+}
+
+/* 3D Graphs Dual & Training Ribbon */
+.es-3d-graphs-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: 18px;
+  align-items: stretch;
+}
+.es-canvas-box {
+  position: relative;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 38%, rgba(124, 92, 255, 0.16), rgba(7, 9, 17, 0.95) 78%);
+  border: 1px solid var(--h-border);
+  overflow: hidden;
+  padding: 12px 12px 38px;
+}
+.es-3d-bars, .es-3d-surface, .es-3d-scatter {
+  width: 100%;
+  height: 290px;
+  display: block;
+}
+.es-3d-training {
+  width: 100%;
+  height: 300px;
+  display: block;
+}
+.es-canvas-tip {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  font-size: 12px;
+  color: var(--h-cyan);
+  background: rgba(7, 9, 17, 0.88);
+  border: 1px solid rgba(34, 211, 238, 0.28);
+  border-radius: 8px;
+  padding: 6px 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.es-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 9px;
+  background: rgba(7, 9, 17, 0.88);
+  border: 1px solid var(--h-border);
+  gap: 4px;
+}
+.es-seg button {
+  border: 0;
+  background: transparent;
+  color: var(--h-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+.es-seg button[aria-pressed="true"] {
+  background: linear-gradient(120deg, var(--h-violet), #0EA5E9);
+  color: #FFFFFF;
+}
+
+/* AI Documentation 3D Sheet + Scan Beam */
+.es-doc-stage { perspective: 1000px; }
+.es-doc-box {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(155deg, rgba(17, 21, 36, 0.94), rgba(7, 9, 17, 0.97));
+  border: 1px solid rgba(124, 92, 255, 0.34);
+  border-radius: 14px;
+  padding: 18px;
+  font-size: 13px;
+  line-height: 1.58;
+  color: var(--h-muted);
+  transform: rotateY(-4deg) rotateX(2.5deg);
+  box-shadow: 0 18px 40px rgba(3, 5, 14, 0.54);
+  transition: transform 0.35s var(--h-ease), border-color 0.24s ease, box-shadow 0.35s ease;
+}
+.es-doc-box::after {
+  content: "";
+  position: absolute;
+  top: -100%;
+  left: 0;
+  right: 0;
+  height: 60%;
+  background: linear-gradient(180deg, transparent, rgba(34, 211, 238, 0.14), transparent);
+  pointer-events: none;
+  opacity: 0;
+}
+.es-doc-box.is-scanning::after {
+  opacity: 1;
+  animation: es-doc-scan 1s ease-out;
+}
+@keyframes es-doc-scan { from { top: -60%; } to { top: 120%; } }
+.es-doc-stage:hover .es-doc-box {
+  transform: rotateY(0deg) rotateX(0deg) translateY(-2px);
+  border-color: var(--h-cyan);
+  box-shadow: 0 22px 48px rgba(34, 211, 238, 0.16);
+}
+.es-doc-box pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: #C4B5FD;
+}
+.es-doc-box h4 { font-size: 14px; color: var(--h-ink); margin: 0 0 6px; }
+.es-doc-box ul { margin: 8px 0 0; padding-left: 18px; }
+
+/* Project Stack Explorer */
+.es-proj-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.es-proj-tabs button {
+  border: 1px solid var(--h-border);
+  background: rgba(7, 9, 17, 0.78);
+  color: var(--h-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+.es-proj-tabs button:hover { transform: translateY(-1px); color: var(--h-ink); }
+.es-proj-tabs button.is-active {
+  background: rgba(34, 211, 238, 0.15);
+  border-color: var(--h-cyan);
+  color: var(--h-ink);
+}
+.es-proj-stack { display: grid; gap: 9px; }
+.es-proj-row {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px 15px;
+  border-radius: 11px;
+  background: rgba(7, 9, 17, 0.8);
+  border: 1px solid var(--h-border);
+  font-size: 13px;
+  transition: transform 0.2s var(--h-ease), border-color 0.2s ease;
+}
+.es-proj-row:hover { transform: translateX(4px); border-color: rgba(34, 211, 238, 0.44); }
+.es-proj-row strong { color: var(--h-ink); display: block; }
+.es-proj-row small { color: var(--h-muted); font-size: 11.5px; }
+.es-proj-score { color: var(--h-cyan); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.es-proj-meter {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(148, 163, 184, 0.12);
+}
+.es-proj-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--h-violet), var(--h-cyan), var(--h-mint));
+  background-size: 200% 100%;
+  animation: es-gradient-pan 4s linear infinite;
+  transition: width 0.55s var(--h-ease);
+}
+
+/* Metrics Simulator + 3D Scatter Boundary */
+.es-metrics-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 18px;
+  align-items: center;
+}
+.es-metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.es-metric-box {
+  background: rgba(7, 9, 17, 0.82);
+  border: 1px solid var(--h-border);
+  border-radius: 12px;
+  padding: 14px;
+}
+.es-metric-box strong {
+  display: block;
+  font-size: 24px;
+  color: var(--h-ink);
+  margin: 4px 0;
+  font-variant-numeric: tabular-nums;
+}
+.es-slider-row { display: flex; align-items: center; gap: 12px; margin-top: 14px; font-size: 12.5px; color: var(--h-muted); }
+.es-slider-row input[type="range"] { flex: 1; accent-color: var(--h-cyan); margin: 0; padding: 0; border: 0; background: transparent; }
+
+.es-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.es-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.es-cta-card {
+  background:
+    radial-gradient(ellipse 60% 80% at 85% 20%, rgba(34, 211, 238, 0.2), transparent 60%),
+    linear-gradient(125deg, rgba(124, 92, 255, 0.24), rgba(236, 72, 153, 0.12) 55%, rgba(15, 19, 34, 0.96));
+  background-size: 200% 200%;
+  animation: es-gradient-pan 9s ease infinite;
+  border: 1px solid rgba(124, 92, 255, 0.42);
+  border-radius: 20px;
+  padding: clamp(26px, 3.6vw, 40px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.es-cta-card h2 { font-size: clamp(22px, 2.5vw, 30px); color: var(--h-ink); margin: 0 0 8px; }
+.es-cta-card p { color: var(--h-muted); font-size: 14.5px; max-width: 540px; margin: 0; line-height: 1.6; }
+
+.es-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0) scale(0.985);
+  transition: opacity 0.6s var(--h-ease), transform 0.6s var(--h-ease);
+}
+.es-reveal.is-in { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+
+@media (max-width: 1020px) {
+  .es-hero, .es-example-banner, .es-viz-grid, .es-grid-2, .es-3d-graphs-split, .es-metrics-split { grid-template-columns: 1fr; }
+  .es-nn-stage { min-height: 440px; }
+  .es-nn-canvas { height: 440px; }
+  .es-flow, .es-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .es-3d-cards, .es-grid-3 { grid-template-columns: 1fr; }
+  .es-flow-bus { display: none; }
+}
+@media (max-width: 600px) {
+  .es-home-nav { display: none; }
+  .es-flow, .es-grid-4, .es-example-runs, .es-metrics-grid { grid-template-columns: 1fr; }
+  .es-nn-stage { min-height: 340px; }
+  .es-nn-canvas { height: 340px; }
+  .es-nn-float { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .es-home::before, .es-home-brand i, .es-home-progress-fill, .es-kicker, .es-kicker i, .es-btn-primary,
+  .es-hero h1 span, .es-nn-stage, .es-nn-pill i, .es-example-banner, .es-mini-run.is-winner, .es-flow-step.is-active,
+  .es-flow-packet, .es-bus-flow, .es-3d-card.is-selected, .es-spark-anim, .es-proj-meter i, .es-cta-card {
+    animation: none !important;
+  }
+  .es-reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .es-3d-card, .es-btn, .es-flow-step, .es-doc-box, .es-proj-row { transition: none !important; }
+  .es-doc-stage .es-doc-box { transform: none !important; }
+  .es-bg-neural { display: none; }
+}
+`;
+
+function ensureHomeStyles() {
+  let style = document.getElementById('es-home-styles');
+  if (!style) {
+    style = document.createElement('style');
+    style.id = 'es-home-styles';
+    document.head.appendChild(style);
+  }
+  style.textContent = HOME_CSS;
+}
+
+export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isSignedIn = false } = {}) {
+  if (!container) return () => {};
+  ensureHomeStyles();
+
+  const runExamples = [
+    { id: 'linear', title: 'House Prices · Baseline', model: 'Linear Regression', rmse: 32000, r2: 0.76, pts: '0,28 30,24 60,21 90,17 120,14',
+      inputs: ['Size (sq ft)', 'Bedrooms'], summary: 'Draws a simple straight line through house sizes. Fast baseline, misses neighborhood curves.' },
+    { id: 'forest', title: 'House Prices · Forest', model: 'Random Forest', rmse: 24500, r2: 0.89, pts: '0,28 30,21 60,14 90,9 120,6',
+      inputs: ['Size (sq ft)', 'Bedrooms', 'Neighborhood'], summary: 'Combines 100 small decision trees. Cuts typical prediction error by $7,500 on this example split.' },
+    { id: 'boost', title: 'House Prices · Tuned', model: 'Gradient Boosted Trees', rmse: 21800, r2: 0.92, pts: '0,28 30,19 60,11 90,6 120,4',
+      inputs: ['Size (sq ft)', 'Bedrooms', 'Neighborhood', 'Age'], summary: 'Learns from earlier mistakes step by step. Strongest score on this illustrative comparison.' }
+  ];
+
+  const flowDetails = [
+    '01 · Dataset: Start with examples—like historical home sizes, bedrooms, and sale prices—so everyone knows what data was used.',
+    '02 · Model Run: Record which algorithm, input columns, and settings you tested without losing track of earlier attempts.',
+    '03 · Compare Results: Inspect 3D model comparisons, live training curves, and side-by-side metrics on matching test splits.',
+    '04 · Documentation: Turn raw experiment results into a clear summary, limitations checklist, and downloadable PDF report.'
+  ];
+
+  const sampleProjects = {
+    houses: [
+      { name: 'House Prices · Baseline', model: 'Linear Regression', score: 'RMSE $32,000', pct: 76 },
+      { name: 'House Prices · Forest', model: 'Random Forest', score: 'RMSE $24,500', pct: 89 },
+      { name: 'House Prices · Tuned', model: 'Boosted Trees', score: 'RMSE $21,800', pct: 92 }
+    ],
+    students: [
+      { name: 'Exam Scores · Hours Only', model: 'Linear Regression', score: 'MAE 8.4 marks', pct: 78 },
+      { name: 'Exam Scores · Hours + Attendance', model: 'Gradient Boost', score: 'MAE 5.9 marks', pct: 91 }
+    ],
+    spam: [
+      { name: 'Spam Filter · Word Counts', model: 'Naive Bayes', score: 'Precision 86%', pct: 86 },
+      { name: 'Spam Filter · Logistic Tuned', model: 'Logistic Regression', score: 'Precision 93%', pct: 93 }
+    ]
+  };
+
+  container.innerHTML = `
+  <div class="es-home">
+    <canvas class="es-bg-neural" aria-hidden="true"></canvas>
+
+    <div class="es-home-bar">
+      <div class="es-home-brand"><i></i><span>Experiment Studio</span></div>
+      <nav class="es-home-nav" aria-label="About sections">
+        <button type="button" data-jump="#es-about">What is it</button>
+        <button type="button" data-jump="#es-how">How it works</button>
+        <button type="button" data-jump="#es-visualizations">3D Visuals</button>
+        <button type="button" data-jump="#es-who">Who &amp; Features</button>
+        <button type="button" data-jump="#es-start">Get started</button>
+      </nav>
+      <button type="button" class="es-btn es-btn-sm es-btn-primary" data-home-open>${isSignedIn ? 'Open Workspace' : 'Sign in / Open'}</button>
+      <div class="es-home-progress" aria-hidden="true"><div class="es-home-progress-fill"></div></div>
+    </div>
+
+    <section class="es-hero">
+      <div class="es-hero-copy">
+        <div class="es-kicker"><i></i> 3D NEURAL ML WORKSPACE</div>
+        <h1>Your Machine Learning <span>Experiment Workspace</span></h1>
+        <p class="es-hero-sub">A visual, animated home for tracking AI experiments—explore live 3D neural architectures, watch color-wave model graphs update automatically, and export crisp reports.</p>
+        <div class="es-btn-row">
+          <button type="button" class="es-btn es-btn-primary" data-home-open>Open Workspace</button>
+          <button type="button" class="es-btn es-btn-ghost" data-jump="#es-visualizations">Explore Features</button>
+        </div>
+        <div class="es-hero-notes">
+          <span><i></i> Plain-English ML guides</span>
+          <span><i></i> Auto-running 3D model graphs</span>
+          <span><i></i> Instant PDF &amp; Gemini reports</span>
+        </div>
+      </div>
+
+      <div class="es-nn-stage">
+        <canvas class="es-nn-canvas" aria-label="Large interactive 3D neural network visualization"></canvas>
+        <div class="es-nn-top-hud">
+          <div class="es-seg" role="group" aria-label="Choose 3D ML architecture">
+            <button type="button" data-arch="mesh" aria-pressed="true">Neural Mesh</button>
+            <button type="button" data-arch="transformer" aria-pressed="false">Transformer</button>
+            <button type="button" data-arch="helix" aria-pressed="false">ResNet Helix</button>
+          </div>
+          <div class="es-nn-float" id="es-nn-badge">
+            <div><small>EPOCH</small><strong id="es-hero-epoch">32 / 64</strong></div>
+            <div><small>LOSS</small><strong id="es-hero-loss" style="color:#F472B6">0.142</strong></div>
+            <div><small>ACCURACY</small><strong id="es-hero-acc" style="color:#22D3EE">91.4%</strong></div>
+          </div>
+        </div>
+        <div class="es-nn-hud">
+          <span class="es-nn-pill"><i></i> Click stage to fire 3D color shockwave · Drag to orbit 360°</span>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="es-btn es-btn-sm es-btn-ghost" id="es-hero-pulse">Fire Color Wave</button>
+            <button type="button" class="es-btn es-btn-sm es-btn-auto" id="es-hero-auto" aria-pressed="true">Auto-Pulse: ON</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="es-wrap">
+      <section id="es-about" class="es-section es-reveal">
+        <div class="es-section-head">
+          <div class="es-kicker"><i></i> EXPLAINED SIMPLY</div>
+          <h2>What is Experiment Studio &amp; why does it matter?</h2>
+          <p>Training machine learning models means testing lots of ideas. Without a workspace, it is easy to forget which inputs worked or why a score improved.</p>
+        </div>
+
+        <div class="es-grid-2">
+          <article class="es-card">
+            <h3>What is Experiment Studio?</h3>
+            <p>Think of it as a smart lab notebook for machine learning. Every time you test a model—using a dataset, inputs, and score—you save a clean experiment card inside a project folder.</p>
+          </article>
+          <article class="es-card">
+            <h3>Why is it useful?</h3>
+            <p>Instead of hunting through scattered spreadsheets, you can compare runs side-by-side, see which model made fewer mistakes, and export a formatted PDF report in one click.</p>
+          </article>
+        </div>
+
+        <div class="es-example-banner">
+          <div>
+            <span class="es-example-badge">Practical Example · Example Data</span>
+            <h3 style="margin:10px 0 8px;font-size:18px;color:var(--h-ink)">Comparing two models that predict house prices</h3>
+            <p style="font-size:14px;line-height:1.6;color:var(--h-muted);margin:0">Imagine predicting home values from square footage and bedrooms. Run 1 uses a straight-line formula and misses by $32,000 on average. Run 2 uses a Random Forest and lowers the error to $24,500.</p>
+          </div>
+          <div class="es-example-runs">
+            <div class="es-mini-run">
+              <small>RUN 1 · LINEAR BASELINE</small>
+              <strong>Linear Regression</strong>
+              <span class="es-mini-metric">$32,000 error</span>
+            </div>
+            <div class="es-mini-run is-winner">
+              <small>RUN 2 · 23% BETTER</small>
+              <strong>Random Forest</strong>
+              <span class="es-mini-metric">$24,500 error</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="es-how" class="es-section es-reveal">
+        <div class="es-section-head">
+          <div class="es-kicker"><i></i> AUTOMATED NEURAL DATA PIPELINE</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <h2 style="margin-bottom:6px">How does it work? From dataset to report</h2>
+            <button type="button" class="es-btn es-btn-sm es-btn-auto" id="es-flow-auto" aria-pressed="true">Auto-Flow: ON</button>
+          </div>
+          <p>Watch live color signals flow automatically across all four pipeline stages, or click any card to lock and inspect.</p>
+        </div>
+
+        <svg class="es-flow-bus" viewBox="0 0 1000 44" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="es-bus-g1" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#7C5CFF"/><stop offset="50%" stop-color="#22D3EE"/><stop offset="100%" stop-color="#12B76A"/>
+            </linearGradient>
+            <linearGradient id="es-bus-g2" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#EC4899"/><stop offset="50%" stop-color="#7C5CFF"/><stop offset="100%" stop-color="#22D3EE"/>
+            </linearGradient>
+          </defs>
+          <path class="es-bus-wire" d="M 125 38 C 190 8, 310 8, 375 38 M 375 38 C 440 8, 560 8, 625 38 M 625 38 C 690 8, 810 8, 875 38" />
+          <path class="es-bus-flow" stroke="url(#es-bus-g1)" d="M 125 38 C 190 8, 310 8, 375 38 C 440 8, 560 8, 625 38 C 690 8, 810 8, 875 38" />
+          <path class="es-bus-flow" stroke="url(#es-bus-g2)" style="animation-delay:-1.2s" d="M 125 38 C 190 8, 310 8, 375 38 C 440 8, 560 8, 625 38 C 690 8, 810 8, 875 38" />
+        </svg>
+
+        <div class="es-flow">
+          <button type="button" class="es-flow-step is-active" data-step="0">
+            <span class="es-flow-num">01</span>
+            <h3>Dataset</h3>
+            <p>Record the data table and input columns used to train and test.</p>
+          </button>
+          <button type="button" class="es-flow-step" data-step="1">
+            <span class="es-flow-num">02</span>
+            <h3>Model Run</h3>
+            <p>Log the model name, parameters, and evaluation split settings.</p>
+          </button>
+          <button type="button" class="es-flow-step" data-step="2">
+            <span class="es-flow-num">03</span>
+            <h3>Results</h3>
+            <p>Compare accuracy, precision, or prediction error side-by-side.</p>
+          </button>
+          <button type="button" class="es-flow-step" data-step="3">
+            <span class="es-flow-num">04</span>
+            <h3>Documentation</h3>
+            <p>Generate structured AI summaries and export a clean PDF report.</p>
+          </button>
+        </div>
+
+        <div class="es-flow-stream">
+          <div class="es-flow-track" aria-hidden="true"><div class="es-flow-packet"></div></div>
+          <p id="es-flow-caption" style="margin:0;font-size:13.5px;color:var(--h-ink);flex:2;min-width:260px">${flowDetails[0]}</p>
+        </div>
+      </section>
+
+      <section id="es-visualizations" class="es-section es-reveal">
+        <div class="es-section-head">
+          <div class="es-kicker"><i></i> 3D GRAPHS &amp; LIVE AUTOMATIONS</div>
+          <h2>Interactive 3D ML graphs &amp; live visualizations</h2>
+          <p>Orbit 3D color-shaded accuracy surfaces, inspect live epoch training curves, rotate 3D isometric model comparisons, and automate model tuning. All metrics below are labeled example data.</p>
+        </div>
+
+        <div class="es-viz-grid">
+          <article class="es-card es-viz-wide">
+            <div class="es-viz-head">
+              <div>
+                <h3>1 · Real-Time 3D Neural Training Curve (Auto-Animating)</h3>
+                <p>Watch accuracy climb (Cyan → Emerald) while training loss drops (Magenta → Violet) across 40 epochs in 3D perspective.</p>
+              </div>
+              <div class="es-viz-actions">
+                <span class="es-example-badge">Example Data</span>
+                <button type="button" class="es-btn es-btn-sm es-btn-ghost" id="es-train-rerun">Re-Train</button>
+                <button type="button" class="es-btn es-btn-sm es-btn-auto" id="es-train-auto" aria-pressed="true">Auto-Loop: ON</button>
+              </div>
+            </div>
+            <div class="es-canvas-box">
+              <canvas class="es-3d-training" aria-label="Interactive 3D neural training loss and accuracy curve"></canvas>
+              <div id="es-3d-train-tip" class="es-canvas-tip">Hover along the 3D curves to inspect exact Epoch, Loss, and Accuracy</div>
+            </div>
+          </article>
+
+          <article class="es-card es-viz-wide">
+            <div class="es-viz-head">
+              <div>
+                <h3>2 · Experiment Tracking (Auto-Cycling 3D Run Cards)</h3>
+                <p>Move your cursor across any card for 3D depth tilt, click to inspect, or let Auto-Cycle spotlight each run.</p>
+              </div>
+              <div class="es-viz-actions">
+                <span class="es-example-badge">Example Data</span>
+                <button type="button" class="es-btn es-btn-sm es-btn-auto" id="es-runs-auto" aria-pressed="true">Auto-Cycle: ON</button>
+              </div>
+            </div>
+            <div class="es-3d-cards">
+              ${runExamples.map((run, idx) => `
+                <div class="es-3d-card${idx === 1 ? ' is-selected' : ''}" tabindex="0" role="button" data-run-id="${run.id}">
+                  <div class="es-3d-layer-pop"><span class="es-example-badge">${run.model}</span></div>
+                  <h4>${run.title}</h4>
+                  <p>Error: $${run.rmse.toLocaleString()} · R² ${run.r2}</p>
+                  <svg class="es-mini-spark" viewBox="0 0 120 36" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="es-sg-${run.id}" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#7C5CFF"/><stop offset="50%" stop-color="#22D3EE"/><stop offset="100%" stop-color="#12B76A"/>
+                      </linearGradient>
+                    </defs>
+                    <polyline fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="1.5" points="0,31 120,31"/>
+                    <polyline class="es-spark-anim" fill="none" stroke="url(#es-sg-${run.id})" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${run.pts}"/>
+                  </svg>
+                  <div class="es-chip-row">${run.inputs.map(inp => `<span class="es-chip">${inp}</span>`).join('')}</div>
+                </div>
+              `).join('')}
+            </div>
+            <div id="es-3d-detail" class="es-3d-detail"><strong>House Prices · Forest:</strong> ${runExamples[1].summary}</div>
+          </article>
+
+          <article class="es-card es-viz-wide">
+            <div class="es-viz-head">
+              <div>
+                <h3>3 · 3D Isometric Model Comparison &amp; Shaded Accuracy Surface</h3>
+                <p>Left: prismatic 3D bars with auto-spotlight &amp; floating sparks. Right: real 3D shaded height-map surface with running color waves.</p>
+              </div>
+              <div class="es-viz-actions">
+                <span class="es-example-badge">Example Data</span>
+                <div class="es-seg" role="group" aria-label="Choose comparison metric">
+                  <button type="button" data-cmp-mode="rmse" aria-pressed="true">Error (RMSE)</button>
+                  <button type="button" data-cmp-mode="r2" aria-pressed="false">Score (R²)</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="es-3d-graphs-split">
+              <div class="es-canvas-box">
+                <canvas class="es-3d-bars" aria-label="3D isometric model comparison bar chart"></canvas>
+                <div id="es-3d-bars-tip" class="es-canvas-tip">Hover any 3D bar to inspect exact house-price score</div>
+              </div>
+              <div class="es-canvas-box">
+                <canvas class="es-3d-surface" aria-label="Interactive 3D shaded ML hyperparameter landscape graph"></canvas>
+                <div id="es-3d-surface-tip" class="es-canvas-tip">Move cursor to orbit 3D shaded accuracy surface · Peak R² 0.92</div>
+              </div>
+            </div>
+          </article>
+
+          <article class="es-card">
+            <div class="es-viz-head">
+              <div>
+                <h3>4 · AI Documentation</h3>
+                <p>Raw JSON metrics animate cleanly into a 3D structured report sheet.</p>
+              </div>
+              <div class="es-seg" role="group" aria-label="Switch documentation view">
+                <button type="button" data-doc-mode="raw" aria-pressed="false">Raw Data</button>
+                <button type="button" data-doc-mode="report" aria-pressed="true">AI Report</button>
+              </div>
+            </div>
+            <div class="es-doc-stage">
+              <div id="es-doc-preview" class="es-doc-box"></div>
+            </div>
+          </article>
+
+          <article class="es-card">
+            <div class="es-viz-head">
+              <div>
+                <h3>5 · Project Management</h3>
+                <p>Auto-rotating project groups with animated gradient score meters.</p>
+              </div>
+              <div class="es-viz-actions">
+                <span class="es-example-badge">Example Data</span>
+                <button type="button" class="es-btn es-btn-sm es-btn-auto" id="es-proj-auto" aria-pressed="true">Auto-Rotate: ON</button>
+              </div>
+            </div>
+            <div class="es-proj-tabs">
+              <button type="button" class="is-active" data-proj="houses">House Prices</button>
+              <button type="button" data-proj="students">Student Scores</button>
+              <button type="button" data-proj="spam">Spam Filter</button>
+            </div>
+            <div id="es-proj-list" class="es-proj-stack"></div>
+          </article>
+
+          <article class="es-card es-viz-wide">
+            <div class="es-viz-head">
+              <div>
+                <h3>6 · Performance Metrics &amp; Automated 3D Decision Boundary</h3>
+                <p>Watch the 3D classifier cube separate clusters in real time, or click Auto-Optimize to step through tuning automatically.</p>
+              </div>
+              <div class="es-viz-actions">
+                <span class="es-example-badge">Example Data</span>
+                <button type="button" class="es-btn es-btn-sm es-btn-auto" id="es-scat-auto" aria-pressed="true">Auto-Optimize: ON</button>
+              </div>
+            </div>
+
+            <div class="es-metrics-split">
+              <div>
+                <div class="es-metrics-grid">
+                  <div class="es-metric-box" title="Higher accuracy means more test predictions were right">
+                    <small style="color:var(--h-cyan)">ACCURACY (HIGHER IS BETTER)</small>
+                    <strong id="es-sim-acc">86%</strong>
+                    <span style="font-size:12px;color:var(--h-muted)">Share of test predictions close to true answer.</span>
+                  </div>
+                  <div class="es-metric-box" title="Lower prediction error means smaller average mistakes">
+                    <small style="color:#F472B6">PREDICTION ERROR (LOWER IS BETTER)</small>
+                    <strong id="es-sim-err">$24,500</strong>
+                    <span style="font-size:12px;color:var(--h-muted)">Average dollar mistake on example homes.</span>
+                  </div>
+                </div>
+                <div class="es-slider-row">
+                  <span>Baseline</span>
+                  <input id="es-metric-slider" type="range" min="1" max="3" step="1" value="2" aria-label="Simulate model tuning level">
+                  <span>Well-tuned</span>
+                </div>
+              </div>
+
+              <div class="es-canvas-box">
+                <canvas class="es-3d-scatter" aria-label="Interactive 3D point cloud classification cube"></canvas>
+                <div id="es-3d-scatter-tip" class="es-canvas-tip">3D Cluster Separation · Drag/tilt or toggle Auto-Optimize</div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="es-who" class="es-section es-reveal">
+        <div class="es-section-head">
+          <div class="es-kicker"><i></i> BUILT FOR CLARITY</div>
+          <h2>Who can use it &amp; what features are available?</h2>
+          <p>Simple enough for first-time learners yet structured for daily ML experiment tracking.</p>
+        </div>
+
+        <div class="es-grid-4" style="margin-bottom:18px">
+          <article class="es-card"><h3>Students &amp; Beginners</h3><p>Explore guided demos and plain-English metric explanations without complex setup.</p></article>
+          <article class="es-card"><h3>ML Engineers</h3><p>Compare baselines against tuned models across shared datasets and evaluation splits.</p></article>
+          <article class="es-card"><h3>Analysts &amp; Researchers</h3><p>Record reproducible notes, parameters, and limitations in one clean place.</p></article>
+          <article class="es-card"><h3>Product Teams</h3><p>Export structured PDF reports to share experiment outcomes clearly with stakeholders.</p></article>
+        </div>
+
+        <div class="es-grid-3">
+          <article class="es-card"><h3>Project Grouping</h3><p>Organize experiments by prediction goal such as House Prices or Spam Detection.</p></article>
+          <article class="es-card"><h3>Comparison Charts</h3><p>Automatic side-by-side graphs highlighting which run scored best.</p></article>
+          <article class="es-card"><h3>Gemini AI &amp; PDF Export</h3><p>Turn logged runs into formatted reports and instant PDF downloads.</p></article>
+        </div>
+      </section>
+
+      <section id="es-start" class="es-section es-reveal">
+        <div class="es-cta-card">
+          <div>
+            <div class="es-kicker"><i></i> HOW DO I GET STARTED?</div>
+            <h2>Ready in under a minute</h2>
+            <p>1. Open the workspace and sign in or create an account. 2. Load the starter demo or log a model run. 3. Compare two runs and export a clean PDF report.</p>
+          </div>
+          <div class="es-btn-row">
+            <button type="button" class="es-btn es-btn-primary" data-home-open>Open Workspace</button>
+            <button type="button" class="es-btn es-btn-ghost" data-home-demos>${isSignedIn ? 'Try Demo Library' : 'Create Free Account'}</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>`;
+
+  const root = container.querySelector('.es-home');
+  const progressFill = root.querySelector('.es-home-progress-fill');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const cleanups = [];
+
+  root.addEventListener('click', event => {
+    const jump = event.target.closest('[data-jump]');
+    if (jump) {
+      root.querySelector(jump.dataset.jump)?.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+      return;
+    }
+    if (event.target.closest('[data-home-open]')) { onOpenWorkspace?.(); return; }
+    if (event.target.closest('[data-home-demos]')) {
+      if (onExploreDemos) onExploreDemos();
+      else root.querySelector('#es-visualizations')?.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    }
+  });
+
+  // Pointer chromatic spotlight on cards
+  const onCardPointer = e => {
+    const card = e.target.closest('.es-card');
+    if (!card || reduceMotion.matches) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--gx', (e.clientX - r.left).toFixed(0) + 'px');
+    card.style.setProperty('--gy', (e.clientY - r.top).toFixed(0) + 'px');
+  };
+  root.addEventListener('pointermove', onCardPointer, { passive: true });
+  cleanups.push(() => root.removeEventListener('pointermove', onCardPointer));
+
+  // Scroll progress & section highlights
+  const sections = [...root.querySelectorAll('.es-section[id]')];
+  const navBtns = [...root.querySelectorAll('.es-home-nav button[data-jump]')];
+  const onScroll = () => {
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const p = Math.min(1, Math.max(0, window.scrollY / max));
+    if (progressFill) progressFill.style.transform = `scaleX(${p.toFixed(4)})`;
+    let current = sections[0]?.id;
+    for (const s of sections) if (s.getBoundingClientRect().top <= 160) current = s.id;
+    for (const b of navBtns) b.classList.toggle('is-active', b.dataset.jump === '#' + current);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  cleanups.push(() => window.removeEventListener('scroll', onScroll));
+  onScroll();
+
+  if ('IntersectionObserver' in window && !reduceMotion.matches) {
+    const io = new IntersectionObserver(entries => {
+      for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+    }, { threshold: 0.08 });
+    root.querySelectorAll('.es-reveal').forEach(el => io.observe(el));
+    cleanups.push(() => io.disconnect());
+  } else {
+    root.querySelectorAll('.es-reveal').forEach(el => el.classList.add('is-in'));
+  }
+
+  // Ambient Lower-Page Neural Constellation & Running Color Signals
+  const bgCanvas = root.querySelector('.es-bg-neural');
+  if (bgCanvas && !reduceMotion.matches) {
+    const bgCtx = bgCanvas.getContext('2d');
+    let bgW = 0, bgH = 0, bgRaf = 0;
+    const bgNodes = Array.from({ length: 28 }, (_, i) => ({
+      x: ((i * 73) % 100) / 100,
+      y: ((i * 37 + 11) % 100) / 100,
+      vx: (((i % 5) - 2) * 0.00012),
+      vy: ((((i * 3) % 5) - 2) * 0.00008),
+      hueOffset: i * 24
+    }));
+    const bgPulses = Array.from({ length: 8 }, (_, i) => ({ a: i * 3, b: (i * 3 + 5) % bgNodes.length, t: i / 8 }));
+
+    const resizeBg = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      bgW = root.clientWidth || 1000;
+      bgH = root.clientHeight || 2400;
+      bgCanvas.width = Math.round(bgW * dpr);
+      bgCanvas.height = Math.round(bgH * dpr);
+      bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resizeBg();
+    const roBg = typeof ResizeObserver === 'function' ? new ResizeObserver(resizeBg) : null;
+    roBg?.observe(root);
+
+    const drawBg = now => {
+      if (!bgCanvas.isConnected) return;
+      if (!document.hidden) {
+        bgCtx.clearRect(0, 0, bgW, bgH);
+        const hueShift = (now * 0.035) % 360;
+        for (const n of bgNodes) {
+          n.x += n.vx; n.y += n.vy;
+          if (n.x < 0.04 || n.x > 0.96) n.vx *= -1;
+          if (n.y < 0.05 || n.y > 0.95) n.vy *= -1;
+        }
+        for (let i = 0; i < bgNodes.length; i++) {
+          for (let j = i + 1; j < bgNodes.length; j++) {
+            const dx = (bgNodes[i].x - bgNodes[j].x) * bgW;
+            const dy = (bgNodes[i].y - bgNodes[j].y) * bgH;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 280) {
+              const alpha = (1 - dist / 280) * 0.16;
+              bgCtx.strokeStyle = `hsla(${(hueShift + i * 16) % 360}, 85%, 65%, ${alpha.toFixed(3)})`;
+              bgCtx.lineWidth = 1;
+              bgCtx.beginPath();
+              bgCtx.moveTo(bgNodes[i].x * bgW, bgNodes[i].y * bgH);
+              bgCtx.lineTo(bgNodes[j].x * bgW, bgNodes[j].y * bgH);
+              bgCtx.stroke();
+            }
+          }
+        }
+        for (const p of bgPulses) {
+          const na = bgNodes[p.a], nb = bgNodes[p.b];
+          const px = (na.x + (nb.x - na.x) * p.t) * bgW;
+          const py = (na.y + (nb.y - na.y) * p.t) * bgH;
+          const g = bgCtx.createRadialGradient(px, py, 0, px, py, 14);
+          g.addColorStop(0, `hsla(${(hueShift + p.a * 30) % 360}, 95%, 74%, 0.85)`);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          bgCtx.fillStyle = g;
+          bgCtx.beginPath();
+          bgCtx.arc(px, py, 14, 0, Math.PI * 2);
+          bgCtx.fill();
+          p.t += 0.007;
+          if (p.t >= 1) { p.t = 0; p.a = p.b; p.b = (p.b + 5) % bgNodes.length; }
+        }
+      }
+      bgRaf = requestAnimationFrame(drawBg);
+    };
+    bgRaf = requestAnimationFrame(drawBg);
+    cleanups.push(() => {
+      cancelAnimationFrame(bgRaf);
+      roBg?.disconnect();
+    });
+  }
+
+  // Flow Selector + Automated Pipeline Cycle
+  const flowCaption = root.querySelector('#es-flow-caption');
+  const flowSteps = [...root.querySelectorAll('.es-flow-step')];
+  const flowAutoBtn = root.querySelector('#es-flow-auto');
+  let flowIndex = 0;
+  let flowAuto = !reduceMotion.matches;
+
+  const setFlowStep = idx => {
+    flowIndex = idx % flowSteps.length;
+    flowSteps.forEach((b, i) => b.classList.toggle('is-active', i === flowIndex));
+    if (flowCaption) flowCaption.textContent = flowDetails[flowIndex] || '';
+  };
+  flowSteps.forEach(btn => {
+    btn.addEventListener('click', () => {
+      flowAuto = false;
+      if (flowAutoBtn) { flowAutoBtn.setAttribute('aria-pressed', 'false'); flowAutoBtn.textContent = 'Auto-Flow: OFF'; }
+      setFlowStep(Number(btn.dataset.step) || 0);
+    });
+  });
+  flowAutoBtn?.addEventListener('click', () => {
+    flowAuto = !flowAuto;
+    flowAutoBtn.setAttribute('aria-pressed', String(flowAuto));
+    flowAutoBtn.textContent = flowAuto ? 'Auto-Flow: ON' : 'Auto-Flow: OFF';
+  });
+  const flowTimer = setInterval(() => {
+    if (flowAuto && !document.hidden && !reduceMotion.matches) setFlowStep(flowIndex + 1);
+  }, 2600);
+  cleanups.push(() => clearInterval(flowTimer));
+
+  // 1. Real-Time 3D Training Curve Canvas
+  const trainCanvas = root.querySelector('.es-3d-training');
+  const trainTip = root.querySelector('#es-3d-train-tip');
+  const trainAutoBtn = root.querySelector('#es-train-auto');
+  const trainRerunBtn = root.querySelector('#es-train-rerun');
+  if (trainCanvas) {
+    const tCtx = trainCanvas.getContext('2d');
+    let tw = 0, th = 0, tRaf = 0;
+    let epochProgress = reduceMotion.matches ? 40 : 6;
+    let trainAuto = !reduceMotion.matches;
+    let hoverEpoch = -1;
+
+    const totalEpochs = 40;
+    const accCurve = Array.from({ length: totalEpochs }, (_, i) => 0.48 + 0.46 * (1 - Math.exp(-i / 10)) + Math.sin(i * 0.7) * 0.012);
+    const lossCurve = Array.from({ length: totalEpochs }, (_, i) => 0.92 * Math.exp(-i / 11) + 0.06 + Math.cos(i * 0.6) * 0.01);
+
+    const resizeTrain = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      tw = trainCanvas.clientWidth || 720;
+      th = trainCanvas.clientHeight || 300;
+      trainCanvas.width = Math.round(tw * dpr);
+      trainCanvas.height = Math.round(th * dpr);
+      tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resizeTrain();
+    window.addEventListener('resize', resizeTrain, { passive: true });
+
+    trainRerunBtn?.addEventListener('click', () => { epochProgress = 1; });
+    trainAutoBtn?.addEventListener('click', () => {
+      trainAuto = !trainAuto;
+      trainAutoBtn.setAttribute('aria-pressed', String(trainAuto));
+      trainAutoBtn.textContent = trainAuto ? 'Auto-Loop: ON' : 'Auto-Loop: PAUSED';
+    });
+
+    const onTrainMove = e => {
+      const r = trainCanvas.getBoundingClientRect();
+      const nx = Math.max(0, Math.min(1, (e.clientX - r.left - 56) / Math.max(1, r.width - 112)));
+      hoverEpoch = Math.min(totalEpochs - 1, Math.max(0, Math.round(nx * (totalEpochs - 1))));
+      if (trainTip) {
+        trainTip.textContent = `Epoch ${hoverEpoch + 1}/40 · Accuracy: ${(accCurve[hoverEpoch] * 100).toFixed(1)}% · Loss: ${lossCurve[hoverEpoch].toFixed(3)}`;
+      }
+    };
+    const onTrainLeave = () => {
+      hoverEpoch = -1;
+      if (trainTip) trainTip.textContent = 'Hover along the 3D curves to inspect exact Epoch, Loss, and Accuracy';
+    };
+    trainCanvas.addEventListener('pointermove', onTrainMove, { passive: true });
+    trainCanvas.addEventListener('pointerleave', onTrainLeave, { passive: true });
+
+    const drawTrain = now => {
+      if (!trainCanvas.isConnected) return;
+      if (!document.hidden) {
+        tCtx.clearRect(0, 0, tw, th);
+        const hueWave = (now * 0.04) % 360;
+        if (trainAuto && !reduceMotion.matches) {
+          epochProgress += 0.24;
+          if (epochProgress > totalEpochs + 14) epochProgress = 2;
+        }
+        const activeCount = Math.min(totalEpochs, Math.max(2, Math.floor(epochProgress)));
+
+        const left = 56, right = tw - 52, bottom = th - 40, top = 36;
+        const depthX = 24, depthY = -18;
+        const spanW = right - left, spanH = bottom - top;
+
+        // 3D Back Grid Wall
+        tCtx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        tCtx.lineWidth = 1;
+        for (let g = 0; g <= 4; g++) {
+          const y = bottom - (g / 4) * spanH;
+          tCtx.beginPath();
+          tCtx.moveTo(left + depthX, y + depthY);
+          tCtx.lineTo(right + depthX, y + depthY);
+          tCtx.stroke();
+
+          tCtx.beginPath();
+          tCtx.moveTo(left, y);
+          tCtx.lineTo(left + depthX, y + depthY);
+          tCtx.stroke();
+        }
+        // Floor plane
+        tCtx.fillStyle = 'rgba(124, 92, 255, 0.06)';
+        tCtx.beginPath();
+        tCtx.moveTo(left, bottom);
+        tCtx.lineTo(left + depthX, bottom + depthY);
+        tCtx.lineTo(right + depthX, bottom + depthY);
+        tCtx.lineTo(right, bottom);
+        tCtx.closePath();
+        tCtx.fill();
+
+        const draw3DRibbon = (values, zOff, hueStart, hueEnd, label) => {
+          const ox = depthX * zOff, oy = depthY * zOff;
+          const pts = [];
+          for (let i = 0; i < activeCount; i++) {
+            const x = left + (i / (totalEpochs - 1)) * spanW + ox;
+            const y = bottom - values[i] * spanH + oy;
+            pts.push([x, y]);
+          }
+          // Ribbon drop fill
+          const fillG = tCtx.createLinearGradient(left + ox, top + oy, right + ox, bottom + oy);
+          fillG.addColorStop(0, `hsla(${hueStart}, 90%, 62%, 0.28)`);
+          fillG.addColorStop(1, `hsla(${hueEnd}, 90%, 58%, 0.04)`);
+          tCtx.fillStyle = fillG;
+          tCtx.beginPath();
+          tCtx.moveTo(pts[0][0], bottom + oy);
+          for (const [x, y] of pts) tCtx.lineTo(x, y);
+          tCtx.lineTo(pts[pts.length - 1][0], bottom + oy);
+          tCtx.closePath();
+          tCtx.fill();
+
+          // 3D Extruded shadow edge
+          tCtx.strokeStyle = `hsla(${hueEnd}, 85%, 45%, 0.45)`;
+          tCtx.lineWidth = 4;
+          tCtx.beginPath();
+          for (let i = 0; i < pts.length; i++) {
+            i === 0 ? tCtx.moveTo(pts[i][0] + 6, pts[i][1] - 4) : tCtx.lineTo(pts[i][0] + 6, pts[i][1] - 4);
+          }
+          tCtx.stroke();
+
+          // Main Neon Curve
+          const lineG = tCtx.createLinearGradient(left + ox, 0, right + ox, 0);
+          lineG.addColorStop(0, `hsl(${hueStart}, 92%, 66%)`);
+          lineG.addColorStop(1, `hsl(${hueEnd}, 95%, 64%)`);
+          tCtx.strokeStyle = lineG;
+          tCtx.lineWidth = 3;
+          tCtx.lineCap = 'round';
+          tCtx.beginPath();
+          for (let i = 0; i < pts.length; i++) {
+            i === 0 ? tCtx.moveTo(pts[i][0], pts[i][1]) : tCtx.lineTo(pts[i][0], pts[i][1]);
+          }
+          tCtx.stroke();
+
+          // Leading pulse orb
+          const [lx, ly] = pts[pts.length - 1];
+          const orb = tCtx.createRadialGradient(lx, ly, 1, lx, ly, 13);
+          orb.addColorStop(0, '#FFFFFF');
+          orb.addColorStop(0.45, `hsl(${hueEnd}, 95%, 64%)`);
+          orb.addColorStop(1, 'rgba(0,0,0,0)');
+          tCtx.fillStyle = orb;
+          tCtx.beginPath();
+          tCtx.arc(lx, ly, 13, 0, Math.PI * 2);
+          tCtx.fill();
+
+          tCtx.fillStyle = '#F5F7FA';
+          tCtx.font = '600 11px Inter, sans-serif';
+          tCtx.textAlign = 'left';
+          tCtx.fillText(label, lx + 8, ly + 4);
+        };
+
+        draw3DRibbon(lossCurve, 0.85, (320 + hueWave * 0.2) % 360, (265 + hueWave * 0.2) % 360, 'Loss');
+        draw3DRibbon(accCurve, 0.15, (195 + hueWave * 0.2) % 360, (148 + hueWave * 0.2) % 360, 'Accuracy');
+
+        if (hoverEpoch >= 0) {
+          const hx = left + (hoverEpoch / (totalEpochs - 1)) * spanW;
+          tCtx.strokeStyle = 'rgba(255,255,255,0.28)';
+          tCtx.setLineDash([4, 4]);
+          tCtx.beginPath();
+          tCtx.moveTo(hx, top - 6);
+          tCtx.lineTo(hx, bottom);
+          tCtx.stroke();
+          tCtx.setLineDash([]);
+        }
+      }
+      if (!reduceMotion.matches) tRaf = requestAnimationFrame(drawTrain);
+    };
+    tRaf = requestAnimationFrame(drawTrain);
+    cleanups.push(() => {
+      cancelAnimationFrame(tRaf);
+      window.removeEventListener('resize', resizeTrain);
+      trainCanvas.removeEventListener('pointermove', onTrainMove);
+      trainCanvas.removeEventListener('pointerleave', onTrainLeave);
+    });
+  }
+
+  // 2. 3D Run Cards + Auto-Cycle
+  const detailBox = root.querySelector('#es-3d-detail');
+  const runCards = [...root.querySelectorAll('.es-3d-card')];
+  const runsAutoBtn = root.querySelector('#es-runs-auto');
+  let runIdx = 1;
+  let runsAuto = !reduceMotion.matches;
+
+  const selectRunCard = card => {
+    runCards.forEach(c => c.classList.remove('is-selected'));
+    card.classList.add('is-selected');
+    const found = runExamples.find(r => r.id === card.dataset.runId);
+    if (found && detailBox) detailBox.innerHTML = `<strong>${found.title}:</strong> ${found.summary}`;
+  };
+  runCards.forEach((card, i) => {
+    card.addEventListener('pointermove', e => {
+      if (reduceMotion.matches) return;
+      const r = card.getBoundingClientRect();
+      const nx = ((e.clientX - r.left) / r.width) - 0.5;
+      const ny = ((e.clientY - r.top) / r.height) - 0.5;
+      card.style.setProperty('--gx', (e.clientX - r.left).toFixed(0) + 'px');
+      card.style.setProperty('--gy', (e.clientY - r.top).toFixed(0) + 'px');
+      card.style.transform = `perspective(1000px) rotateX(${(-ny * 13).toFixed(2)}deg) rotateY(${(nx * 15).toFixed(2)}deg) translateY(-5px)`;
+    });
+    card.addEventListener('pointerleave', () => { card.style.transform = ''; });
+    const pick = () => {
+      runsAuto = false;
+      runIdx = i;
+      if (runsAutoBtn) { runsAutoBtn.setAttribute('aria-pressed', 'false'); runsAutoBtn.textContent = 'Auto-Cycle: OFF'; }
+      selectRunCard(card);
+    };
+    card.addEventListener('click', pick);
+    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+  });
+  runsAutoBtn?.addEventListener('click', () => {
+    runsAuto = !runsAuto;
+    runsAutoBtn.setAttribute('aria-pressed', String(runsAuto));
+    runsAutoBtn.textContent = runsAuto ? 'Auto-Cycle: ON' : 'Auto-Cycle: OFF';
+  });
+  const runsTimer = setInterval(() => {
+    if (runsAuto && !document.hidden && !reduceMotion.matches) {
+      runIdx = (runIdx + 1) % runCards.length;
+      selectRunCard(runCards[runIdx]);
+    }
+  }, 3200);
+  cleanups.push(() => clearInterval(runsTimer));
+
+  // 3A. 3D Isometric Extruded Model Bars Canvas (Color Wave + Floating Sparks + Auto-Spotlight)
+  const barsCanvas = root.querySelector('.es-3d-bars');
+  const barsTip = root.querySelector('#es-3d-bars-tip');
+  let cmpMode = 'rmse';
+  let redrawBars = null;
+  if (barsCanvas) {
+    const bCtx = barsCanvas.getContext('2d');
+    let bw = 0, bh = 0, hoveredBar = -1, barRaf = 0;
+    const heights = [0.2, 0.2, 0.2];
+    const barHitRects = [];
+    const barSparks = Array.from({ length: 14 }, (_, i) => ({ off: (i * 0.19) % 1, speed: 0.008 + (i % 4) * 0.003 }));
+
+    const resizeBars = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      bw = barsCanvas.clientWidth || 380;
+      bh = barsCanvas.clientHeight || 290;
+      barsCanvas.width = Math.round(bw * dpr);
+      barsCanvas.height = Math.round(bh * dpr);
+      bCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resizeBars();
+    window.addEventListener('resize', resizeBars, { passive: true });
+
+    const onBarMove = e => {
+      const r = barsCanvas.getBoundingClientRect();
+      const mx = e.clientX - r.left, my = e.clientY - r.top;
+      let found = -1;
+      for (let i = 0; i < barHitRects.length; i++) {
+        const b = barHitRects[i];
+        if (mx >= b.x - 10 && mx <= b.x + b.w + 26 && my >= b.y - 24 && my <= b.base) found = i;
+      }
+      hoveredBar = found;
+      if (barsTip) {
+        if (found >= 0) {
+          const item = runExamples[found];
+          barsTip.textContent = cmpMode === 'rmse'
+            ? `${item.model}: $${item.rmse.toLocaleString()} avg error (Lower is better)`
+            : `${item.model}: ${Math.round(item.r2 * 100)}% R² explained (Higher is better)`;
+        } else {
+          barsTip.textContent = 'Hover any 3D bar to inspect exact house-price score';
+        }
+      }
+    };
+    barsCanvas.addEventListener('pointermove', onBarMove, { passive: true });
+    barsCanvas.addEventListener('pointerleave', () => {
+      hoveredBar = -1;
+      if (barsTip) barsTip.textContent = 'Hover any 3D bar to inspect exact house-price score';
+    }, { passive: true });
+
+    const drawBars = now => {
+      if (!barsCanvas.isConnected) return;
+      if (!document.hidden) {
+        bCtx.clearRect(0, 0, bw, bh);
+        const isRmse = cmpMode === 'rmse';
+        const targets = runExamples.map(r => isRmse ? r.rmse / 34000 : r.r2);
+        for (let i = 0; i < 3; i++) {
+          heights[i] = reduceMotion.matches ? targets[i] : heights[i] + (targets[i] - heights[i]) * 0.1;
+        }
+
+        const autoSpot = reduceMotion.matches ? 2 : Math.floor((now / 2800) % 3);
+        const base = bh - 46;
+        const maxH = bh - 98;
+        const dx = 22, dy = -14;
+        const barW = Math.min(58, Math.max(36, (bw - 128) / 4));
+        const gap = (bw - barW * 3 - 44) / 2;
+        const startX = 28;
+        const hueCycle = (now * 0.04) % 360;
+
+        bCtx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        bCtx.lineWidth = 1;
+        for (let g = 0; g <= 3; g++) {
+          const gy = base - (g / 3) * maxH;
+          bCtx.beginPath();
+          bCtx.moveTo(16, gy);
+          bCtx.lineTo(bw - 16, gy);
+          bCtx.stroke();
+        }
+
+        barHitRects.length = 0;
+        const floatIdle = reduceMotion.matches ? 0 : Math.sin(now * 0.0024) * 2.5;
+        runExamples.forEach((run, i) => {
+          const active = hoveredBar >= 0 ? hoveredBar === i : autoSpot === i;
+          const h = Math.max(20, heights[i] * maxH + (active ? 8 + floatIdle : 0));
+          const x = startX + i * (barW + Math.max(24, gap));
+          const y = base - h;
+          barHitRects.push({ x, y, w: barW, base });
+
+          const hTop = active ? (185 + hueCycle * 0.35) % 360 : (258 + i * 24 + hueCycle * 0.2) % 360;
+          const hBot = active ? (255 + hueCycle * 0.35) % 360 : (240 + i * 18) % 360;
+
+          bCtx.fillStyle = active ? `hsla(${hTop}, 90%, 60%, 0.24)` : 'rgba(124, 92, 255, 0.14)';
+          bCtx.beginPath();
+          bCtx.ellipse(x + barW * 0.68, base + 7, barW * 0.66, 8, 0, 0, Math.PI * 2);
+          bCtx.fill();
+
+          const fg = bCtx.createLinearGradient(x, y, x, base);
+          fg.addColorStop(0, `hsl(${hTop}, 92%, 62%)`);
+          fg.addColorStop(1, `hsl(${hBot}, 68%, 26%)`);
+          bCtx.fillStyle = fg;
+          bCtx.fillRect(x, y, barW, h);
+
+          bCtx.fillStyle = `hsl(${hBot}, 75%, 32%)`;
+          bCtx.beginPath();
+          bCtx.moveTo(x + barW, y);
+          bCtx.lineTo(x + barW + dx, y + dy);
+          bCtx.lineTo(x + barW + dx, base + dy);
+          bCtx.lineTo(x + barW, base);
+          bCtx.closePath();
+          bCtx.fill();
+
+          bCtx.fillStyle = `hsl(${hTop}, 96%, 78%)`;
+          bCtx.beginPath();
+          bCtx.moveTo(x, y);
+          bCtx.lineTo(x + dx, y + dy);
+          bCtx.lineTo(x + barW + dx, y + dy);
+          bCtx.lineTo(x + barW, y);
+          bCtx.closePath();
+          bCtx.fill();
+
+          if (active && !reduceMotion.matches) {
+            for (let s = 0; s < 5; s++) {
+              const sp = barSparks[(i * 5 + s) % barSparks.length];
+              sp.off = (sp.off + sp.speed) % 1;
+              const sx = x + barW * (0.2 + s * 0.18) + Math.sin(now * 0.004 + s) * 5;
+              const sy = y - sp.off * 34;
+              bCtx.fillStyle = `hsla(${(hTop + s * 20) % 360}, 95%, 76%, ${(1 - sp.off).toFixed(2)})`;
+              bCtx.beginPath();
+              bCtx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+              bCtx.fill();
+            }
+          }
+
+          bCtx.fillStyle = active ? '#22D3EE' : '#F5F7FA';
+          bCtx.font = '700 11.5px Inter, sans-serif';
+          bCtx.textAlign = 'center';
+          const valText = isRmse ? `$${(run.rmse / 1000).toFixed(1)}k` : `${Math.round(run.r2 * 100)}%`;
+          bCtx.fillText(valText, x + barW * 0.5 + dx * 0.4, y + dy - 8);
+
+          bCtx.fillStyle = active ? '#F5F7FA' : '#9BA7C2';
+          bCtx.font = '500 11px Inter, sans-serif';
+          bCtx.fillText(run.model.split(' ')[0], x + barW * 0.5, base + 22);
+        });
+      }
+      if (!reduceMotion.matches) barRaf = requestAnimationFrame(drawBars);
+    };
+    redrawBars = () => { cancelAnimationFrame(barRaf); barRaf = requestAnimationFrame(drawBars); };
+    barRaf = requestAnimationFrame(drawBars);
+    cleanups.push(() => {
+      cancelAnimationFrame(barRaf);
+      window.removeEventListener('resize', resizeBars);
+      barsCanvas.removeEventListener('pointermove', onBarMove);
+    });
+  }
+
+  root.querySelectorAll('[data-cmp-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      cmpMode = btn.dataset.cmpMode;
+      root.querySelectorAll('[data-cmp-mode]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      if (barsTip) barsTip.textContent = cmpMode === 'rmse' ? 'Showing Prediction Error (RMSE · Lower is better)' : 'Showing Explained Score (R² · Higher is better)';
+      if (reduceMotion.matches) redrawBars?.();
+    });
+  });
+
+  // 3B. True Painter-Sorted Shaded 3D Hyperparameter Landscape Surface
+  const surfCanvas = root.querySelector('.es-3d-surface');
+  const surfTip = root.querySelector('#es-3d-surface-tip');
+  if (surfCanvas) {
+    const sCtx = surfCanvas.getContext('2d');
+    let sw = 0, sh = 0, sYaw = 0.62, sPitch = 0.52, tYaw = 0.62, tPitch = 0.52, sRaf = 0;
+
+    const resizeSurf = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      sw = surfCanvas.clientWidth || 400;
+      sh = surfCanvas.clientHeight || 290;
+      surfCanvas.width = Math.round(sw * dpr);
+      surfCanvas.height = Math.round(sh * dpr);
+      sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resizeSurf();
+    window.addEventListener('resize', resizeSurf, { passive: true });
+
+    const onSurfMove = e => {
+      if (reduceMotion.matches) return;
+      const r = surfCanvas.getBoundingClientRect();
+      const nx = (e.clientX - r.left) / Math.max(1, r.width) - 0.5;
+      const ny = (e.clientY - r.top) / Math.max(1, r.height) - 0.5;
+      tYaw = 0.62 + nx * 1.1;
+      tPitch = 0.52 - ny * 0.4;
+      if (surfTip) {
+        const trees = Math.max(20, Math.min(200, Math.round((nx + 0.5) * 180 + 20)));
+        const depth = Math.max(2, Math.min(16, Math.round((0.5 - ny) * 14 + 2)));
+        const estR2 = Math.min(93, Math.max(72, Math.round(74 + 18 * Math.exp(-Math.pow((trees - 130) / 70, 2) - Math.pow((depth - 10) / 5, 2)))));
+        surfTip.textContent = `Trees: ${trees} · Depth: ${depth} → Est. Score ${estR2}%`;
+      }
+    };
+    const onSurfLeave = () => {
+      tYaw = 0.62; tPitch = 0.52;
+      if (surfTip) surfTip.textContent = 'Move cursor to orbit 3D shaded accuracy surface · Peak R² 0.92';
+    };
+    surfCanvas.addEventListener('pointermove', onSurfMove, { passive: true });
+    surfCanvas.addEventListener('pointerleave', onSurfLeave, { passive: true });
+
+    const drawSurf = now => {
+      if (!surfCanvas.isConnected) return;
+      if (!document.hidden) {
+        sCtx.clearRect(0, 0, sw, sh);
+        const wave = reduceMotion.matches ? 0 : now * 0.0018;
+        const hueShift = (now * 0.03) % 360;
+        sYaw += (tYaw + (reduceMotion.matches ? 0 : Math.sin(wave * 0.28) * 0.2) - sYaw) * 0.07;
+        sPitch += (tPitch - sPitch) * 0.07;
+
+        const proj = (x, y, z) => {
+          const cy = Math.cos(sYaw), sy = Math.sin(sYaw);
+          const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+          const cx = Math.cos(sPitch), sx = Math.sin(sPitch);
+          const y2 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
+          const scale = (Math.min(sw, sh) * 0.95) / (3.7 - z2);
+          return [sw * 0.5 + x1 * scale, sh * 0.6 + y2 * scale, z2, scale];
+        };
+
+        const n = 13;
+        const pts = [];
+        let peakPt = null, bestVal = -Infinity;
+        for (let i = 0; i <= n; i++) {
+          pts[i] = [];
+          for (let j = 0; j <= n; j++) {
+            const u = (i / n) * 2 - 1;
+            const v = (j / n) * 2 - 1;
+            const peak = Math.exp(-((u - 0.16) ** 2 + (v + 0.14) ** 2) * 2.3) * 0.98;
+            const ripple = Math.sin(u * 3.4 + wave) * Math.cos(v * 3.2 - wave * 0.8) * 0.07;
+            const val = peak + ripple;
+            const h = -val + 0.28;
+            const p = proj(u * 1.18, h, v * 1.18);
+            pts[i][j] = { sx: p[0], sy: p[1], z: p[2], val };
+            if (val > bestVal) { bestVal = val; peakPt = p; }
+          }
+        }
+
+        const quads = [];
+        for (let i = 0; i < n; i++) {
+          for (let j = 0; j < n; j++) {
+            const a = pts[i][j], b = pts[i + 1][j], c = pts[i + 1][j + 1], d = pts[i][j + 1];
+            const zAvg = (a.z + b.z + c.z + d.z) * 0.25;
+            const valAvg = (a.val + b.val + c.val + d.val) * 0.25;
+            quads.push({ a, b, c, d, zAvg, valAvg });
+          }
+        }
+        quads.sort((q1, q2) => q1.zAvg - q2.zAvg);
+
+        for (const q of quads) {
+          const norm = Math.max(0, Math.min(1, q.valAvg));
+          const hue = (275 - norm * 115 + hueShift * 0.22 + 360) % 360;
+          const light = 22 + norm * 36;
+          sCtx.fillStyle = `hsla(${hue.toFixed(0)}, 86%, ${light.toFixed(0)}%, 0.78)`;
+          sCtx.strokeStyle = `hsla(${((hue + 18) % 360).toFixed(0)}, 95%, ${(light + 18).toFixed(0)}%, 0.45)`;
+          sCtx.lineWidth = 0.85;
+          sCtx.beginPath();
+          sCtx.moveTo(q.a.sx, q.a.sy);
+          sCtx.lineTo(q.b.sx, q.b.sy);
+          sCtx.lineTo(q.c.sx, q.c.sy);
+          sCtx.lineTo(q.d.sx, q.d.sy);
+          sCtx.closePath();
+          sCtx.fill();
+          sCtx.stroke();
+        }
+
+        if (peakPt) {
+          const [bx, by] = peakPt;
+          const g = sCtx.createRadialGradient(bx, by, 1, bx, by, 22);
+          g.addColorStop(0, '#FFFFFF');
+          g.addColorStop(0.35, '#22D3EE');
+          g.addColorStop(1, 'rgba(34, 211, 238, 0)');
+          sCtx.fillStyle = g;
+          sCtx.beginPath();
+          sCtx.arc(bx, by, 22, 0, Math.PI * 2);
+          sCtx.fill();
+
+          sCtx.fillStyle = '#F5F7FA';
+          sCtx.font = '700 11px Inter, sans-serif';
+          sCtx.fillText('Optimal Peak · 92%', bx + 10, by - 10);
+        }
+      }
+      if (!reduceMotion.matches) sRaf = requestAnimationFrame(drawSurf);
+    };
+    sRaf = requestAnimationFrame(drawSurf);
+    cleanups.push(() => {
+      cancelAnimationFrame(sRaf);
+      window.removeEventListener('resize', resizeSurf);
+      surfCanvas.removeEventListener('pointermove', onSurfMove);
+      surfCanvas.removeEventListener('pointerleave', onSurfLeave);
+    });
+  }
+
+  // 4. AI Documentation 3D Sheet + Scan Beam
+  const docPreview = root.querySelector('#es-doc-preview');
+  const renderDoc = (mode, scan = false) => {
+    if (!docPreview) return;
+    if (scan) {
+      docPreview.classList.remove('is-scanning');
+      void docPreview.offsetWidth;
+      docPreview.classList.add('is-scanning');
+    }
+    if (mode === 'raw') {
+      docPreview.innerHTML = `<pre>{\n  "experiment": "House Prices · Forest",\n  "model": "Random Forest",\n  "inputs": ["Size", "Bedrooms", "Neighborhood"],\n  "evaluation": "80/20 test split",\n  "metrics": { "rmse": 24500, "r2": 0.89 }\n}</pre>`;
+    } else {
+      docPreview.innerHTML = `<h4>Structured Comparison Summary (Example)</h4>
+        <p style="margin:0">Adding neighborhood location and switching to Random Forest reduced average prediction error from <strong>$32,000</strong> to <strong>$24,500</strong> (23% improvement).</p>
+        <ul><li><strong>Setup verified:</strong> Tested on the same 20% hold-out split.</li><li><strong>PDF ready:</strong> Exports with 3D comparison charts and summary tables.</li></ul>`;
+    }
+  };
+  root.querySelectorAll('[data-doc-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      root.querySelectorAll('[data-doc-mode]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      renderDoc(btn.dataset.docMode, true);
+    });
+  });
+  renderDoc('report', false);
+
+  // 5. Project Stack Explorer + Auto-Rotate
+  const projList = root.querySelector('#es-proj-list');
+  const projTabs = [...root.querySelectorAll('[data-proj]')];
+  const projAutoBtn = root.querySelector('#es-proj-auto');
+  const projKeys = ['houses', 'students', 'spam'];
+  let projIdx = 0;
+  let projAuto = !reduceMotion.matches;
+
+  const renderProj = key => {
+    const items = sampleProjects[key] || [];
+    projTabs.forEach(b => b.classList.toggle('is-active', b.dataset.proj === key));
+    if (projList) projList.innerHTML = items.map(item =>
+      `<div class="es-proj-row"><div><strong>${item.name}</strong><small>${item.model}</small></div><span class="es-proj-score">${item.score}</span><span class="es-proj-meter"><i style="width:${item.pct}%"></i></span></div>`
+    ).join('');
+  };
+  projTabs.forEach((btn, i) => {
+    btn.addEventListener('click', () => {
+      projAuto = false;
+      projIdx = i;
+      if (projAutoBtn) { projAutoBtn.setAttribute('aria-pressed', 'false'); projAutoBtn.textContent = 'Auto-Rotate: OFF'; }
+      renderProj(btn.dataset.proj);
+    });
+  });
+  projAutoBtn?.addEventListener('click', () => {
+    projAuto = !projAuto;
+    projAutoBtn.setAttribute('aria-pressed', String(projAuto));
+    projAutoBtn.textContent = projAuto ? 'Auto-Rotate: ON' : 'Auto-Rotate: OFF';
+  });
+  renderProj('houses');
+  const projTimer = setInterval(() => {
+    if (projAuto && !document.hidden && !reduceMotion.matches) {
+      projIdx = (projIdx + 1) % projKeys.length;
+      renderProj(projKeys[projIdx]);
+    }
+  }, 3500);
+  cleanups.push(() => clearInterval(projTimer));
+
+  // 6. Performance Metrics + Automated 3D Bounding Cube Classifier
+  const slider = root.querySelector('#es-metric-slider');
+  const simAcc = root.querySelector('#es-sim-acc');
+  const simErr = root.querySelector('#es-sim-err');
+  const scatterTip = root.querySelector('#es-3d-scatter-tip');
+  const scatAutoBtn = root.querySelector('#es-scat-auto');
+  const presets = {
+    '1': ['74%', '$32,000', 'Baseline: boundary tilts loosely, points overlap'],
+    '2': ['86%', '$24,500', 'Balanced: clearer 3D margin between clusters'],
+    '3': ['95%', '$19,200', 'Well-tuned: clean 3D hyperplane separates clusters cleanly']
+  };
+  let tuningLevel = 2;
+  let scatAuto = !reduceMotion.matches;
+  let redrawScat = null;
+
+  const applyTuning = val => {
+    tuningLevel = Number(val) || 2;
+    if (slider) slider.value = String(tuningLevel);
+    const [acc, err, note] = presets[String(tuningLevel)] || presets['2'];
+    if (simAcc) simAcc.textContent = acc;
+    if (simErr) simErr.textContent = err;
+    if (scatterTip) scatterTip.textContent = note;
+    if (reduceMotion.matches) redrawScat?.();
+  };
+  slider?.addEventListener('input', () => {
+    scatAuto = false;
+    if (scatAutoBtn) { scatAutoBtn.setAttribute('aria-pressed', 'false'); scatAutoBtn.textContent = 'Auto-Optimize: OFF'; }
+    applyTuning(slider.value);
+  });
+  scatAutoBtn?.addEventListener('click', () => {
+    scatAuto = !scatAuto;
+    scatAutoBtn.setAttribute('aria-pressed', String(scatAuto));
+    scatAutoBtn.textContent = scatAuto ? 'Auto-Optimize: ON' : 'Auto-Optimize: OFF';
+  });
+  const scatTimer = setInterval(() => {
+    if (scatAuto && !document.hidden && !reduceMotion.matches) {
+      applyTuning((tuningLevel % 3) + 1);
+    }
+  }, 2600);
+  cleanups.push(() => clearInterval(scatTimer));
+
+  const scatCanvas = root.querySelector('.es-3d-scatter');
+  if (scatCanvas) {
+    const scCtx = scatCanvas.getContext('2d');
+    const cloud = Array.from({ length: 36 }, (_, i) => {
+      const cls = i < 18 ? -1 : 1;
+      return {
+        x: cls * (0.42 + ((i * 7) % 10) * 0.05),
+        y: (Math.sin(i * 2.1) * 0.55) + cls * 0.14,
+        z: Math.cos(i * 1.7) * 0.65,
+        cls,
+        noise: (i % 6 === 0) ? -cls * 0.44 : 0
+      };
+    });
+    let scYaw = 0.45, scPitch = 0.28, stYaw = 0.45, stPitch = 0.28, scW = 0, scH = 0, scRaf = 0;
+
+    const resizeScat = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      scW = scatCanvas.clientWidth || 380;
+      scH = scatCanvas.clientHeight || 290;
+      scatCanvas.width = Math.round(scW * dpr);
+      scatCanvas.height = Math.round(scH * dpr);
+      scCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resizeScat();
+    window.addEventListener('resize', resizeScat, { passive: true });
+
+    const onScatMove = e => {
+      if (reduceMotion.matches) return;
+      const r = scatCanvas.getBoundingClientRect();
+      stYaw = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 1.25;
+      stPitch = -((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 0.7 + 0.28;
+    };
+    scatCanvas.addEventListener('pointermove', onScatMove, { passive: true });
+
+    const drawScat = now => {
+      if (!scatCanvas.isConnected) return;
+      if (!document.hidden) {
+        scCtx.clearRect(0, 0, scW, scH);
+        const auto = reduceMotion.matches ? 0 : now * 0.00042;
+        scYaw += (stYaw + auto - scYaw) * 0.06;
+        scPitch += (stPitch - scPitch) * 0.06;
+
+        const proj = (x, y, z) => {
+          const cy = Math.cos(scYaw), sy = Math.sin(scYaw);
+          const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+          const cx = Math.cos(scPitch), sx = Math.sin(scPitch);
+          const y2 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
+          const scale = (Math.min(scW, scH) * 0.72) / (3.45 - z2);
+          return { sx: scW * 0.5 + x1 * scale, sy: scH * 0.52 + y2 * scale, z: z2, scale };
+        };
+
+        // 3D Wireframe Bounding Cube
+        const c = 0.94;
+        const corners = [
+          proj(-c, -c, -c), proj(c, -c, -c), proj(c, c, -c), proj(-c, c, -c),
+          proj(-c, -c, c), proj(c, -c, c), proj(c, c, c), proj(-c, c, c)
+        ];
+        const boxEdges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+        scCtx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+        scCtx.lineWidth = 1;
+        for (const [a, b] of boxEdges) {
+          scCtx.beginPath();
+          scCtx.moveTo(corners[a].sx, corners[a].sy);
+          scCtx.lineTo(corners[b].sx, corners[b].sy);
+          scCtx.stroke();
+        }
+
+        // Translucent Multi-Hue Hyperplane
+        const tilt = (2 - tuningLevel) * 0.24;
+        const pWave = reduceMotion.matches ? 0 : Math.sin(now * 0.002) * 0.05;
+        const planePts = [
+          proj(-0.08 + pWave, -0.84, -0.84 + tilt),
+          proj(0.08 - pWave, 0.84, -0.84 - tilt),
+          proj(0.08 + pWave, 0.84, 0.84 - tilt),
+          proj(-0.08 - pWave, -0.84, 0.84 + tilt)
+        ];
+        const pGrad = scCtx.createLinearGradient(planePts[0].sx, planePts[0].sy, planePts[2].sx, planePts[2].sy);
+        pGrad.addColorStop(0, 'rgba(124, 92, 255, 0.24)');
+        pGrad.addColorStop(0.5, 'rgba(34, 211, 238, 0.22)');
+        pGrad.addColorStop(1, 'rgba(236, 72, 153, 0.2)');
+        scCtx.fillStyle = pGrad;
+        scCtx.strokeStyle = 'rgba(34, 211, 238, 0.56)';
+        scCtx.lineWidth = 1.3;
+        scCtx.beginPath();
+        planePts.forEach((p, idx) => idx === 0 ? scCtx.moveTo(p.sx, p.sy) : scCtx.lineTo(p.sx, p.sy));
+        scCtx.closePath();
+        scCtx.fill();
+        scCtx.stroke();
+
+        const spreadNoise = tuningLevel === 1 ? 1 : tuningLevel === 2 ? 0.35 : 0;
+        const rendered = cloud.map(p => {
+          const px = p.x + p.noise * spreadNoise;
+          return { ...proj(px, p.y, p.z), cls: p.cls, misfit: Math.abs(p.noise * spreadNoise) > 0.1 };
+        }).sort((a, b) => a.z - b.z);
+
+        for (const pt of rendered) {
+          const r = Math.max(3.8, pt.scale * 0.056);
+          const g = scCtx.createRadialGradient(pt.sx - r * 0.3, pt.sy - r * 0.3, 1, pt.sx, pt.sy, r);
+          g.addColorStop(0, '#FFFFFF');
+          g.addColorStop(0.42, pt.misfit ? '#F472B6' : (pt.cls > 0 ? '#22D3EE' : '#9B82FF'));
+          g.addColorStop(1, '#14152A');
+          scCtx.fillStyle = g;
+          scCtx.beginPath();
+          scCtx.arc(pt.sx, pt.sy, r, 0, Math.PI * 2);
+          scCtx.fill();
+        }
+      }
+      if (!reduceMotion.matches) scRaf = requestAnimationFrame(drawScat);
+    };
+    redrawScat = () => { cancelAnimationFrame(scRaf); scRaf = requestAnimationFrame(drawScat); };
+    scRaf = requestAnimationFrame(drawScat);
+    cleanups.push(() => {
+      cancelAnimationFrame(scRaf);
+      window.removeEventListener('resize', resizeScat);
+      scatCanvas.removeEventListener('pointermove', onScatMove);
+    });
+  }
+
+  // Big Hero 3D ML Core Engine (Switchable Architectures + Perspective Floor Grid + Chromatic Waves + Click Shockwaves)
+  const canvas = root.querySelector('.es-nn-canvas');
+  const heroEpoch = root.querySelector('#es-hero-epoch');
+  const heroLoss = root.querySelector('#es-hero-loss');
+  const heroAcc = root.querySelector('#es-hero-acc');
+  const heroAutoBtn = root.querySelector('#es-hero-auto');
+  const heroPulseBtn = root.querySelector('#es-hero-pulse');
+
+  if (canvas) {
+    const ctx = canvas.getContext('2d');
+    let arch = 'mesh';
+    let autoPulse = !reduceMotion.matches;
+    let nodes = [];
+    let edges = [];
+    let particles = [];
+    const shockwaves = [];
+
+    const buildArchitecture = kind => {
+      arch = kind;
+      nodes = [];
+      edges = [];
+      if (kind === 'mesh') {
+        const layerSizes = [5, 8, 9, 7, 4];
+        layerSizes.forEach((count, lIdx) => {
+          const lx = (lIdx / (layerSizes.length - 1) - 0.5) * 3.1;
+          for (let i = 0; i < count; i++) {
+            const angle = (i / count) * Math.PI * 2 + lIdx * 0.45;
+            const ring = lIdx === 2 ? 1.02 : (0.68 + (i % 2) * 0.28);
+            const ly = (lIdx === 0 || lIdx === 4) ? ((i / (count - 1)) - 0.5) * 1.65 : Math.sin(angle) * ring;
+            const lz = (lIdx === 0 || lIdx === 4) ? Math.sin(lIdx + i * 1.1) * 0.48 : Math.cos(angle) * ring;
+            nodes.push({ x: lx, y: ly, z: lz, layer: lIdx, pulse: 0 });
+          }
+        });
+      } else if (kind === 'transformer') {
+        for (let ringIdx = 0; ringIdx < 4; ringIdx++) {
+          const ly = (ringIdx / 3 - 0.5) * 2.1;
+          const cnt = 8;
+          for (let i = 0; i < cnt; i++) {
+            const a = (i / cnt) * Math.PI * 2 + ringIdx * 0.38;
+            const rad = ringIdx === 1 || ringIdx === 2 ? 1.08 : 0.84;
+            nodes.push({ x: Math.cos(a) * rad * 1.15, y: ly, z: Math.sin(a) * rad * 1.15, layer: ringIdx, pulse: 0 });
+          }
+        }
+      } else {
+        for (let i = 0; i < 30; i++) {
+          const t = (i / 29 - 0.5) * Math.PI * 3.2;
+          const strand = i % 2 === 0 ? 1 : -1;
+          const lx = ((i / 29) - 0.5) * 3.15;
+          nodes.push({ x: lx, y: Math.sin(t) * 0.92 * strand, z: Math.cos(t) * 0.92 * strand, layer: Math.floor(i / 6), pulse: 0 });
+        }
+      }
+
+      if (kind === 'helix') {
+        for (let i = 0; i < nodes.length - 1; i++) {
+          edges.push({ from: i, to: i + 1 });
+          if (i + 2 < nodes.length) edges.push({ from: i, to: i + 2 });
+          if (i + 5 < nodes.length && i % 3 === 0) edges.push({ from: i, to: i + 5 });
+        }
+      } else {
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = 0; j < nodes.length; j++) {
+            if (nodes[j].layer === nodes[i].layer + 1 && ((i + j) % 2 === 0 || nodes[i].layer >= 2)) {
+              edges.push({ from: i, to: j });
+            }
+          }
+        }
+      }
+
+      particles = Array.from({ length: 56 }, (_, i) => ({
+        edge: i % Math.max(1, edges.length),
+        t: (i / 56),
+        speed: 0.0075 + (i % 5) * 0.0022,
+        hueOffset: i * 19
+      }));
+    };
+    buildArchitecture('mesh');
+
+    root.querySelectorAll('[data-arch]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        root.querySelectorAll('[data-arch]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        buildArchitecture(btn.dataset.arch);
+        shockwaves.push({ sx: cw * 0.5, sy: ch * 0.48, r: 10, alpha: 1, hue: 190 });
+        if (reduceMotion.matches) { cancelAnimationFrame(rafId); rafId = requestAnimationFrame(drawFrame); }
+      });
+    });
+
+    const triggerColorBurst = (sx = cw * 0.5, sy = ch * 0.48) => {
+      shockwaves.push({ sx, sy, r: 12, alpha: 1, hue: (performance.now() * 0.1) % 360 });
+      for (let i = 0; i < nodes.length; i++) nodes[i].pulse = 1;
+      for (let i = 0; i < Math.min(18, particles.length); i++) {
+        particles[i].speed = 0.022;
+        setTimeout(() => { if (particles[i]) particles[i].speed = 0.009 + (i % 4) * 0.002; }, 750);
+      }
+    };
+
+    heroPulseBtn?.addEventListener('click', () => triggerColorBurst());
+    heroAutoBtn?.addEventListener('click', () => {
+      autoPulse = !autoPulse;
+      heroAutoBtn.setAttribute('aria-pressed', String(autoPulse));
+      heroAutoBtn.textContent = autoPulse ? 'Auto-Pulse: ON' : 'Auto-Pulse: OFF';
+    });
+
+    let yaw = 0.25, pitch = 0.16, targetYaw = 0.25, targetPitch = 0.16;
+    let dragStart = null, cw = 0, ch = 0, rafId = 0;
+
+    const onStageDown = e => {
+      if (reduceMotion.matches) return;
+      dragStart = { x: e.clientX, y: e.clientY, yaw: targetYaw, pitch: targetPitch, moved: false };
+    };
+    const onStageMove = e => {
+      if (reduceMotion.matches) return;
+      const r = canvas.getBoundingClientRect();
+      const nx = (e.clientX - r.left) / Math.max(1, r.width) - 0.5;
+      const ny = (e.clientY - r.top) / Math.max(1, r.height) - 0.5;
+      if (dragStart) {
+        if (Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y) > 4) dragStart.moved = true;
+        targetYaw = dragStart.yaw + (e.clientX - dragStart.x) * 0.008;
+        targetPitch = Math.max(-0.9, Math.min(0.9, dragStart.pitch + (e.clientY - dragStart.y) * 0.006));
+      } else {
+        targetYaw = nx * 0.9;
+        targetPitch = -ny * 0.5;
+      }
+    };
+    const onStageUp = e => {
+      const r = canvas.getBoundingClientRect();
+      if (dragStart && !dragStart.moved) {
+        triggerColorBurst(e.clientX - r.left, e.clientY - r.top);
+      }
+      dragStart = null;
+    };
+    const onStageLeave = () => {
+      if (!dragStart) { targetYaw = 0.25; targetPitch = 0.16; }
+    };
+
+    canvas.addEventListener('pointerdown', onStageDown, { passive: true });
+    window.addEventListener('pointermove', onStageMove, { passive: true });
+    window.addEventListener('pointerup', onStageUp, { passive: true });
+    canvas.addEventListener('pointerleave', onStageLeave, { passive: true });
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cw = canvas.clientWidth || 640;
+      ch = canvas.clientHeight || 540;
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+
+    const project = (x, y, z, rotY, rotX) => {
+      const cy = Math.cos(rotY), sy = Math.sin(rotY);
+      const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+      const cx = Math.cos(rotX), sx = Math.sin(rotX);
+      const y2 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
+      const dist = 4.35;
+      const scale = (Math.min(cw, ch) * 0.72) / (dist - z2);
+      return { sx: cw * 0.5 + x1 * scale, sy: ch * 0.5 + y2 * scale, scale, z: z2 };
+    };
+
+    const drawRing = (rad, tiltX, tiltZ, spin, hue) => {
+      ctx.beginPath();
+      const segs = 56;
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2 + spin;
+        const rx = Math.cos(a) * rad;
+        const ry = Math.sin(a) * rad * Math.sin(tiltX);
+        const rz = Math.sin(a) * rad * Math.cos(tiltX) + Math.cos(a) * tiltZ;
+        const p = project(rx, ry, rz, yaw, pitch);
+        i === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy);
+      }
+      ctx.strokeStyle = `hsla(${hue % 360}, 92%, 66%, 0.28)`;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    };
+
+    // Octahedral spinning core inside center
+    const coreVerts = [[0,0.44,0],[0,-0.44,0],[0.44,0,0],[-0.44,0,0],[0,0,0.44],[0,0,-0.44]];
+    const coreEdges = [[0,2],[0,3],[0,4],[0,5],[1,2],[1,3],[1,4],[1,5],[2,4],[4,3],[3,5],[5,2]];
+
+    let lastEpochTick = 0;
+    const drawFrame = now => {
+      if (!canvas.isConnected) return;
+      if (!document.hidden) {
+        ctx.clearRect(0, 0, cw, ch);
+        const hueWave = (now * 0.045) % 360;
+        const autoYaw = reduceMotion.matches ? 0.22 : (autoPulse ? now * 0.00038 : 0);
+        yaw += (targetYaw + autoYaw - yaw) * 0.07;
+        pitch += (targetPitch - pitch) * 0.07;
+
+        // Perspective holographic cyber-grid floor
+        const floorScroll = reduceMotion.matches ? 0 : (now * 0.0005) % 0.5;
+        ctx.strokeStyle = `hsla(${(hueWave + 190) % 360}, 85%, 62%, 0.14)`;
+        ctx.lineWidth = 1;
+        for (let gx = -5; gx <= 5; gx++) {
+          const a = project(gx * 0.5, 1.38, -2.0, yaw * 0.35, 0.12);
+          const b = project(gx * 0.5, 1.38, 2.0, yaw * 0.35, 0.12);
+          ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+        }
+        for (let gz = -4; gz <= 4; gz++) {
+          const z = gz * 0.5 + floorScroll - 0.25;
+          const a = project(-2.5, 1.38, z, yaw * 0.35, 0.12);
+          const b = project(2.5, 1.38, z, yaw * 0.35, 0.12);
+          ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+        }
+
+        // Chromatic Floor Reflection Pool
+        const floorG = ctx.createRadialGradient(cw * 0.5, ch * 0.87, 16, cw * 0.5, ch * 0.87, cw * 0.44);
+        floorG.addColorStop(0, `hsla(${(hueWave + 260) % 360}, 90%, 62%, 0.3)`);
+        floorG.addColorStop(0.5, `hsla(${(hueWave + 185) % 360}, 90%, 58%, 0.14)`);
+        floorG.addColorStop(1, 'rgba(7, 9, 17, 0)');
+        ctx.fillStyle = floorG;
+        ctx.beginPath();
+        ctx.ellipse(cw * 0.5, ch * 0.87, cw * 0.44, 34, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 4 Gyroscope Chromatic Rings
+        const spin = reduceMotion.matches ? 0 : now * 0.00055;
+        drawRing(2.05, 0.44, 0.28, spin, hueWave + 260);
+        drawRing(1.78, -0.58, -0.24, -spin * 1.25, hueWave + 185);
+        drawRing(1.48, 0.92, 0.34, spin * 1.6, hueWave + 320);
+
+        // Spinning Latent Core Wireframe
+        const coreRot = reduceMotion.matches ? 0.5 : now * 0.0012;
+        const coreProj = coreVerts.map(([vx, vy, vz]) => {
+          const rx = vx * Math.cos(coreRot) - vz * Math.sin(coreRot);
+          const rz = vx * Math.sin(coreRot) + vz * Math.cos(coreRot);
+          return project(rx, vy, rz, yaw, pitch);
+        });
+        ctx.strokeStyle = `hsla(${(hueWave + 185) % 360}, 95%, 70%, 0.58)`;
+        ctx.lineWidth = 1.4;
+        for (const [a, b] of coreEdges) {
+          ctx.beginPath();
+          ctx.moveTo(coreProj[a].sx, coreProj[a].sy);
+          ctx.lineTo(coreProj[b].sx, coreProj[b].sy);
+          ctx.stroke();
+        }
+
+        const projected = nodes.map(n => {
+          if (n.pulse > 0.01) n.pulse *= 0.92;
+          return { ...project(n.x, n.y, n.z, yaw, pitch), node: n };
+        });
+
+        for (const e of edges) {
+          const a = projected[e.from], b = projected[e.to];
+          const depth = (a.z + b.z) * 0.5;
+          const alpha = Math.max(0.08, Math.min(0.46, 0.22 + depth * 0.14));
+          const hA = (hueWave + a.node.layer * 42) % 360;
+          const hB = (hueWave + b.node.layer * 42) % 360;
+          const grad = ctx.createLinearGradient(a.sx, a.sy, b.sx, b.sy);
+          grad.addColorStop(0, `hsla(${hA}, 90%, 66%, ${alpha.toFixed(2)})`);
+          grad.addColorStop(1, `hsla(${hB}, 90%, 66%, ${(alpha * 0.95).toFixed(2)})`);
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = Math.max(0.9, 1.2 + depth * 0.35);
+          ctx.beginPath();
+          ctx.moveTo(a.sx, a.sy);
+          ctx.lineTo(b.sx, b.sy);
+          ctx.stroke();
+        }
+
+        for (const p of particles) {
+          const e = edges[p.edge];
+          if (!e) continue;
+          const a = projected[e.from], b = projected[e.to];
+          const px = a.sx + (b.sx - a.sx) * p.t;
+          const py = a.sy + (b.sy - a.sy) * p.t;
+          const prevT = Math.max(0, p.t - 0.14);
+          const tx = a.sx + (b.sx - a.sx) * prevT;
+          const ty = a.sy + (b.sy - a.sy) * prevT;
+          const r = Math.max(2, (a.scale + b.scale) * 0.024);
+          const pHue = (hueWave + p.hueOffset) % 360;
+
+          const tg = ctx.createLinearGradient(tx, ty, px, py);
+          tg.addColorStop(0, 'rgba(0,0,0,0)');
+          tg.addColorStop(1, `hsla(${pHue}, 95%, 68%, 0.95)`);
+          ctx.strokeStyle = tg;
+          ctx.lineWidth = r * 1.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(px, py);
+          ctx.stroke();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(px, py, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (autoPulse && !reduceMotion.matches) {
+            p.t += p.speed;
+            if (p.t >= 1) {
+              nodes[e.to].pulse = 1;
+              p.t = 0;
+              p.edge = (p.edge + 7) % edges.length;
+            }
+          }
+        }
+
+        const sorted = [...projected].sort((a, b) => a.z - b.z);
+        for (const pt of sorted) {
+          const radius = Math.max(5.5, pt.scale * 0.092 + pt.node.pulse * 3.2);
+          const nHue = (hueWave + pt.node.layer * 45) % 360;
+          const halo = ctx.createRadialGradient(pt.sx, pt.sy, radius * 0.2, pt.sx, pt.sy, radius * 2.8);
+          halo.addColorStop(0, `hsla(${nHue}, 95%, 66%, ${(0.36 + pt.node.pulse * 0.35).toFixed(2)})`);
+          halo.addColorStop(1, 'rgba(7, 9, 17, 0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(pt.sx, pt.sy, radius * 2.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          const sphere = ctx.createRadialGradient(pt.sx - radius * 0.35, pt.sy - radius * 0.35, radius * 0.12, pt.sx, pt.sy, radius);
+          sphere.addColorStop(0, '#FFFFFF');
+          sphere.addColorStop(0.38, `hsl(${nHue}, 92%, 64%)`);
+          sphere.addColorStop(1, '#14132C');
+          ctx.fillStyle = sphere;
+          ctx.beginPath();
+          ctx.arc(pt.sx, pt.sy, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Click Shockwaves
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const swave = shockwaves[i];
+          ctx.strokeStyle = `hsla(${swave.hue}, 95%, 70%, ${swave.alpha.toFixed(2)})`;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(swave.sx, swave.sy, swave.r, 0, Math.PI * 2);
+          ctx.stroke();
+          swave.r += 9;
+          swave.alpha *= 0.92;
+          if (swave.alpha < 0.03) shockwaves.splice(i, 1);
+        }
+
+        // Sync Live Telemetry HUD
+        if (autoPulse && !reduceMotion.matches && now - lastEpochTick > 420) {
+          lastEpochTick = now;
+          const cyc = ((now / 420) % 64);
+          const ep = Math.max(1, Math.floor(cyc) + 1);
+          const ls = (0.44 * Math.exp(-ep / 24) + 0.068).toFixed(3);
+          const ac = Math.min(96.4, 74 + 21 * (1 - Math.exp(-ep / 18))).toFixed(1);
+          if (heroEpoch) heroEpoch.textContent = `${String(ep).padStart(2, '0')} / 64`;
+          if (heroLoss) heroLoss.textContent = ls;
+          if (heroAcc) heroAcc.textContent = `${ac}%`;
+        }
+      }
+      if (!reduceMotion.matches) rafId = requestAnimationFrame(drawFrame);
+    };
+
+    rafId = requestAnimationFrame(drawFrame);
+    cleanups.push(() => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('pointermove', onStageMove);
+      window.removeEventListener('pointerup', onStageUp);
+      canvas.removeEventListener('pointerdown', onStageDown);
+      canvas.removeEventListener('pointerleave', onStageLeave);
+    });
+  }
+
+  return () => cleanups.forEach(fn => fn());
+}
