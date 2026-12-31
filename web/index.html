@@ -62,6 +62,24 @@
               </svg>
             </button>
 
+            <button class="account-btn" id="account-btn" type="button" aria-label="Signed-in account" aria-expanded="false" aria-controls="account-popover">
+              <span id="account-initial">U</span>
+            </button>
+
+            <div class="topbar-popover account-popover" id="account-popover" role="menu" hidden>
+              <div class="account-info">
+                <strong id="account-name">Signed in</strong>
+                <span id="account-email">Loading account…</span>
+              </div>
+              <div class="pop-sep" role="separator"></div>
+              <button class="pop-item pop-signout" id="account-sign-out" type="button" role="menuitem">
+                <span class="pop-item-main">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17v3H4V4h6v3M9 12h12m-4-4 4 4-4 4"/></svg>
+                  <span>Sign out</span>
+                </span>
+              </button>
+            </div>
+
             <div class="topbar-popover" id="topbar-popover" role="menu" hidden>
               <button class="pop-item" id="cmd-trigger" type="button" role="menuitem" aria-label="Quick search (Ctrl+K)">
                 <span class="pop-item-main">

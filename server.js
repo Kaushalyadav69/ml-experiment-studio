@@ -176,7 +176,8 @@ export async function handleRequest(req,res) {
     if (['/api/status','/api/health'].includes(route) && method === 'GET') {
       const health = await repo.health();
       return json(res,200,{geminiConfigured:Boolean(process.env.GEMINI_API_KEY),storageConfigured:true,
-        database:health.mode,databaseConnected:health.connected});
+        database:health.mode,databaseConnected:health.connected,
+        user: principal.email ? { email: principal.email, name: principal.name || '', role: principal.role } : null});
     }
     if (route === '/api/users' && method === 'POST') {
       if (principal.role !== 'admin') fail('Administrator access required.',403);

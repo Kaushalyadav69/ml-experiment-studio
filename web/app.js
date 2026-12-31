@@ -193,6 +193,7 @@ async function handleSignOut(button) {
   }
 }
 document.querySelector('#sign-out')?.addEventListener('click',()=>handleSignOut(document.querySelector('#sign-out')));
+document.querySelector('#account-sign-out')?.addEventListener('click',()=>handleSignOut(document.querySelector('#account-sign-out')));
 document.querySelector('#dock-sign-out')?.addEventListener('click',()=>handleSignOut(document.querySelector('#dock-sign-out')));
 let browserMode = false;
 const content = document.querySelector('#content');
@@ -1355,6 +1356,25 @@ try {
   badge.innerHTML = '<i></i> ' + (status.geminiConfigured ? 'Gemini configured' : 'Gemini not configured');
   badge.title = status.geminiConfigured ? 'Gemini configured' : 'Gemini not configured';
   badge.classList.toggle('off',!status.geminiConfigured);
+  const accInitial = document.querySelector('#account-initial');
+  const accName = document.querySelector('#account-name');
+  const accEmail = document.querySelector('#account-email');
+  const accBtn = document.querySelector('#account-btn');
+  if (status.user?.email) {
+    const mail = status.user.email;
+    const displayName = status.user.name || mail.split('@')[0];
+    const ch = (displayName.trim()[0] || mail[0] || 'U').toUpperCase();
+    if (accInitial) accInitial.textContent = ch;
+    if (accName) accName.textContent = displayName;
+    if (accEmail) accEmail.textContent = mail;
+    if (accBtn) {
+      accBtn.setAttribute('aria-label', `Signed in as ${mail}`);
+      accBtn.title = mail;
+    }
+  } else {
+    if (accName) accName.textContent = 'Workspace session';
+    if (accEmail) accEmail.textContent = 'Authenticated session';
+  }
   await refresh();
 } catch (error) {
   content.setAttribute('aria-busy','false');
@@ -1416,8 +1436,17 @@ function runCommandAt(idx) {
 const topbarMenuWrap = document.querySelector('#topbar-menu-wrap');
 const topbarMenuBtn = document.querySelector('#topbar-menu-btn');
 const topbarPopover = document.querySelector('#topbar-popover');
+const accountBtn = document.querySelector('#account-btn');
+const accountPopover = document.querySelector('#account-popover');
+function setAccountMenu(open) {
+  if (!accountPopover || !accountBtn) return;
+  if (open) setTopbarMenu(false);
+  accountPopover.hidden = !open;
+  accountBtn.setAttribute('aria-expanded', String(open));
+}
 function setTopbarMenu(open) {
   if (!topbarPopover || !topbarMenuBtn) return;
+  if (open) setAccountMenu(false);
   topbarPopover.hidden = !open;
   topbarMenuBtn.setAttribute('aria-expanded', String(open));
   topbarMenuBtn.setAttribute('aria-label', open ? 'Close workspace menu' : 'Open workspace menu');
@@ -1426,9 +1455,14 @@ topbarMenuBtn?.addEventListener('click', (e) => {
   e.stopPropagation();
   setTopbarMenu(Boolean(topbarPopover?.hidden));
 });
+accountBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  setAccountMenu(Boolean(accountPopover?.hidden));
+});
 document.addEventListener('click', (e) => {
-  if (topbarPopover && !topbarPopover.hidden && !topbarMenuWrap?.contains(e.target)) {
-    setTopbarMenu(false);
+  if (!topbarMenuWrap?.contains(e.target)) {
+    if (topbarPopover && !topbarPopover.hidden) setTopbarMenu(false);
+    if (accountPopover && !accountPopover.hidden) setAccountMenu(false);
   }
 });
 document.querySelector('#about-trigger')?.addEventListener('click', () => { setTopbarMenu(false); navigate('home'); });
@@ -1448,14 +1482,14 @@ detail?.addEventListener('click', e => { if (e.target === detail) detail.close()
 editor?.addEventListener('click', e => { if (e.target === editor) editor.close(); });
 projectEditor?.addEventListener('click', e => { if (e.target === projectEditor) projectEditor.close(); });
 window.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && topbarPopover && !topbarPopover.hidden) {
-    setTopbarMenu(false);
-    topbarMenuBtn?.focus();
-    return;
+  if (e.key === 'Escape') {
+    if (topbarPopover && !topbarPopover.hidden) { setTopbarMenu(false); topbarMenuBtn?.focus(); return; }
+    if (accountPopover && !accountPopover.hidden) { setAccountMenu(false); accountBtn?.focus(); return; }
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     setTopbarMenu(false);
+    setAccountMenu(false);
     if (cmdDialog?.open) cmdDialog.close();
     else openCommandPalette();
   }

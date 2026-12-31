@@ -37,10 +37,10 @@ export function createAuth(repo, env = process.env) {
     if (!valid || req.headers['sec-fetch-site'] === 'cross-site') throw denied('Cross-site requests are forbidden.',403);
   }
   async function credentials(login,supplied,method) {
-    if (login === email && equal(supplied,password)) return {id:userId(email),role:'admin',method,scopes:['read','write','ai']};
+    if (login === email && equal(supplied,password)) return {id:userId(email),role:'admin',email,method,scopes:['read','write','ai']};
     const user = await repo.identity('user',{email:login});
     if (user && await verifyPassword(supplied,user.passwordHash))
-      return {id:user.id,role:user.role,method,scopes:['read','write','ai']};
+      return {id:user.id,role:user.role,email:user.email || login,method,scopes:['read','write','ai']};
     return null;
   }
   function sessionCookie(req,token='',maxAge=0) {
@@ -99,11 +99,15 @@ export function createAuth(repo, env = process.env) {
     if (!infoRes.ok || info.aud !== googleClientId || (info.email_verified !== 'true' && info.email_verified !== true) || !info.email)
       throw denied('Google account email could not be verified.',401);
     const address = String(info.email).trim().toLowerCase();
+    const displayName = typeof info.name === 'string' ? info.name.trim().slice(0, 80) : '';
     const role = address === email ? 'admin' : 'user';
-    return {cookie:issueSession(req,{id:userId(address),role}),clearStateCookie:stateCookie(req,'',0)};
+    return {cookie:issueSession(req,{id:userId(address),role,email:address,name:displayName}),clearStateCookie:stateCookie(req,'',0)};
   }
   function issueSession(req,principal) {
-    const value = Buffer.from(JSON.stringify({id:principal.id,role:principal.role,exp:Date.now()+28800000})).toString('base64url');
+    const payload = {id:principal.id,role:principal.role,exp:Date.now()+28800000};
+    if (principal.email) payload.email = String(principal.email).trim().toLowerCase().slice(0, 254);
+    if (principal.name) payload.name = String(principal.name).trim().slice(0, 80);
+    const value = Buffer.from(JSON.stringify(payload)).toString('base64url');
     return sessionCookie(req,value+'.'+sign(value),28800);
   }
   async function login(req,input) {
@@ -139,7 +143,14 @@ export function createAuth(repo, env = process.env) {
     try {
       const data=JSON.parse(Buffer.from(parts[0],'base64url').toString('utf8'));
       if (!/^user_[a-f0-9]{64}$/.test(data.id) || !['admin','user'].includes(data.role) || !Number.isFinite(data.exp) || data.exp<=Date.now()) return null;
-      return {id:data.id,role:data.role,method:'session',scopes:['read','write','ai']};
+      return {
+        id:data.id,
+        role:data.role,
+        email:typeof data.email === 'string' ? data.email : undefined,
+        name:typeof data.name === 'string' ? data.name : undefined,
+        method:'session',
+        scopes:['read','write','ai']
+      };
     } catch { return null; }
   }
   async function rate(bucket, limit, seconds) {
@@ -148,7 +159,7 @@ export function createAuth(repo, env = process.env) {
     if (hits > limit) throw denied('Too many requests. Try again later.',429);
   }
   async function authenticate(req,{optional=false,browserOnly=false}={}) {
-    if (disabled) return {id:'local',role:'admin',method:'local',scopes:['read','write','ai']};
+    if (disabled) return {id:'local',role:'admin',email:'local@workspace',name:'Local Workspace',method:'local',scopes:['read','write','ai']};
     if (!configured) throw denied('Workspace authentication is not configured.',503);
     const header = browserOnly ? '' : String(req.headers.authorization || '');
     let principal;
