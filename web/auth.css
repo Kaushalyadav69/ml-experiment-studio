@@ -489,6 +489,14 @@ h1 {
   border-color: rgba(var(--mid), 0.62);
 }
 
+.field input:-webkit-autofill,
+.field input:-webkit-autofill:hover,
+.field input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 100px #171512 inset;
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+}
+
 .eye-btn {
   position: absolute;
   right: 4px;
