@@ -6,6 +6,13 @@ const themeButton = document.querySelector('#theme-toggle');
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 let savedTheme;
 try { savedTheme = localStorage.getItem('studio-color-theme'); } catch {}
+let savedLampTemp = '2200k';
+try { savedLampTemp = localStorage.getItem('studio-lamp-temp') || '2200k'; } catch {}
+const VALID_TEMPS = new Set(['2200k', '2700k', '3400k', '4800k']);
+function applyLampTemp(temp) {
+  document.documentElement.dataset.lampTemp = VALID_TEMPS.has(temp) ? temp : '2200k';
+}
+applyLampTemp(savedLampTemp);
 let themeTimer, eclipseTimer;
 function applyTheme(theme, animate = false) {
   if (animate) {
@@ -22,7 +29,7 @@ function applyTheme(theme, animate = false) {
   themeButton.setAttribute('aria-label',label);
   themeButton.title = label;
 }
-applyTheme(savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : systemTheme.matches ? 'dark' : 'light');
+applyTheme(savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : 'dark');
 themeButton.addEventListener('click',()=>{
   savedTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   try { localStorage.setItem('studio-color-theme',savedTheme); } catch {}
@@ -32,9 +39,13 @@ systemTheme.addEventListener('change',()=>{
   if (savedTheme !== 'dark' && savedTheme !== 'light') applyTheme(systemTheme.matches ? 'dark' : 'light', true);
 });
 window.addEventListener('storage',event=>{
+  if (event.key === 'studio-lamp-temp') {
+    applyLampTemp(event.newValue || '2200k');
+    return;
+  }
   if (event.key !== 'studio-color-theme') return;
   savedTheme = event.newValue;
-  applyTheme(savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : systemTheme.matches ? 'dark' : 'light', true);
+  applyTheme(savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : 'dark', true);
 });
 
 const shell = document.querySelector('.shell');
@@ -392,7 +403,7 @@ function heading(title, subtitle, action = '') {
   return '<div class="page-heading"><div><div class="eyebrow">ML WORKSPACE</div><h1>' + title + '</h1><p class="sub">' + subtitle + '</p></div>' + action + '</div>';
 }
 function mesh() {
-  return '<div class="mesh-art"><canvas class="mesh-canvas" width="560" height="250" aria-hidden="true"></canvas><button type="button" class="mesh-label" data-action="cycle-fluid" title="Switch hero fluid state"><i></i><span id="mesh-state-label">Fluid manifold</span></button></div>';
+  return '<div class="mesh-art"><canvas class="mesh-canvas" width="560" height="250" aria-hidden="true"></canvas><button type="button" class="mesh-label" data-action="cycle-fluid" title="Switch hero fluid state"><i></i><span id="mesh-state-label">Amber manifold</span></button></div>';
 }
 let meshFrame = null;
 let meshCleanup = null;
@@ -408,9 +419,9 @@ function startLiveMesh(root) {
   if (!ctx) return;
 
   const states = [
-    { name: 'Fluid manifold', freq: 2.3, swirl: 1.0, hue0: 245, hue1: 188 },
-    { name: 'Neural streamlines', freq: 3.1, swirl: 1.65, hue0: 215, hue1: 162 },
-    { name: 'Loss turbulence', freq: 1.75, swirl: 2.15, hue0: 272, hue1: 196 }
+    { name: 'Amber manifold', freq: 2.3, swirl: 1.0, hue0: 32, hue1: 44 },
+    { name: 'Tungsten field', freq: 3.1, swirl: 1.65, hue0: 38, hue1: 156 },
+    { name: 'Halogen wave', freq: 1.75, swirl: 2.15, hue0: 42, hue1: 26 }
   ];
   let stateIdx = 0, morphFreq = 2.3, morphSwirl = 1.0;
   let targetTiltX = 0, targetTiltY = 0, tiltX = 0, tiltY = 0;
@@ -554,7 +565,7 @@ function startLiveMesh(root) {
     ctx.lineWidth = 0.7;
     for (let j = 0; j < 11; j++) {
       const v = -1.1 + (j / 10) * 2.2;
-      ctx.strokeStyle = 'rgba(148, 210, 255, 0.16)';
+      ctx.strokeStyle = 'rgba(242, 202, 134, 0.16)';
       ctx.beginPath();
       for (let i = 0; i <= 26; i++) {
         const u = -1.15 + (i / 26) * 2.3;
@@ -578,9 +589,9 @@ function startLiveMesh(root) {
       const [px, py, pz] = project(p.u, p.v);
       const radius = Math.max(1.5, 2.2 + pz * 0.035);
       const g = ctx.createRadialGradient(px, py, 0, px, py, radius * 3.2);
-      g.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
-      g.addColorStop(0.45, 'rgba(34, 211, 238, 0.65)');
-      g.addColorStop(1, 'rgba(34, 211, 238, 0)');
+      g.addColorStop(0, 'rgba(255, 248, 232, 0.95)');
+      g.addColorStop(0.45, 'rgba(242, 178, 76, 0.68)');
+      g.addColorStop(1, 'rgba(242, 178, 76, 0)');
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(px, py, radius * 3.2, 0, Math.PI * 2);

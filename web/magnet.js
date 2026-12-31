@@ -1245,6 +1245,145 @@ const HOME_CSS = `
   .es-doc-stage .es-doc-box { transform: none !important; }
   .es-bg-neural { display: none; }
 }
+
+/* === Atelier Obsidian & Warm Brass Synchronization === */
+.es-home {
+  --h-bg: #080706;
+  --h-surface: rgba(18, 17, 16, 0.9);
+  --h-surface-solid: #121110;
+  --h-ink: #F2EFE9;
+  --h-muted: rgba(242, 239, 233, 0.62);
+  --h-violet: #E5A94C;
+  --h-violet-hover: #ECA844;
+  --h-cyan: #F2D79C;
+  --h-mint: #6BC49C;
+  --h-pink: #C4721C;
+  --h-amber: #F2B24C;
+  --h-border: rgba(255, 248, 236, 0.10);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.72);
+}
+.es-home::before {
+  background:
+    radial-gradient(ellipse 46% 50% at 24% 18%, rgba(242, 178, 76, 0.16), transparent 68%),
+    radial-gradient(ellipse 40% 44% at 78% 14%, rgba(196, 114, 28, 0.13), transparent 66%);
+  animation: none;
+}
+.es-home-bar {
+  background: rgba(12, 11, 10, 0.9);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+.es-home-brand i {
+  background: linear-gradient(135deg, #FFF1CE, #E5A94C);
+  box-shadow: 0 0 12px rgba(242, 178, 76, 0.65);
+}
+.es-nav-pill {
+  background: linear-gradient(120deg, rgba(229, 169, 76, 0.24), rgba(242, 215, 156, 0.16));
+  border-color: rgba(242, 178, 76, 0.5);
+  box-shadow: 0 6px 18px rgba(242, 178, 76, 0.16);
+}
+.es-home-nav button.is-active {
+  color: #FFF1CE;
+  text-shadow: none;
+}
+.es-kicker {
+  background: rgba(229, 169, 76, 0.12);
+  color: #F2D79C;
+  border-color: rgba(229, 169, 76, 0.34);
+}
+.es-btn-primary {
+  background: linear-gradient(135deg, #E5A94C, #F2D79C);
+  color: #150E05;
+  box-shadow: 0 8px 24px rgba(229, 169, 76, 0.28), inset 0 1px 0 rgba(255, 250, 236, 0.45);
+}
+.es-btn-primary:hover {
+  box-shadow: 0 12px 30px rgba(229, 169, 76, 0.4);
+}
+.es-btn-ghost:hover {
+  background: rgba(229, 169, 76, 0.12);
+  border-color: rgba(242, 178, 76, 0.46);
+}
+.es-hero h1 span {
+  background: linear-gradient(110deg, #FFF1CE, #E5A94C);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.es-nn-stage,
+.es-canvas-box,
+.es-3d-card {
+  background: radial-gradient(circle at 50% 34%, rgba(242, 178, 76, 0.11), rgba(14, 13, 11, 0.96) 76%);
+  border-color: rgba(255, 248, 236, 0.12);
+}
+.es-chip {
+  background: rgba(229, 169, 76, 0.12);
+  color: #F2D79C;
+  border-color: rgba(229, 169, 76, 0.28);
+}
+.es-3d-detail,
+.es-example-banner,
+.es-flow-step.is-active,
+.es-cta-card {
+  background: linear-gradient(135deg, rgba(229, 169, 76, 0.11), rgba(18, 17, 16, 0.96) 62%);
+  border-color: rgba(229, 169, 76, 0.28);
+}
+.es-flow-num {
+  background: rgba(229, 169, 76, 0.18);
+  color: #F2D79C;
+}
+.es-canvas-tip {
+  color: #F2D79C;
+  background: rgba(12, 11, 10, 0.92);
+  border-color: rgba(229, 169, 76, 0.28);
+}
+:root[data-theme="light"] .es-home {
+  --h-bg: #F6F3ED;
+  --h-surface: rgba(255, 253, 249, 0.94);
+  --h-surface-solid: #FFFDF9;
+  --h-ink: #1A1714;
+  --h-muted: #6B645B;
+  --h-violet: #B9791D;
+  --h-violet-hover: #9C6214;
+  --h-cyan: #C98A2B;
+  --h-mint: #167F5A;
+  --h-border: rgba(26, 23, 20, 0.10);
+  box-shadow: 0 20px 54px rgba(26, 23, 20, 0.08);
+}
+:root[data-theme="light"] .es-home::before {
+  background:
+    radial-gradient(ellipse 46% 50% at 24% 18%, rgba(185, 121, 29, 0.10), transparent 68%),
+    radial-gradient(ellipse 40% 44% at 78% 14%, rgba(212, 155, 66, 0.09), transparent 66%);
+}
+:root[data-theme="light"] .es-home-bar {
+  background: rgba(246, 243, 237, 0.92);
+}
+:root[data-theme="light"] .es-nav-pill {
+  background: linear-gradient(120deg, rgba(185, 121, 29, 0.16), rgba(229, 169, 76, 0.14));
+  border-color: rgba(185, 121, 29, 0.36);
+}
+:root[data-theme="light"] .es-home-nav button.is-active {
+  color: #78480A;
+}
+:root[data-theme="light"] .es-btn-primary {
+  background: linear-gradient(135deg, #B9791D, #D49B42);
+  color: #FFFDF9;
+}
+:root[data-theme="light"] .es-kicker,
+:root[data-theme="light"] .es-chip {
+  background: rgba(185, 121, 29, 0.10);
+  color: #8A530D;
+  border-color: rgba(185, 121, 29, 0.24);
+}
+:root[data-theme="light"] .es-3d-card {
+  background: linear-gradient(155deg, #FFFDF9, #EFECE4);
+}
+:root[data-theme="light"] .es-example-banner,
+:root[data-theme="light"] .es-flow-step.is-active,
+:root[data-theme="light"] .es-cta-card {
+  background: linear-gradient(135deg, rgba(185, 121, 29, 0.09), #FFFDF9 60%);
+}
+:root[data-theme="light"] .es-flow-num {
+  background: rgba(185, 121, 29, 0.14);
+  color: #8A530D;
+}
 `;
 
 function ensureHomeStyles() {

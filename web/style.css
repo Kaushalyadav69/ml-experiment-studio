@@ -2744,3 +2744,272 @@ dialog {
   .mesh-art { width: 65%; opacity: 0.28; }
   .mesh-label { display: none; }
 }
+
+/* === Atelier Warm Obsidian & Antique Brass Theme (Matches Desk-Lamp Login) === */
+:root {
+  --ink: #1A1714;
+  --muted: #6B645B;
+  --canvas: #F6F3ED;
+  --surface: rgba(255, 253, 249, 0.92);
+  --surface-soft: #EDE7DC;
+  --surface-raised: #FFFDF9;
+  --field: #FFFFFF;
+  --field-line: rgba(26, 23, 20, 0.16);
+  --line: rgba(26, 23, 20, 0.10);
+  --accent: #B9791D;
+  --accent-2: #D49B42;
+  --accent-pop: #B9791D;
+  --accent-mint: #167F5A;
+  --focus: #C98A2B;
+  --hover: rgba(185, 121, 29, 0.08);
+  --topbar-glass: rgba(246, 243, 237, 0.88);
+  --spotlight: rgba(212, 155, 66, 0.12);
+  --shadow: 0 6px 22px rgba(26, 23, 20, 0.05);
+  --shadow-raised: 0 18px 40px rgba(26, 23, 20, 0.10);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --scroll-track-hover: rgba(185, 121, 29, 0.10);
+  --scroll-grad: linear-gradient(90deg, #9C6214 0%, #B9791D 52%, #E5A94C 100%);
+  --scroll-glow: 0 1px 6px rgba(185, 121, 29, 0.28);
+  --scroll-edge: #E5A94C;
+  --scroll-edge-glow: 0 0 8px rgba(229, 169, 76, 0.55);
+  --scroll-tick: rgba(185, 121, 29, 0.30);
+  --scroll-tip-bg: rgba(255, 253, 249, 0.95);
+  --scroll-tip-ink: #1A1714;
+  --scroll-tip-border: rgba(185, 121, 29, 0.25);
+  --dock-bg-deep: #171410;
+  --dock-glass-top: rgba(255, 253, 249, 0.92);
+  --dock-glass-mid: rgba(246, 243, 237, 0.88);
+  --dock-glass-bot: rgba(238, 232, 221, 0.92);
+  --dock-border: rgba(185, 121, 29, 0.26);
+  --dock-accent: #B9791D;
+  --dock-mint: #167F5A;
+  --dock-amber: #C98A2B;
+  --dock-active-bg: linear-gradient(135deg, #2B241B 0%, #171410 100%);
+  --dock-active-ink: #F2D79C;
+  --dock-active-shadow: 0 8px 20px rgba(26, 23, 20, 0.22);
+  --dock-text: #1A1714;
+  --dock-muted: #6B645B;
+  --dock-hover-bg: rgba(185, 121, 29, 0.10);
+  --dock-hover-border: rgba(185, 121, 29, 0.28);
+  --dock-control-bg: rgba(237, 231, 220, 0.86);
+  --dock-tip-bg: #171410;
+  --dock-tip-ink: #F2EFE9;
+  --dock-tip-border: rgba(229, 169, 76, 0.35);
+  --dock-shadow: 0 22px 48px rgba(26, 23, 20, 0.10), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+  --dock-divider: rgba(26, 23, 20, 0.12);
+  --dock-rim: linear-gradient(145deg, rgba(255, 255, 255, 0.72) 0%, transparent 40%, rgba(185, 121, 29, 0.08) 100%);
+}
+
+:root[data-theme="dark"] {
+  --ink: #F2EFE9;
+  --muted: #9A9388;
+  --canvas: #080706;
+  --surface: rgba(18, 17, 16, 0.92);
+  --surface-soft: #1B1916;
+  --surface-raised: #141311;
+  --field: rgba(255, 250, 242, 0.04);
+  --field-line: rgba(255, 248, 236, 0.14);
+  --line: rgba(255, 248, 236, 0.09);
+  --accent: #E5A94C;
+  --accent-2: #F2D79C;
+  --accent-pop: #F2B24C;
+  --accent-mint: #6BC49C;
+  --focus: rgba(242, 178, 76, 0.62);
+  --hover: rgba(229, 169, 76, 0.10);
+  --topbar-glass: rgba(10, 9, 8, 0.88);
+  --spotlight: rgba(242, 178, 76, 0.09);
+  --shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  --shadow-raised: 0 24px 56px rgba(0, 0, 0, 0.72);
+  --card-highlight: inset 0 1px 0 rgba(255, 241, 206, 0.08);
+  --scroll-track-hover: rgba(229, 169, 76, 0.12);
+  --scroll-grad: linear-gradient(90deg, #B57A28 0%, #E5A94C 54%, #FFF1CE 100%);
+  --scroll-glow: 0 1px 8px rgba(242, 178, 76, 0.32);
+  --scroll-edge: #FFF1CE;
+  --scroll-edge-glow: 0 0 10px rgba(255, 241, 206, 0.7);
+  --scroll-tick: rgba(242, 239, 233, 0.28);
+  --scroll-tip-bg: rgba(18, 17, 16, 0.94);
+  --scroll-tip-ink: #F2EFE9;
+  --scroll-tip-border: rgba(229, 169, 76, 0.32);
+  --dock-bg-deep: #0D0C0B;
+  --dock-glass-top: rgba(22, 20, 18, 0.94);
+  --dock-glass-mid: rgba(16, 15, 13, 0.92);
+  --dock-glass-bot: rgba(11, 10, 9, 0.96);
+  --dock-border: rgba(255, 248, 236, 0.12);
+  --dock-accent: #E5A94C;
+  --dock-mint: #6BC49C;
+  --dock-amber: #F2B24C;
+  --dock-active-bg: linear-gradient(135deg, #F2D79C 0%, #E5A94C 100%);
+  --dock-active-ink: #150E05;
+  --dock-active-shadow: 0 6px 20px rgba(229, 169, 76, 0.28), inset 0 1px 0 rgba(255, 250, 236, 0.45);
+  --dock-text: #F2EFE9;
+  --dock-muted: rgba(242, 239, 233, 0.6);
+  --dock-hover-bg: rgba(229, 169, 76, 0.12);
+  --dock-hover-border: rgba(229, 169, 76, 0.34);
+  --dock-control-bg: rgba(28, 26, 22, 0.85);
+  --dock-tip-bg: rgba(18, 17, 16, 0.96);
+  --dock-tip-ink: #F2EFE9;
+  --dock-tip-border: rgba(229, 169, 76, 0.34);
+  --dock-shadow: 0 24px 56px rgba(0, 0, 0, 0.68), inset 0 1px 1px rgba(255, 241, 206, 0.10);
+  --dock-divider: rgba(255, 248, 236, 0.10);
+  --dock-rim: linear-gradient(145deg, rgba(255, 241, 206, 0.10) 0%, transparent 38%, rgba(229, 169, 76, 0.06) 100%);
+}
+
+/* Sync lamp temperature choice carried over from Login screen */
+:root[data-theme="dark"][data-lamp-temp="2700k"] {
+  --accent: #EBD096;
+  --accent-2: #FFF6E0;
+  --dock-active-bg: linear-gradient(135deg, #FFF6E0 0%, #EBD096 100%);
+}
+:root[data-theme="dark"][data-lamp-temp="3400k"] {
+  --accent: #F4DBA6;
+  --accent-2: #FFFAEE;
+  --dock-active-bg: linear-gradient(135deg, #FFFAEE 0%, #F4DBA6 100%);
+}
+:root[data-theme="dark"][data-lamp-temp="4800k"] {
+  --accent: #C9DEF5;
+  --accent-2: #F2F8FF;
+  --dock-accent: #C9DEF5;
+  --dock-active-bg: linear-gradient(135deg, #F2F8FF 0%, #B8D4F4 100%);
+  --scroll-grad: linear-gradient(90deg, #5E88BA 0%, #B8D4F4 55%, #F2F8FF 100%);
+}
+
+body {
+  background-color: var(--canvas);
+  background-image: radial-gradient(ellipse 68% 48% at 18% -6%, rgba(185, 121, 29, 0.08), transparent 58%);
+}
+:root[data-theme="dark"] body {
+  background-image:
+    radial-gradient(ellipse 58% 44% at 24% -8%, rgba(196, 114, 28, 0.16), transparent 60%),
+    radial-gradient(ellipse 50% 38% at 86% 6%, rgba(229, 169, 76, 0.07), transparent 56%);
+}
+
+.sidebar.dock {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(229, 169, 76, 0.10), transparent 44%),
+    linear-gradient(172deg, var(--dock-glass-top) 0%, var(--dock-glass-mid) 54%, var(--dock-glass-bot) 100%);
+}
+.sidebar.dock .brandmark {
+  background: linear-gradient(145deg, #F2D79C, #C88C34);
+  color: #150E05;
+  box-shadow: 0 5px 16px rgba(229, 169, 76, 0.28);
+}
+:root[data-theme="dark"] .sidebar.dock .nav.active i,
+:root[data-theme="dark"] .sidebar.dock .nav.active .nav-text {
+  color: #150E05;
+}
+:root[data-theme="light"] .sidebar.dock .nav.active i,
+:root[data-theme="light"] .sidebar.dock .nav.active .nav-text {
+  color: #F2D79C;
+}
+
+.stat, .panel, .record, .report-card, .demo-card, .project-run, .dataset-preview, .dashboard-project {
+  box-shadow: var(--shadow), var(--card-highlight);
+}
+.stat:hover, .report-card:hover, .demo-card:hover, .project-run:hover, .dashboard-project:hover {
+  border-color: rgba(229, 169, 76, 0.34);
+  box-shadow: var(--shadow-raised), 0 0 24px rgba(229, 169, 76, 0.08);
+}
+
+.primary {
+  background: var(--accent);
+  color: #FFFDF9;
+  box-shadow: 0 4px 14px rgba(185, 121, 29, 0.24);
+}
+.primary:hover {
+  background: #9C6214;
+  box-shadow: 0 8px 20px rgba(185, 121, 29, 0.32);
+}
+:root[data-theme="dark"] .primary {
+  background: var(--accent);
+  color: #150E05;
+  font-weight: 620;
+  box-shadow: 0 6px 20px rgba(229, 169, 76, 0.24);
+}
+:root[data-theme="dark"] .primary:hover {
+  background: #F0BC66;
+  box-shadow: 0 10px 24px rgba(229, 169, 76, 0.34);
+}
+
+.banner {
+  background:
+    radial-gradient(ellipse 64% 70% at 80% 18%, rgba(242, 178, 76, 0.14), transparent 58%),
+    radial-gradient(ellipse 52% 60% at 14% 88%, rgba(196, 114, 28, 0.18), transparent 56%),
+    linear-gradient(128deg, #100E0C 0%, #161411 54%, #1C1813 100%);
+  border: 1px solid rgba(255, 248, 236, 0.12);
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 241, 206, 0.12);
+}
+.banner-kicker { color: #F2D79C; }
+.banner-kicker i {
+  background: #E5A94C;
+  box-shadow: 0 0 0 4px rgba(229, 169, 76, 0.22);
+}
+.banner h1 {
+  background: linear-gradient(108deg, #FFFDF8 10%, #F2EFE9 58%, #E5A94C 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.banner .light {
+  background: #E5A94C;
+  color: #150E05;
+  border-color: rgba(255, 241, 206, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+}
+.banner .light:hover {
+  background: #F2D79C;
+  box-shadow: 0 10px 28px rgba(229, 169, 76, 0.34);
+}
+.mesh-label {
+  background: rgba(18, 17, 16, 0.86);
+  border-color: rgba(255, 248, 236, 0.18);
+  color: #F2EFE9;
+}
+.mesh-label:hover {
+  border-color: #E5A94C;
+  background: rgba(24, 22, 19, 0.96);
+}
+.mesh-label i { background: #E5A94C; }
+
+:root[data-theme="dark"] .status {
+  color: #8CD9B2;
+  background: rgba(28, 52, 41, 0.72);
+  border-color: rgba(107, 196, 156, 0.28);
+}
+:root[data-theme="dark"] .violet { --tone: #E5A94C; --tint: rgba(229, 169, 76, 0.14); --edge: rgba(229, 169, 76, 0.36); }
+:root[data-theme="dark"] .blue { --tone: #C9DEF5; --tint: rgba(184, 212, 244, 0.12); --edge: rgba(184, 212, 244, 0.3); }
+:root[data-theme="dark"] .mint { --tone: #6BC49C; --tint: rgba(107, 196, 156, 0.14); --edge: rgba(107, 196, 156, 0.32); }
+:root[data-theme="dark"] .amber { --tone: #F2B24C; --tint: rgba(242, 178, 76, 0.16); --edge: rgba(242, 178, 76, 0.36); }
+:root[data-theme="dark"] .rose { --tone: #E68F75; --tint: rgba(230, 143, 117, 0.14); --edge: rgba(230, 143, 117, 0.34); }
+:root[data-theme="dark"] .table-icon { background: rgba(229, 169, 76, 0.14); color: #E5A94C; }
+:root[data-theme="dark"] th { background: rgba(255, 250, 242, 0.04); color: #9A9388; }
+:root[data-theme="dark"] tbody tr:hover { background: rgba(229, 169, 76, 0.07); }
+:root[data-theme="dark"] .metric-chart { background: rgba(255, 250, 242, 0.025); }
+.eclipse-label-light { color: #1A1714; }
+.eclipse-label-dark { color: #F2EFE9; }
+:root[data-theme="dark"] .eclipse-toggle {
+  background: rgba(20, 19, 17, 0.88);
+  border-color: rgba(255, 248, 236, 0.14);
+}
+.bar-fill.is-best {
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  box-shadow: 0 0 12px rgba(229, 169, 76, 0.28);
+}
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select {
+  background: var(--field);
+  color: var(--ink);
+  border-color: var(--field-line);
+}
+:root[data-theme="dark"] input:focus,
+:root[data-theme="dark"] textarea:focus,
+:root[data-theme="dark"] select:focus {
+  border-color: var(--accent);
+}
