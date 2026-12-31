@@ -516,20 +516,20 @@ function startLiveMesh(root) {
       if (ripples[i].amp < 0.04) ripples.splice(i, 1);
     }
 
-    const cx = w * 0.54 + tiltX * 16;
-    const cy = h * 0.56 + tiltY * 10;
-    const sx = w * 0.21;
-    const sy = h * 0.135;
+    const cx = w * 0.53 + tiltX * 8;
+    const cy = h * 0.51 + tiltY * 5;
+    const sx = w * 0.165;
+    const sy = h * 0.102;
 
     const elev = (x, y) => {
-      let z = Math.sin(x * morphFreq + y * 1.9 + t * 1.35) * 16
-        + Math.cos(x * 2.9 * morphSwirl - y * 1.65 - t * 1.05) * 11
-        + Math.sin((x * x + y * y) * 1.8 - t * 1.6) * 5;
+      let z = Math.sin(x * morphFreq + y * 1.9 + t * 1.35) * 12
+        + Math.cos(x * 2.9 * morphSwirl - y * 1.65 - t * 1.05) * 8
+        + Math.sin((x * x + y * y) * 1.8 - t * 1.6) * 4;
       const dMouse = Math.hypot(x - tiltX * 0.65, y - tiltY * 0.65);
-      z += Math.sin(dMouse * 4.2 - t * 2.6) * (3.5 + cursorSpeed * 4) * Math.exp(-dMouse * 0.8);
+      z += Math.sin(dMouse * 4.2 - t * 2.6) * (2.5 + cursorSpeed * 3) * Math.exp(-dMouse * 0.8);
       for (const rp of ripples) {
         const d = Math.hypot(x - rp.x, y - rp.y);
-        z += Math.sin((d - rp.r) * 10) * Math.exp(-Math.abs(d - rp.r) * 4) * 14 * rp.amp;
+        z += Math.sin((d - rp.r) * 10) * Math.exp(-Math.abs(d - rp.r) * 4) * 10 * rp.amp;
       }
       return z;
     };
@@ -560,8 +560,8 @@ function startLiveMesh(root) {
       ctx.stroke();
 
       if (i % 3 === 0) {
-        ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1] + 24);
-        ctx.lineTo(pts[0][0], pts[0][1] + 24);
+        ctx.lineTo(pts[pts.length - 1][0], Math.min(h - 6, pts[pts.length - 1][1] + 14));
+        ctx.lineTo(pts[0][0], Math.min(h - 6, pts[0][1] + 14));
         ctx.closePath();
         ctx.fillStyle = `hsla(${hue.toFixed(0)}, 88%, 62%, 0.08)`;
         ctx.fill();
