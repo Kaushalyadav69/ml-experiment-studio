@@ -748,7 +748,7 @@ function render(opts = {}) {
   if (page === 'demos') content.innerHTML = heading('Demo library','Explore example datasets and guided experiment comparisons.') +
     '<div class="guide-strip">' + icon('spark',22) + '<div><strong>How to run a demo</strong><p>Explore an example, add its two runs, compare metrics, and generate an AI report.</p></div></div>' +
     '<div class="project-section-heading"><div class="eyebrow">SAMPLE DATA</div><h2>Dataset examples</h2></div>' +
-    '<div class="dataset-library">' + exampleDatasets.map(d => '<article class="dataset-preview">' + datasetPreviewHtml(d) +
+    '<div class="dataset-library">' + exampleDatasets.map(d => '<article class="dataset-preview" data-dataset="' + esc(d.id) + '">' + datasetPreviewHtml(d) +
       '<div class="actions">' + button('Use dataset','use-dataset','plus','secondary',d.id) + '</div></article>').join('') + '</div>' +
     '<div class="project-section-heading"><div class="eyebrow">GUIDED RUNS</div><h2>Comparison examples</h2></div><div class="demo-grid library">' + demos.map(demoCard).join('') + '</div>';
   if (page === 'compare') content.innerHTML = heading('Compare runs','Select compatible runs to evaluate metrics side by side.') + compareView();
