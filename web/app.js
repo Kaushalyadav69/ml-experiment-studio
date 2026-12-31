@@ -1355,7 +1355,6 @@ try {
   badge.innerHTML = '<i></i> ' + (status.geminiConfigured ? 'Gemini configured' : 'Gemini not configured');
   badge.title = status.geminiConfigured ? 'Gemini configured' : 'Gemini not configured';
   badge.classList.toggle('off',!status.geminiConfigured);
-  document.querySelector('#topbar-avatar-dot')?.classList.toggle('is-off', !status.geminiConfigured);
   await refresh();
 } catch (error) {
   content.setAttribute('aria-busy','false');

@@ -3072,42 +3072,6 @@ summary:focus-visible {
   display: block;
 }
 
-.topbar-avatar {
-  position: relative;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #FFFDF9;
-  font-size: 12px;
-  font-weight: 750;
-  letter-spacing: 0.02em;
-  display: grid;
-  place-items: center;
-  user-select: none;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
-}
-
-:root[data-theme="dark"] .topbar-avatar {
-  background: #F2EFE9;
-  color: #150E05;
-}
-
-.topbar-avatar-dot {
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--accent-mint);
-  border: 2px solid var(--surface);
-}
-
-.topbar-avatar-dot.is-off {
-  background: var(--muted);
-}
-
 .topbar-popover {
   position: absolute;
   top: calc(100% + 10px);
