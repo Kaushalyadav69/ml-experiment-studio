@@ -187,8 +187,9 @@ export function createAuth(repo, env = process.env) {
     if (!principal.scopes.includes(scope)) throw denied('Insufficient API key scope.',403);
     if (scope === 'ai') await rate('ai:'+principal.id,10,60);
   }
-  const resendKey = String(env.RESEND_API_KEY || '').trim();
-  const otpFrom = String(env.STUDIO_OTP_FROM || 'Experiment Studio <onboarding@resend.dev>').trim();
+  const rawOtpFrom = String(env.STUDIO_OTP_FROM || '').trim();
+  const resendKey = String(env.RESEND_API_KEY || (rawOtpFrom.startsWith('re_') ? rawOtpFrom : '')).trim();
+  const otpFrom = rawOtpFrom && !rawOtpFrom.startsWith('re_') ? rawOtpFrom : 'Experiment Studio <onboarding@resend.dev>';
   const maskEmail = addr => {
     const [u, d] = addr.split('@');
     return (u.length <= 2 ? u[0] + '*' : u.slice(0, 2) + '•'.repeat(Math.min(4, Math.max(2, u.length - 2)))) + '@' + d;
