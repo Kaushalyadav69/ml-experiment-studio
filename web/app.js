@@ -13,26 +13,33 @@ function applyLampTemp(temp) {
   document.documentElement.dataset.lampTemp = VALID_TEMPS.has(temp) ? temp : '2200k';
 }
 applyLampTemp(savedLampTemp);
-let themeTimer, eclipseTimer;
+let themeTimer;
 function applyTheme(theme, animate = false) {
   if (animate) {
     document.documentElement.classList.add('theme-transitioning');
-    themeButton.classList.add('is-eclipsing');
     clearTimeout(themeTimer);
-    clearTimeout(eclipseTimer);
-    eclipseTimer = setTimeout(() => themeButton.classList.remove('is-eclipsing'), 420);
     themeTimer = setTimeout(() => document.documentElement.classList.remove('theme-transitioning'), 750);
   }
   const dark = theme === 'dark';
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
-  themeButton.setAttribute('aria-label',label);
-  themeButton.title = label;
+  if (themeButton) {
+    themeButton.setAttribute('aria-label', label);
+    themeButton.title = label;
+    themeButton.querySelectorAll('[data-theme-pick]').forEach(btn => {
+      const active = btn.dataset.themePick === (dark ? 'dark' : 'light');
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
 }
 applyTheme(savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : 'dark');
-themeButton.addEventListener('click',()=>{
-  savedTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  try { localStorage.setItem('studio-color-theme',savedTheme); } catch {}
+themeButton?.addEventListener('click', (e) => {
+  const picked = e.target.closest?.('[data-theme-pick]')?.dataset.themePick;
+  const next = picked || (document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  if (next === document.documentElement.dataset.theme && picked) return;
+  savedTheme = next;
+  try { localStorage.setItem('studio-color-theme', savedTheme); } catch {}
   applyTheme(savedTheme, true);
 });
 systemTheme.addEventListener('change',()=>{
@@ -1348,6 +1355,7 @@ try {
   badge.innerHTML = '<i></i> ' + (status.geminiConfigured ? 'Gemini configured' : 'Gemini not configured');
   badge.title = status.geminiConfigured ? 'Gemini configured' : 'Gemini not configured';
   badge.classList.toggle('off',!status.geminiConfigured);
+  document.querySelector('#topbar-avatar-dot')?.classList.toggle('is-off', !status.geminiConfigured);
   await refresh();
 } catch (error) {
   content.setAttribute('aria-busy','false');
@@ -1406,8 +1414,26 @@ function runCommandAt(idx) {
   cmdDialog.close();
   item.run();
 }
-document.querySelector('#about-trigger')?.addEventListener('click', () => navigate('home'));
-cmdTrigger?.addEventListener('click', openCommandPalette);
+const topbarMenuWrap = document.querySelector('#topbar-menu-wrap');
+const topbarMenuBtn = document.querySelector('#topbar-menu-btn');
+const topbarPopover = document.querySelector('#topbar-popover');
+function setTopbarMenu(open) {
+  if (!topbarPopover || !topbarMenuBtn) return;
+  topbarPopover.hidden = !open;
+  topbarMenuBtn.setAttribute('aria-expanded', String(open));
+  topbarMenuBtn.setAttribute('aria-label', open ? 'Close workspace menu' : 'Open workspace menu');
+}
+topbarMenuBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  setTopbarMenu(Boolean(topbarPopover?.hidden));
+});
+document.addEventListener('click', (e) => {
+  if (topbarPopover && !topbarPopover.hidden && !topbarMenuWrap?.contains(e.target)) {
+    setTopbarMenu(false);
+  }
+});
+document.querySelector('#about-trigger')?.addEventListener('click', () => { setTopbarMenu(false); navigate('home'); });
+cmdTrigger?.addEventListener('click', () => { setTopbarMenu(false); openCommandPalette(); });
 cmdInput?.addEventListener('input', () => { cmdIndex = 0; renderCommands(); });
 cmdInput?.addEventListener('keydown', e => {
   if (e.key === 'ArrowDown') { e.preventDefault(); if (cmdItems.length) { cmdIndex = (cmdIndex + 1) % cmdItems.length; renderCommands(); } }
@@ -1423,8 +1449,14 @@ detail?.addEventListener('click', e => { if (e.target === detail) detail.close()
 editor?.addEventListener('click', e => { if (e.target === editor) editor.close(); });
 projectEditor?.addEventListener('click', e => { if (e.target === projectEditor) projectEditor.close(); });
 window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && topbarPopover && !topbarPopover.hidden) {
+    setTopbarMenu(false);
+    topbarMenuBtn?.focus();
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
+    setTopbarMenu(false);
     if (cmdDialog?.open) cmdDialog.close();
     else openCommandPalette();
   }

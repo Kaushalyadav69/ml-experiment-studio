@@ -51,32 +51,67 @@
           </button>
           <div class="breadcrumbs"><span data-icon="folder"></span><span>Workspace</span><b>›</b><strong id="breadcrumb">Dashboard</strong></div>
         </div>
-        <div class="topbar-actions">
-          <button class="cmd-trigger about-trigger" id="about-trigger" type="button" aria-label="About overview" title="About overview">
-            <span>About</span>
-          </button>
-          <button class="cmd-trigger" id="cmd-trigger" type="button" aria-label="Quick search (Ctrl+K)" title="Quick search (Ctrl+K)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            <span>Quick search</span>
-            <kbd>Ctrl K</kbd>
-          </button>
-          <span id="ai-status" class="status"><i></i> Checking Gemini</span>
-          <button class="theme-toggle eclipse-toggle" id="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">
-            <span class="eclipse-track" aria-hidden="true">
-              <span class="eclipse-label eclipse-label-dark">Dark</span>
-              <span class="eclipse-label eclipse-label-light">Light</span>
-            </span>
-            <span class="eclipse-thumb" aria-hidden="true">
-              <span class="eclipse-corona"></span>
-              <span class="eclipse-rays"></span>
-              <span class="eclipse-disc"></span>
-              <span class="eclipse-shadow"></span>
-            </span>
-          </button>
-          <button class="sign-out-button" id="sign-out" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17v3H4V4h6v3M9 12h12m-4-4 4 4-4 4"/></svg>
-            <span>Sign out</span>
-          </button>
+        <div class="topbar-actions" id="topbar-menu-wrap">
+          <div class="topbar-menu-wrap">
+            <button class="topbar-menu-btn" id="topbar-menu-btn" type="button" aria-label="Open workspace menu" aria-expanded="false" aria-controls="topbar-popover">
+              <svg class="ico-bars" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h16"/>
+              </svg>
+              <svg class="ico-close" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+            <div class="topbar-avatar" id="topbar-avatar" title="Workspace status">
+              <span>ML</span>
+              <i class="topbar-avatar-dot" id="topbar-avatar-dot" aria-hidden="true"></i>
+            </div>
+
+            <div class="topbar-popover" id="topbar-popover" role="menu" hidden>
+              <button class="pop-item" id="cmd-trigger" type="button" role="menuitem" aria-label="Quick search (Ctrl+K)">
+                <span class="pop-item-main">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                  <span>Quick search</span>
+                </span>
+                <kbd>Ctrl K</kbd>
+              </button>
+
+              <button class="pop-item" id="about-trigger" type="button" role="menuitem" aria-label="About overview">
+                <span class="pop-item-main">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+                  <span>About</span>
+                </span>
+              </button>
+
+              <div class="pop-status-row" role="status">
+                <span id="ai-status" class="status"><i></i> Checking Gemini</span>
+              </div>
+
+              <div class="pop-sep" role="separator"></div>
+
+              <div class="pop-appearance">
+                <span class="pop-label">Appearance</span>
+                <div class="appearance-switch" id="theme-toggle" role="group" aria-label="Switch color theme">
+                  <button type="button" class="app-opt" data-theme-pick="light" aria-pressed="false">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                    <span>Light</span>
+                  </button>
+                  <button type="button" class="app-opt" data-theme-pick="dark" aria-pressed="true">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    <span>Dark</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="pop-sep" role="separator"></div>
+
+              <button class="pop-item pop-signout" id="sign-out" type="button" role="menuitem">
+                <span class="pop-item-main">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17v3H4V4h6v3M9 12h12m-4-4 4 4-4 4"/></svg>
+                  <span>Sign out</span>
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
         <div id="scroll-progress" class="scroll-progress" hidden aria-hidden="true">
           <div class="scroll-progress-track">
