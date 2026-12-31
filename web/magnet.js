@@ -1595,7 +1595,7 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
             <div class="es-viz-head">
               <div>
                 <h3>1 · Real-Time 3D Neural Training Curve (Auto-Animating)</h3>
-                <p>Watch accuracy climb (Cyan → Emerald) while training loss drops (Magenta → Violet) across 40 epochs in 3D perspective.</p>
+                <p>Watch accuracy climb while training loss drops smoothly across 40 epochs in 3D perspective.</p>
               </div>
               <div class="es-viz-actions">
                 <span class="es-example-badge">Example Data</span>
@@ -2038,7 +2038,7 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
   }, 2600);
   cleanups.push(() => clearInterval(flowTimer));
 
-  // 1. Real-Time 3D Training Curve Canvas
+  // 1. Real-Time 3D Training Curve Canvas (Cinematic Slow Sweep)
   const trainCanvas = root.querySelector('.es-3d-training');
   const trainTip = root.querySelector('#es-3d-train-tip');
   const trainAutoBtn = root.querySelector('#es-train-auto');
@@ -2047,9 +2047,11 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     const tCtx = trainCanvas.getContext('2d');
     let tw = 0, th = 0, tRaf = 0;
     let isTrainActive = () => !document.hidden;
-    let epochProgress = reduceMotion.matches ? 40 : 6;
+    let epochProgress = reduceMotion.matches ? 40 : 4;
     let trainAuto = !reduceMotion.matches;
     let hoverEpoch = -1;
+    let lastNow = performance.now();
+    let camTargetX = 0, camTargetY = 0, camX = 0, camY = 0;
 
     const totalEpochs = 40;
     const accCurve = Array.from({ length: totalEpochs }, (_, i) => 0.48 + 0.46 * (1 - Math.exp(-i / 10)) + Math.sin(i * 0.7) * 0.012);
@@ -2066,9 +2068,13 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     resizeTrain();
     window.addEventListener('resize', resizeTrain, { passive: true });
 
-    trainRerunBtn?.addEventListener('click', () => { epochProgress = 1; });
+    trainRerunBtn?.addEventListener('click', () => {
+      epochProgress = 1;
+      lastNow = performance.now();
+    });
     trainAutoBtn?.addEventListener('click', () => {
       trainAuto = !trainAuto;
+      lastNow = performance.now();
       trainAutoBtn.setAttribute('aria-pressed', String(trainAuto));
       trainAutoBtn.textContent = trainAuto ? 'Auto-Loop: ON' : 'Auto-Loop: PAUSED';
     });
@@ -2076,6 +2082,9 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     const onTrainMove = e => {
       const r = trainCanvas.getBoundingClientRect();
       const nx = Math.max(0, Math.min(1, (e.clientX - r.left - 56) / Math.max(1, r.width - 112)));
+      const ny = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height)));
+      camTargetX = (nx - 0.5) * 2;
+      camTargetY = (ny - 0.5) * 2;
       hoverEpoch = Math.min(totalEpochs - 1, Math.max(0, Math.round(nx * (totalEpochs - 1))));
       if (trainTip) {
         trainTip.textContent = `Epoch ${hoverEpoch + 1}/40 · Accuracy: ${(accCurve[hoverEpoch] * 100).toFixed(1)}% · Loss: ${lossCurve[hoverEpoch].toFixed(3)}`;
@@ -2083,29 +2092,63 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     };
     const onTrainLeave = () => {
       hoverEpoch = -1;
+      camTargetX = 0;
+      camTargetY = 0;
       if (trainTip) trainTip.textContent = 'Hover along the 3D curves to inspect exact Epoch, Loss, and Accuracy';
     };
     trainCanvas.addEventListener('pointermove', onTrainMove, { passive: true });
     trainCanvas.addEventListener('pointerleave', onTrainLeave, { passive: true });
 
+    const drawSmoothPath = (pts) => {
+      tCtx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const mx = (pts[i][0] + pts[i + 1][0]) * 0.5;
+        const my = (pts[i][1] + pts[i + 1][1]) * 0.5;
+        tCtx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+      }
+      const last = pts[pts.length - 1];
+      tCtx.lineTo(last[0], last[1]);
+    };
+
     const drawTrain = now => {
       tRaf = 0;
       if (!trainCanvas.isConnected) return;
+      const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+      lastNow = now;
+
       if (isTrainActive()) {
         tCtx.clearRect(0, 0, tw, th);
-        const hueWave = (now * 0.04) % 360;
-        if (trainAuto && !reduceMotion.matches) {
-          epochProgress += 0.24;
-          if (epochProgress > totalEpochs + 14) epochProgress = 2;
-        }
-        const activeCount = Math.min(totalEpochs, Math.max(2, Math.floor(epochProgress)));
 
-        const left = 56, right = tw - 52, bottom = th - 40, top = 36;
-        const depthX = 24, depthY = -18;
+        // ~3.6 epochs/sec => smooth ~11s sweep + gentle hold & cinematic dissolve before loop
+        const cycleEnd = totalEpochs + 12;
+        if (trainAuto && !reduceMotion.matches) {
+          epochProgress += dt * 3.6;
+          if (epochProgress > cycleEnd) epochProgress = 1;
+        }
+
+        const loopFade = epochProgress > totalEpochs + 7
+          ? Math.max(0, 1 - (epochProgress - (totalEpochs + 7)) / 5)
+          : Math.min(1, epochProgress / 2.2);
+
+        const clampedProg = Math.min(totalEpochs - 1, Math.max(1, epochProgress));
+        const baseIdx = Math.floor(clampedProg);
+        const frac = clampedProg - baseIdx;
+
+        // Subtle cinematic camera breathing + pointer parallax
+        camX += (camTargetX - camX) * 0.05;
+        camY += (camTargetY - camY) * 0.05;
+        const driftX = reduceMotion.matches ? 0 : Math.sin(now * 0.00045) * 4 + camX * 8;
+        const driftY = reduceMotion.matches ? 0 : Math.cos(now * 0.00038) * 2.5 + camY * 5;
+
+        const left = 56, right = tw - 66, bottom = th - 38, top = 40;
+        const depthX = 28 + driftX, depthY = -20 + driftY;
         const spanW = right - left, spanH = bottom - top;
 
-        // 3D Back Grid Wall
-        tCtx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        tCtx.save();
+        tCtx.globalAlpha = 0.25 + 0.75 * loopFade;
+
+        // Architectural 3D grid wall + floor plane
+        tCtx.strokeStyle = 'rgba(242, 239, 233, 0.10)';
         tCtx.lineWidth = 1;
         for (let g = 0; g <= 4; g++) {
           const y = bottom - (g / 4) * spanH;
@@ -2119,8 +2162,10 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           tCtx.lineTo(left + depthX, y + depthY);
           tCtx.stroke();
         }
-        // Floor plane
-        tCtx.fillStyle = 'rgba(124, 92, 255, 0.06)';
+        const floorG = tCtx.createLinearGradient(left, bottom, left + depthX, bottom + depthY);
+        floorG.addColorStop(0, 'rgba(229, 169, 76, 0.09)');
+        floorG.addColorStop(1, 'rgba(107, 196, 156, 0.03)');
+        tCtx.fillStyle = floorG;
         tCtx.beginPath();
         tCtx.moveTo(left, bottom);
         tCtx.lineTo(left + depthX, bottom + depthY);
@@ -2129,71 +2174,107 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
         tCtx.closePath();
         tCtx.fill();
 
-        const draw3DRibbon = (values, zOff, hueStart, hueEnd, label) => {
+        const draw3DRibbon = (values, zOff, cStart, cMid, cEnd, label) => {
           const ox = depthX * zOff, oy = depthY * zOff;
           const pts = [];
-          for (let i = 0; i < activeCount; i++) {
+          for (let i = 0; i <= baseIdx; i++) {
             const x = left + (i / (totalEpochs - 1)) * spanW + ox;
             const y = bottom - values[i] * spanH + oy;
             pts.push([x, y]);
           }
-          // Ribbon drop fill
-          const fillG = tCtx.createLinearGradient(left + ox, top + oy, right + ox, bottom + oy);
-          fillG.addColorStop(0, `hsla(${hueStart}, 90%, 62%, 0.28)`);
-          fillG.addColorStop(1, `hsla(${hueEnd}, 90%, 58%, 0.04)`);
+          if (frac > 0.001 && baseIdx < totalEpochs - 1) {
+            const nextV = values[baseIdx] + (values[baseIdx + 1] - values[baseIdx]) * frac;
+            const nextX = left + ((baseIdx + frac) / (totalEpochs - 1)) * spanW + ox;
+            const nextY = bottom - nextV * spanH + oy;
+            pts.push([nextX, nextY]);
+          }
+          if (pts.length < 2) return;
+
+          // Volumetric area wash
+          const fillG = tCtx.createLinearGradient(0, top + oy, 0, bottom + oy);
+          fillG.addColorStop(0, cMid.replace('ALPHA', '0.26'));
+          fillG.addColorStop(1, cEnd.replace('ALPHA', '0.02'));
           tCtx.fillStyle = fillG;
           tCtx.beginPath();
           tCtx.moveTo(pts[0][0], bottom + oy);
-          for (const [x, y] of pts) tCtx.lineTo(x, y);
+          drawSmoothPath(pts);
           tCtx.lineTo(pts[pts.length - 1][0], bottom + oy);
           tCtx.closePath();
           tCtx.fill();
 
-          // 3D Extruded shadow edge
-          tCtx.strokeStyle = `hsla(${hueEnd}, 85%, 45%, 0.45)`;
-          tCtx.lineWidth = 4;
-          tCtx.beginPath();
-          for (let i = 0; i < pts.length; i++) {
-            i === 0 ? tCtx.moveTo(pts[i][0] + 6, pts[i][1] - 4) : tCtx.lineTo(pts[i][0] + 6, pts[i][1] - 4);
-          }
-          tCtx.stroke();
-
-          // Main Neon Curve
-          const lineG = tCtx.createLinearGradient(left + ox, 0, right + ox, 0);
-          lineG.addColorStop(0, `hsl(${hueStart}, 92%, 66%)`);
-          lineG.addColorStop(1, `hsl(${hueEnd}, 95%, 64%)`);
-          tCtx.strokeStyle = lineG;
-          tCtx.lineWidth = 3;
+          // Soft 3D extruded depth rim
+          tCtx.strokeStyle = cEnd.replace('ALPHA', '0.28');
+          tCtx.lineWidth = 5;
           tCtx.lineCap = 'round';
           tCtx.beginPath();
-          for (let i = 0; i < pts.length; i++) {
-            i === 0 ? tCtx.moveTo(pts[i][0], pts[i][1]) : tCtx.lineTo(pts[i][0], pts[i][1]);
-          }
+          drawSmoothPath(pts.map(([px, py]) => [px + 5, py - 3]));
           tCtx.stroke();
 
-          // Leading pulse orb
+          // Ambient outer bloom pass
+          const lineG = tCtx.createLinearGradient(left + ox, 0, right + ox, 0);
+          lineG.addColorStop(0, cStart);
+          lineG.addColorStop(0.55, cMid.replace('ALPHA', '1'));
+          lineG.addColorStop(1, cEnd.replace('ALPHA', '1'));
+
+          tCtx.save();
+          tCtx.strokeStyle = cEnd.replace('ALPHA', '0.32');
+          tCtx.lineWidth = 7;
+          tCtx.lineCap = 'round';
+          tCtx.beginPath();
+          drawSmoothPath(pts);
+          tCtx.stroke();
+          tCtx.restore();
+
+          // Crisp luminous core curve
+          tCtx.strokeStyle = lineG;
+          tCtx.lineWidth = 2.6;
+          tCtx.lineCap = 'round';
+          tCtx.beginPath();
+          drawSmoothPath(pts);
+          tCtx.stroke();
+
+          // Vertical floor laser drop from leading tip
           const [lx, ly] = pts[pts.length - 1];
-          const orb = tCtx.createRadialGradient(lx, ly, 1, lx, ly, 13);
-          orb.addColorStop(0, '#FFFFFF');
-          orb.addColorStop(0.45, `hsl(${hueEnd}, 95%, 64%)`);
+          const laserG = tCtx.createLinearGradient(lx, ly, lx, bottom + oy);
+          laserG.addColorStop(0, cEnd.replace('ALPHA', '0.45'));
+          laserG.addColorStop(1, cEnd.replace('ALPHA', '0'));
+          tCtx.strokeStyle = laserG;
+          tCtx.lineWidth = 1;
+          tCtx.beginPath();
+          tCtx.moveTo(lx, ly);
+          tCtx.lineTo(lx, bottom + oy);
+          tCtx.stroke();
+
+          // Pulsing cinematic orb at leading edge
+          const pulse = 1 + (reduceMotion.matches ? 0 : Math.sin(now * 0.0035) * 0.18);
+          const orb = tCtx.createRadialGradient(lx, ly, 1, lx, ly, 15 * pulse);
+          orb.addColorStop(0, '#FFFDF8');
+          orb.addColorStop(0.35, cEnd.replace('ALPHA', '0.9'));
           orb.addColorStop(1, 'rgba(0,0,0,0)');
           tCtx.fillStyle = orb;
           tCtx.beginPath();
-          tCtx.arc(lx, ly, 13, 0, Math.PI * 2);
+          tCtx.arc(lx, ly, 15 * pulse, 0, Math.PI * 2);
           tCtx.fill();
 
-          tCtx.fillStyle = '#F5F7FA';
+          tCtx.fillStyle = '#F2EFE9';
           tCtx.font = '600 11px Inter, sans-serif';
           tCtx.textAlign = 'left';
-          tCtx.fillText(label, lx + 8, ly + 4);
+          tCtx.fillText(label, lx + 11, ly + 4);
         };
 
-        draw3DRibbon(lossCurve, 0.85, (320 + hueWave * 0.2) % 360, (265 + hueWave * 0.2) % 360, 'Loss');
-        draw3DRibbon(accCurve, 0.15, (195 + hueWave * 0.2) % 360, (148 + hueWave * 0.2) % 360, 'Accuracy');
+        draw3DRibbon(lossCurve, 0.85, '#E67D62', 'rgba(230, 143, 117, ALPHA)', 'rgba(229, 169, 76, ALPHA)', 'Loss');
+        draw3DRibbon(accCurve, 0.15, '#F2D79C', 'rgba(182, 214, 152, ALPHA)', 'rgba(107, 196, 156, ALPHA)', 'Accuracy');
+
+        // Film-grade Epoch HUD top-left inside scene
+        const dispEpoch = Math.min(totalEpochs, Math.round(clampedProg + 1));
+        tCtx.fillStyle = 'rgba(242, 239, 233, 0.62)';
+        tCtx.font = '600 10.5px "IBM Plex Mono", ui-monospace, monospace';
+        tCtx.textAlign = 'left';
+        tCtx.fillText(`EPOCH ${String(dispEpoch).padStart(2, '0')} / ${totalEpochs}`, left + depthX, 18);
 
         if (hoverEpoch >= 0) {
           const hx = left + (hoverEpoch / (totalEpochs - 1)) * spanW;
-          tCtx.strokeStyle = 'rgba(255,255,255,0.28)';
+          tCtx.strokeStyle = 'rgba(242, 215, 156, 0.35)';
           tCtx.setLineDash([4, 4]);
           tCtx.beginPath();
           tCtx.moveTo(hx, top - 6);
@@ -2201,10 +2282,14 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           tCtx.stroke();
           tCtx.setLineDash([]);
         }
+        tCtx.restore();
       }
       if (!reduceMotion.matches && isTrainActive()) tRaf = requestAnimationFrame(drawTrain);
     };
-    isTrainActive = observeCanvas(trainCanvas, () => { if (!tRaf && !reduceMotion.matches) tRaf = requestAnimationFrame(drawTrain); });
+    isTrainActive = observeCanvas(trainCanvas, () => {
+      lastNow = performance.now();
+      if (!tRaf && !reduceMotion.matches) tRaf = requestAnimationFrame(drawTrain);
+    });
     tRaf = requestAnimationFrame(drawTrain);
     cleanups.push(() => {
       cancelAnimationFrame(tRaf);
