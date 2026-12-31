@@ -281,23 +281,24 @@ const HOME_CSS = `
   z-index: 0;
   opacity: 0.55;
 }
-.es-home > *:not(.es-bg-neural) { position: relative; z-index: 1; }
+.es-hero, .es-wrap { position: relative; z-index: 2; }
 
-/* Sticky Section Nav & Chromatic Progress Hairline */
+/* Sticky Section Nav & Sliding Spring Pill */
 .es-home-bar {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 24;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
   padding: 12px clamp(18px, 3vw, 36px);
-  background: rgba(7, 9, 17, 0.84);
+  background: rgba(7, 9, 17, 0.88);
   backdrop-filter: blur(20px) saturate(175%);
   -webkit-backdrop-filter: blur(20px) saturate(175%);
   border-bottom: 1px solid var(--h-border);
   border-radius: 22px 22px 0 0;
+  box-shadow: 0 10px 28px rgba(2, 6, 18, 0.28);
 }
 .es-home-brand {
   display: inline-flex;
@@ -318,30 +319,80 @@ const HOME_CSS = `
   box-shadow: 0 0 14px rgba(34, 211, 238, 0.72);
 }
 .es-home-nav {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(148, 163, 184, 0.12);
   overflow-x: auto;
   scrollbar-width: none;
 }
 .es-home-nav::-webkit-scrollbar { display: none; }
+.es-nav-pill {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  height: calc(100% - 8px);
+  border-radius: 999px;
+  background: linear-gradient(120deg, rgba(99, 102, 241, 0.34), rgba(34, 211, 238, 0.24));
+  border: 1px solid rgba(34, 211, 238, 0.52);
+  box-shadow: 0 6px 20px rgba(34, 211, 238, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
 .es-home-nav button {
+  position: relative;
+  z-index: 1;
   border: 1px solid transparent;
   background: transparent;
   color: var(--h-muted);
   font: inherit;
   font-size: 12.5px;
-  font-weight: 550;
-  padding: 6px 12px;
+  font-weight: 560;
+  padding: 7px 14px;
   border-radius: 999px;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+  transition: color 0.2s ease, transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), text-shadow 0.2s ease;
 }
-.es-home-nav button:hover, .es-home-nav button.is-active {
+.es-home-nav button::after {
+  content: "";
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--h-violet), var(--h-cyan));
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+.es-home-nav button:hover {
   color: var(--h-ink);
-  background: linear-gradient(120deg, rgba(124, 92, 255, 0.2), rgba(34, 211, 238, 0.16));
-  border-color: rgba(34, 211, 238, 0.36);
+  transform: translateY(-2px) scale(1.04);
+}
+.es-home-nav button:hover::after {
+  transform: scaleX(0.8);
+  opacity: 0.75;
+}
+.es-home-nav button.is-active {
+  color: #FFFFFF;
+  font-weight: 650;
+  text-shadow: 0 0 12px rgba(34, 211, 238, 0.45);
+}
+.es-home-nav button.is-active::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+.es-home-nav button:active {
+  transform: scale(0.95) !important;
 }
 .es-home-progress {
   position: absolute;
@@ -370,6 +421,7 @@ const HOME_CSS = `
 }
 .es-section {
   padding-top: clamp(48px, 6vw, 78px);
+  scroll-margin-top: 144px;
 }
 .es-kicker {
   display: inline-flex;
@@ -504,8 +556,8 @@ const HOME_CSS = `
   margin: 0 0 16px;
 }
 .es-hero h1 span {
-  background: linear-gradient(105deg, #F8FAFC 5%, #C4B5FD 34%, var(--h-cyan) 64%, #F472B6 92%);
-  background-size: 220% 220%;
+  background: linear-gradient(108deg, var(--h-ink) 8%, #818CF8 50%, var(--h-cyan) 96%);
+  background-size: 200% 200%;
   animation: es-gradient-pan 7s ease infinite;
   -webkit-background-clip: text;
   background-clip: text;
@@ -1071,6 +1123,102 @@ const HOME_CSS = `
 }
 .es-reveal.is-in { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 
+/* Unified Light Mode Synchronization */
+:root[data-theme="light"] .es-home {
+  --h-bg: #F4F7FB;
+  --h-surface: rgba(255, 255, 255, 0.90);
+  --h-surface-solid: #FFFFFF;
+  --h-ink: #0F172A;
+  --h-muted: #475569;
+  --h-violet: #4F46E5;
+  --h-violet-hover: #4338CA;
+  --h-cyan: #0EA5E9;
+  --h-mint: #10B981;
+  --h-border: rgba(15, 23, 42, 0.10);
+  box-shadow: 0 20px 54px rgba(15, 23, 42, 0.08);
+}
+:root[data-theme="light"] .es-home::before {
+  background:
+    radial-gradient(ellipse 48% 52% at 18% 18%, rgba(79, 70, 229, 0.10), transparent 68%),
+    radial-gradient(ellipse 42% 46% at 82% 14%, rgba(14, 165, 233, 0.09), transparent 66%);
+}
+:root[data-theme="light"] .es-home-bar {
+  background: rgba(244, 247, 251, 0.90);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+:root[data-theme="light"] .es-home-nav {
+  background: rgba(15, 23, 42, 0.04);
+  border-color: rgba(15, 23, 42, 0.08);
+}
+:root[data-theme="light"] .es-nav-pill {
+  background: linear-gradient(120deg, rgba(79, 70, 229, 0.16), rgba(14, 165, 233, 0.14));
+  border-color: rgba(79, 70, 229, 0.36);
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.14);
+}
+:root[data-theme="light"] .es-home-nav button.is-active {
+  color: #3730A3;
+  text-shadow: none;
+}
+:root[data-theme="light"] .es-kicker {
+  color: #4338CA;
+  background: rgba(79, 70, 229, 0.08);
+  border-color: rgba(79, 70, 229, 0.22);
+}
+:root[data-theme="light"] .es-example-badge {
+  color: #0284C7;
+  background: rgba(14, 165, 233, 0.10);
+  border-color: rgba(14, 165, 233, 0.24);
+}
+:root[data-theme="light"] .es-btn-ghost {
+  background: rgba(15, 23, 42, 0.04);
+  color: #0F172A;
+}
+:root[data-theme="light"] .es-btn-auto {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.12);
+}
+:root[data-theme="light"] .es-card,
+:root[data-theme="light"] .es-flow-step {
+  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+:root[data-theme="light"] .es-3d-card {
+  background: linear-gradient(155deg, #FFFFFF, #F1F5F9);
+}
+:root[data-theme="light"] .es-chip {
+  background: rgba(79, 70, 229, 0.08);
+  color: #4338CA;
+  border-color: rgba(79, 70, 229, 0.20);
+}
+:root[data-theme="light"] .es-example-banner {
+  background: linear-gradient(125deg, rgba(79, 70, 229, 0.08), rgba(14, 165, 233, 0.06) 55%, #FFFFFF);
+}
+:root[data-theme="light"] .es-mini-run,
+:root[data-theme="light"] .es-metric-box,
+:root[data-theme="light"] .es-proj-row,
+:root[data-theme="light"] .es-proj-tabs button {
+  background: #F8FAFC;
+}
+:root[data-theme="light"] .es-flow-step.is-active {
+  background: linear-gradient(150deg, rgba(79, 70, 229, 0.10), rgba(14, 165, 233, 0.08) 55%, #FFFFFF);
+}
+:root[data-theme="light"] .es-flow-num {
+  background: rgba(79, 70, 229, 0.12);
+  color: #4338CA;
+}
+:root[data-theme="light"] .es-doc-box {
+  background: linear-gradient(155deg, #FFFFFF, #F8FAFC);
+}
+:root[data-theme="light"] .es-doc-box pre { color: #3730A3; }
+:root[data-theme="light"] .es-cta-card {
+  background: linear-gradient(125deg, rgba(79, 70, 229, 0.10), rgba(14, 165, 233, 0.08) 55%, #FFFFFF);
+}
+:root[data-theme="light"] .es-nn-hud,
+:root[data-theme="light"] .es-nn-pill,
+:root[data-theme="light"] .es-nn-float {
+  color: #F1F5F9;
+}
+:root[data-theme="light"] .es-canvas-box .es-seg { background: rgba(7, 9, 17, 0.88); }
+
 @media (max-width: 1020px) {
   .es-hero, .es-example-banner, .es-viz-grid, .es-grid-2, .es-3d-graphs-split, .es-metrics-split { grid-template-columns: 1fr; }
   .es-nn-stage { min-height: 440px; }
@@ -1152,6 +1300,7 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     <div class="es-home-bar">
       <div class="es-home-brand"><i></i><span>Experiment Studio</span></div>
       <nav class="es-home-nav" aria-label="About sections">
+        <span class="es-nav-pill" aria-hidden="true"></span>
         <button type="button" data-jump="#es-about">What is it</button>
         <button type="button" data-jump="#es-how">How it works</button>
         <button type="button" data-jump="#es-visualizations">3D Visuals</button>
@@ -1496,22 +1645,80 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
   </div>`;
 
   const root = container.querySelector('.es-home');
+  const homeBar = root.querySelector('.es-home-bar');
+  const homeNav = root.querySelector('.es-home-nav');
+  const navPill = root.querySelector('.es-nav-pill');
   const progressFill = root.querySelector('.es-home-progress-fill');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const cleanups = [];
 
+  const sections = [...root.querySelectorAll('.es-section[id]')];
+  const navBtns = [...root.querySelectorAll('.es-home-nav button[data-jump]')];
+  let activeJumpId = sections[0]?.id || 'es-about';
+  let lockScrollSpyUntil = 0;
+
+  const moveNavPill = btn => {
+    if (!navPill || !homeNav || !btn || !btn.offsetWidth) {
+      if (navPill) navPill.style.opacity = '0';
+      return;
+    }
+    const x = btn.offsetLeft - homeNav.scrollLeft;
+    navPill.style.opacity = '1';
+    navPill.style.width = `${btn.offsetWidth.toFixed(1)}px`;
+    navPill.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+  };
+
+  const setActiveNav = id => {
+    if (!id) return;
+    activeJumpId = id;
+    let activeBtn = null;
+    for (const b of navBtns) {
+      const match = b.dataset.jump === '#' + id;
+      b.classList.toggle('is-active', match);
+      if (match) activeBtn = b;
+    }
+    moveNavPill(activeBtn);
+  };
+
+  const getStickyBottom = () => {
+    const barRect = homeBar?.getBoundingClientRect();
+    if (barRect && barRect.height > 0) return barRect.bottom + 14;
+    return 130;
+  };
+
   root.addEventListener('click', event => {
     const jump = event.target.closest('[data-jump]');
     if (jump) {
-      root.querySelector(jump.dataset.jump)?.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+      const target = root.querySelector(jump.dataset.jump);
+      if (target) {
+        target.classList.add('is-in');
+        const id = target.id || jump.dataset.jump.slice(1);
+        setActiveNav(id);
+        lockScrollSpyUntil = performance.now() + 750;
+        const y = Math.max(0, target.getBoundingClientRect().top + window.scrollY - getStickyBottom());
+        window.scrollTo({ top: y, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+      }
       return;
     }
     if (event.target.closest('[data-home-open]')) { onOpenWorkspace?.(); return; }
     if (event.target.closest('[data-home-demos]')) {
       if (onExploreDemos) onExploreDemos();
-      else root.querySelector('#es-visualizations')?.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+      else {
+        const viz = root.querySelector('#es-visualizations');
+        if (viz) {
+          viz.classList.add('is-in');
+          const y = Math.max(0, viz.getBoundingClientRect().top + window.scrollY - getStickyBottom());
+          window.scrollTo({ top: y, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+        }
+      }
     }
   });
+
+  if (!reduceMotion.matches) {
+    navBtns.forEach(btn => cleanups.push(attachMagnet(btn, { padding: 36, magnetStrength: 3.4, maxOffset: 6, scale: 1.04 })));
+    const openTopBtn = homeBar?.querySelector('.es-btn-primary');
+    if (openTopBtn) cleanups.push(attachMagnet(openTopBtn, { padding: 48, magnetStrength: 2.8, maxOffset: 8, scale: 1.04 }));
+  }
 
   // Pointer chromatic spotlight on cards
   const onCardPointer = e => {
@@ -1525,19 +1732,28 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
   cleanups.push(() => root.removeEventListener('pointermove', onCardPointer));
 
   // Scroll progress & section highlights
-  const sections = [...root.querySelectorAll('.es-section[id]')];
-  const navBtns = [...root.querySelectorAll('.es-home-nav button[data-jump]')];
   const onScroll = () => {
     const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     const p = Math.min(1, Math.max(0, window.scrollY / max));
     if (progressFill) progressFill.style.transform = `scaleX(${p.toFixed(4)})`;
-    let current = sections[0]?.id;
-    for (const s of sections) if (s.getBoundingClientRect().top <= 160) current = s.id;
-    for (const b of navBtns) b.classList.toggle('is-active', b.dataset.jump === '#' + current);
+    if (performance.now() >= lockScrollSpyUntil) {
+      const cut = getStickyBottom() + 48;
+      let current = sections[0]?.id;
+      for (const s of sections) if (s.getBoundingClientRect().top <= cut) current = s.id;
+      if (current && current !== activeJumpId) setActiveNav(current);
+      else if (!navPill.style.width) setActiveNav(current);
+    }
   };
+  const onNavResize = () => setActiveNav(activeJumpId);
   window.addEventListener('scroll', onScroll, { passive: true });
-  cleanups.push(() => window.removeEventListener('scroll', onScroll));
-  onScroll();
+  window.addEventListener('resize', onNavResize, { passive: true });
+  homeNav?.addEventListener('scroll', onNavResize, { passive: true });
+  cleanups.push(() => {
+    window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('resize', onNavResize);
+    homeNav?.removeEventListener('scroll', onNavResize);
+  });
+  requestAnimationFrame(() => onScroll());
 
   if ('IntersectionObserver' in window && !reduceMotion.matches) {
     const io = new IntersectionObserver(entries => {
@@ -1548,6 +1764,35 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
   } else {
     root.querySelectorAll('.es-reveal').forEach(el => el.classList.add('is-in'));
   }
+
+  // Shared off-screen pause controller so hidden or scrolled-away 3D canvases consume 0% GPU/CPU
+  const visState = new WeakMap();
+  const visCallbacks = new WeakMap();
+  const canvasIo = ('IntersectionObserver' in window) ? new IntersectionObserver(entries => {
+    for (const e of entries) {
+      const prev = visState.get(e.target);
+      visState.set(e.target, e.isIntersecting);
+      if (e.isIntersecting && prev === false) visCallbacks.get(e.target)?.();
+    }
+  }, { rootMargin: '120px 0px' }) : null;
+  const observeCanvas = (el, onResume) => {
+    if (!el) return () => true;
+    visState.set(el, true);
+    if (onResume) visCallbacks.set(el, onResume);
+    canvasIo?.observe(el);
+    return () => (visState.get(el) !== false) && !document.hidden;
+  };
+  const onDocVis = () => {
+    if (document.hidden || reduceMotion.matches) return;
+    root.querySelectorAll('canvas').forEach(c => {
+      if (visState.get(c) !== false) visCallbacks.get(c)?.();
+    });
+  };
+  document.addEventListener('visibilitychange', onDocVis);
+  cleanups.push(() => {
+    canvasIo?.disconnect();
+    document.removeEventListener('visibilitychange', onDocVis);
+  });
 
   // Ambient Lower-Page Neural Constellation & Running Color Signals
   const bgCanvas = root.querySelector('.es-bg-neural');
@@ -1662,6 +1907,7 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
   if (trainCanvas) {
     const tCtx = trainCanvas.getContext('2d');
     let tw = 0, th = 0, tRaf = 0;
+    let isTrainActive = () => !document.hidden;
     let epochProgress = reduceMotion.matches ? 40 : 6;
     let trainAuto = !reduceMotion.matches;
     let hoverEpoch = -1;
@@ -1704,8 +1950,9 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     trainCanvas.addEventListener('pointerleave', onTrainLeave, { passive: true });
 
     const drawTrain = now => {
+      tRaf = 0;
       if (!trainCanvas.isConnected) return;
-      if (!document.hidden) {
+      if (isTrainActive()) {
         tCtx.clearRect(0, 0, tw, th);
         const hueWave = (now * 0.04) % 360;
         if (trainAuto && !reduceMotion.matches) {
@@ -1816,8 +2063,9 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           tCtx.setLineDash([]);
         }
       }
-      if (!reduceMotion.matches) tRaf = requestAnimationFrame(drawTrain);
+      if (!reduceMotion.matches && isTrainActive()) tRaf = requestAnimationFrame(drawTrain);
     };
+    isTrainActive = observeCanvas(trainCanvas, () => { if (!tRaf && !reduceMotion.matches) tRaf = requestAnimationFrame(drawTrain); });
     tRaf = requestAnimationFrame(drawTrain);
     cleanups.push(() => {
       cancelAnimationFrame(tRaf);
@@ -1881,6 +2129,7 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
   if (barsCanvas) {
     const bCtx = barsCanvas.getContext('2d');
     let bw = 0, bh = 0, hoveredBar = -1, barRaf = 0;
+    let isBarsActive = () => !document.hidden;
     const heights = [0.2, 0.2, 0.2];
     const barHitRects = [];
     const barSparks = Array.from({ length: 14 }, (_, i) => ({ off: (i * 0.19) % 1, speed: 0.008 + (i % 4) * 0.003 }));
@@ -1923,8 +2172,9 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     }, { passive: true });
 
     const drawBars = now => {
+      barRaf = 0;
       if (!barsCanvas.isConnected) return;
-      if (!document.hidden) {
+      if (isBarsActive()) {
         bCtx.clearRect(0, 0, bw, bh);
         const isRmse = cmpMode === 'rmse';
         const targets = runExamples.map(r => isRmse ? r.rmse / 34000 : r.r2);
@@ -2016,8 +2266,9 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           bCtx.fillText(run.model.split(' ')[0], x + barW * 0.5, base + 22);
         });
       }
-      if (!reduceMotion.matches) barRaf = requestAnimationFrame(drawBars);
+      if (!reduceMotion.matches && isBarsActive()) barRaf = requestAnimationFrame(drawBars);
     };
+    isBarsActive = observeCanvas(barsCanvas, () => { if (!barRaf && !reduceMotion.matches) barRaf = requestAnimationFrame(drawBars); });
     redrawBars = () => { cancelAnimationFrame(barRaf); barRaf = requestAnimationFrame(drawBars); };
     barRaf = requestAnimationFrame(drawBars);
     cleanups.push(() => {
@@ -2042,6 +2293,7 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
   if (surfCanvas) {
     const sCtx = surfCanvas.getContext('2d');
     let sw = 0, sh = 0, sYaw = 0.62, sPitch = 0.52, tYaw = 0.62, tPitch = 0.52, sRaf = 0;
+    let isSurfActive = () => !document.hidden;
 
     const resizeSurf = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -2076,8 +2328,9 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     surfCanvas.addEventListener('pointerleave', onSurfLeave, { passive: true });
 
     const drawSurf = now => {
+      sRaf = 0;
       if (!surfCanvas.isConnected) return;
-      if (!document.hidden) {
+      if (isSurfActive()) {
         sCtx.clearRect(0, 0, sw, sh);
         const wave = reduceMotion.matches ? 0 : now * 0.0018;
         const hueShift = (now * 0.03) % 360;
@@ -2155,8 +2408,9 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           sCtx.fillText('Optimal Peak · 92%', bx + 10, by - 10);
         }
       }
-      if (!reduceMotion.matches) sRaf = requestAnimationFrame(drawSurf);
+      if (!reduceMotion.matches && isSurfActive()) sRaf = requestAnimationFrame(drawSurf);
     };
+    isSurfActive = observeCanvas(surfCanvas, () => { if (!sRaf && !reduceMotion.matches) sRaf = requestAnimationFrame(drawSurf); });
     sRaf = requestAnimationFrame(drawSurf);
     cleanups.push(() => {
       cancelAnimationFrame(sRaf);
@@ -2283,6 +2537,7 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
       };
     });
     let scYaw = 0.45, scPitch = 0.28, stYaw = 0.45, stPitch = 0.28, scW = 0, scH = 0, scRaf = 0;
+    let isScatActive = () => !document.hidden;
 
     const resizeScat = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -2304,8 +2559,9 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     scatCanvas.addEventListener('pointermove', onScatMove, { passive: true });
 
     const drawScat = now => {
+      scRaf = 0;
       if (!scatCanvas.isConnected) return;
-      if (!document.hidden) {
+      if (isScatActive()) {
         scCtx.clearRect(0, 0, scW, scH);
         const auto = reduceMotion.matches ? 0 : now * 0.00042;
         scYaw += (stYaw + auto - scYaw) * 0.06;
@@ -2376,8 +2632,9 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           scCtx.fill();
         }
       }
-      if (!reduceMotion.matches) scRaf = requestAnimationFrame(drawScat);
+      if (!reduceMotion.matches && isScatActive()) scRaf = requestAnimationFrame(drawScat);
     };
+    isScatActive = observeCanvas(scatCanvas, () => { if (!scRaf && !reduceMotion.matches) scRaf = requestAnimationFrame(drawScat); });
     redrawScat = () => { cancelAnimationFrame(scRaf); scRaf = requestAnimationFrame(drawScat); };
     scRaf = requestAnimationFrame(drawScat);
     cleanups.push(() => {
@@ -2490,7 +2747,9 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     });
 
     let yaw = 0.25, pitch = 0.16, targetYaw = 0.25, targetPitch = 0.16;
-    let dragStart = null, cw = 0, ch = 0, rafId = 0;
+    let dragStart = null, cw = 0, ch = 0, rafId = 0, isHeroActive = () => !document.hidden;
+    let fluidSpeed = 0, lastFluidX = 0, lastFluidY = 0;
+    const heroRipples = [];
 
     const onStageDown = e => {
       if (reduceMotion.matches) return;
@@ -2499,8 +2758,14 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     const onStageMove = e => {
       if (reduceMotion.matches) return;
       const r = canvas.getBoundingClientRect();
-      const nx = (e.clientX - r.left) / Math.max(1, r.width) - 0.5;
-      const ny = (e.clientY - r.top) / Math.max(1, r.height) - 0.5;
+      const rx = e.clientX - r.left, ry = e.clientY - r.top;
+      const nx = rx / Math.max(1, r.width) - 0.5;
+      const ny = ry / Math.max(1, r.height) - 0.5;
+      fluidSpeed = Math.min(2, Math.hypot(rx - lastFluidX, ry - lastFluidY) * 0.035);
+      lastFluidX = rx; lastFluidY = ry;
+      if (heroRipples.length < 6 && fluidSpeed > 0.35 && Math.random() < 0.3) {
+        heroRipples.push({ x: nx * 3.5, z: ny * 3.5, r: 0.15, amp: 0.85 });
+      }
       if (dragStart) {
         if (Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y) > 4) dragStart.moved = true;
         targetYaw = dragStart.yaw + (e.clientX - dragStart.x) * 0.008;
@@ -2569,28 +2834,51 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
 
     let lastEpochTick = 0;
     const drawFrame = now => {
+      rafId = 0;
       if (!canvas.isConnected) return;
-      if (!document.hidden) {
+      if (isHeroActive()) {
         ctx.clearRect(0, 0, cw, ch);
         const hueWave = (now * 0.045) % 360;
+        const tFluid = reduceMotion.matches ? 0 : now * 0.0016;
+        fluidSpeed *= 0.94;
+        for (let i = heroRipples.length - 1; i >= 0; i--) {
+          heroRipples[i].r += 0.07;
+          heroRipples[i].amp *= 0.94;
+          if (heroRipples[i].amp < 0.04) heroRipples.splice(i, 1);
+        }
         const autoYaw = reduceMotion.matches ? 0.22 : (autoPulse ? now * 0.00038 : 0);
         yaw += (targetYaw + autoYaw - yaw) * 0.07;
         pitch += (targetPitch - pitch) * 0.07;
 
-        // Perspective holographic cyber-grid floor
-        const floorScroll = reduceMotion.matches ? 0 : (now * 0.0005) % 0.5;
-        ctx.strokeStyle = `hsla(${(hueWave + 190) % 360}, 85%, 62%, 0.14)`;
-        ctx.lineWidth = 1;
+        // Hydrodynamic fluid manifold wave floor responding to cursor forces & ripples
+        const fluidY = (fx, fz) => {
+          let y = 1.38 + Math.sin(fx * 1.9 + tFluid) * Math.cos(fz * 1.7 - tFluid * 0.8) * (0.09 + fluidSpeed * 0.04);
+          for (const rp of heroRipples) {
+            const d = Math.hypot(fx - rp.x, fz - rp.z);
+            y -= Math.sin((d - rp.r) * 5.2) * Math.exp(-Math.abs(d - rp.r) * 1.8) * 0.16 * rp.amp;
+          }
+          return y;
+        };
+        ctx.lineWidth = 1.05;
         for (let gx = -5; gx <= 5; gx++) {
-          const a = project(gx * 0.5, 1.38, -2.0, yaw * 0.35, 0.12);
-          const b = project(gx * 0.5, 1.38, 2.0, yaw * 0.35, 0.12);
-          ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+          ctx.strokeStyle = `hsla(${(hueWave + 190 + gx * 8) % 360}, 88%, 64%, 0.16)`;
+          ctx.beginPath();
+          for (let s = 0; s <= 18; s++) {
+            const fz = -2.0 + (s / 18) * 4.0;
+            const p = project(gx * 0.5, fluidY(gx * 0.5, fz), fz, yaw * 0.35, 0.14);
+            s === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy);
+          }
+          ctx.stroke();
         }
         for (let gz = -4; gz <= 4; gz++) {
-          const z = gz * 0.5 + floorScroll - 0.25;
-          const a = project(-2.5, 1.38, z, yaw * 0.35, 0.12);
-          const b = project(2.5, 1.38, z, yaw * 0.35, 0.12);
-          ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+          ctx.strokeStyle = `hsla(${(hueWave + 220 + gz * 9) % 360}, 85%, 62%, 0.14)`;
+          ctx.beginPath();
+          for (let s = 0; s <= 20; s++) {
+            const fx = -2.5 + (s / 20) * 5.0;
+            const p = project(fx, fluidY(fx, gz * 0.5), gz * 0.5, yaw * 0.35, 0.14);
+            s === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy);
+          }
+          ctx.stroke();
         }
 
         // Chromatic Floor Reflection Pool
@@ -2732,9 +3020,10 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           if (heroAcc) heroAcc.textContent = `${ac}%`;
         }
       }
-      if (!reduceMotion.matches) rafId = requestAnimationFrame(drawFrame);
+      if (!reduceMotion.matches && isHeroActive()) rafId = requestAnimationFrame(drawFrame);
     };
 
+    isHeroActive = observeCanvas(canvas, () => { if (!rafId && !reduceMotion.matches) rafId = requestAnimationFrame(drawFrame); });
     rafId = requestAnimationFrame(drawFrame);
     cleanups.push(() => {
       cancelAnimationFrame(rafId);

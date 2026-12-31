@@ -171,7 +171,7 @@ async function handleSignOut(button) {
     location.replace('/');
   } catch {
     button.disabled=false;
-    alert('Could not sign out. Please try again.');
+    toast('Could not sign out. Please try again.','error');
   }
 }
 document.querySelector('#sign-out')?.addEventListener('click',()=>handleSignOut(document.querySelector('#sign-out')));
@@ -392,53 +392,90 @@ function heading(title, subtitle, action = '') {
   return '<div class="page-heading"><div><div class="eyebrow">ML WORKSPACE</div><h1>' + title + '</h1><p class="sub">' + subtitle + '</p></div>' + action + '</div>';
 }
 function mesh() {
-  const project = (x,y) => {
-    const z = Math.sin(x * 2.6 + y * 2.1) * 17 + Math.cos(x * 3.2 - y * 1.4) * 11;
-    return [205 + (x-y)*78, 122 + (x+y)*28 - z];
-  };
-  const line = (fixed, swap) => Array.from({length:45}, (_,i) => {
-    const t = -1.15 + i / 44 * 2.3;
-    const [x,y] = swap ? project(t,fixed) : project(fixed,t);
-    return (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
-  }).join(' ');
-  let lines = '';
-  for (let i=0;i<19;i++) {
-    const t = -1.15 + i / 18 * 2.3;
-    lines += '<path d="' + line(t,false) + '"/><path d="' + line(t,true) + '"/>';
-  }
-  return '<div class="mesh-art" aria-hidden="true"><canvas class="mesh-canvas" width="440" height="250"></canvas><span class="mesh-label"><i></i> Live model landscape</span></div>';
+  return '<div class="mesh-art"><canvas class="mesh-canvas" width="560" height="250" aria-hidden="true"></canvas><button type="button" class="mesh-label" data-action="cycle-fluid" title="Switch hero fluid state"><i></i><span id="mesh-state-label">Fluid manifold</span></button></div>';
 }
 let meshFrame = null;
+let meshCleanup = null;
 function startLiveMesh(root) {
   if (meshFrame) { cancelAnimationFrame(meshFrame); meshFrame = null; }
+  meshCleanup?.();
+  meshCleanup = null;
   const banner = root.querySelector('.banner');
   const canvas = root.querySelector('.mesh-canvas');
+  const stateLabel = root.querySelector('#mesh-state-label');
   if (!banner || !canvas) return;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
+  const states = [
+    { name: 'Fluid manifold', freq: 2.3, swirl: 1.0, hue0: 245, hue1: 188 },
+    { name: 'Neural streamlines', freq: 3.1, swirl: 1.65, hue0: 215, hue1: 162 },
+    { name: 'Loss turbulence', freq: 1.75, swirl: 2.15, hue0: 272, hue1: 196 }
+  ];
+  let stateIdx = 0, morphFreq = 2.3, morphSwirl = 1.0;
   let targetTiltX = 0, targetTiltY = 0, tiltX = 0, tiltY = 0;
-  let pulseBoost = 0;
+  let cursorSpeed = 0, lastPx = 0, lastPy = 0, bannerVisible = true;
+  const ripples = [];
+  const particles = Array.from({ length: 34 }, (_, i) => ({
+    u: ((i * 37) % 100) / 50 - 1,
+    v: ((i * 61) % 100) / 50 - 1,
+    spd: 0.008 + (i % 5) * 0.0025
+  }));
 
+  const onCycle = e => {
+    if (!e.target.closest('[data-action="cycle-fluid"]')) return;
+    stateIdx = (stateIdx + 1) % states.length;
+    if (stateLabel) stateLabel.textContent = states[stateIdx].name;
+    ripples.push({ x: 0, y: 0, r: 0.1, amp: 1 });
+    if (reduceMotion.matches && !meshFrame) meshFrame = requestAnimationFrame(draw);
+  };
   const onMove = e => {
     const rect = banner.getBoundingClientRect();
     const rx = e.clientX - rect.left;
     const ry = e.clientY - rect.top;
     banner.style.setProperty('--bx', rx.toFixed(1) + 'px');
     banner.style.setProperty('--by', ry.toFixed(1) + 'px');
-    targetTiltX = ((rx / rect.width) - 0.5) * 2;
-    targetTiltY = ((ry / rect.height) - 0.5) * 2;
-    pulseBoost = 1;
+    const nx = ((rx / Math.max(1, rect.width)) - 0.5) * 2;
+    const ny = ((ry / Math.max(1, rect.height)) - 0.5) * 2;
+    cursorSpeed = Math.min(2.2, Math.hypot(rx - lastPx, ry - lastPy) * 0.04);
+    lastPx = rx; lastPy = ry;
+    targetTiltX = nx;
+    targetTiltY = ny;
+    if (ripples.length < 7 && cursorSpeed > 0.35 && Math.random() < 0.35) {
+      ripples.push({ x: Math.max(-1, Math.min(1, nx * 0.8)), y: Math.max(-1, Math.min(1, ny * 0.8)), r: 0.08, amp: 0.9 });
+    }
   };
-  const onLeave = () => { targetTiltX = 0; targetTiltY = 0; pulseBoost = 0; };
+  const onLeave = () => { targetTiltX = 0; targetTiltY = 0; cursorSpeed = 0; };
   banner.addEventListener('pointermove', onMove, { passive: true });
   banner.addEventListener('pointerleave', onLeave, { passive: true });
+  banner.addEventListener('click', onCycle);
+
+  let io = null;
+  if ('IntersectionObserver' in window) {
+    io = new IntersectionObserver(entries => {
+      const vis = Boolean(entries[0]?.isIntersecting);
+      if (vis !== bannerVisible) {
+        bannerVisible = vis;
+        if (vis && !meshFrame && !reduceMotion.matches) meshFrame = requestAnimationFrame(draw);
+      }
+    }, { threshold: 0.02 });
+    io.observe(banner);
+  }
+  meshCleanup = () => {
+    banner.removeEventListener('pointermove', onMove);
+    banner.removeEventListener('pointerleave', onLeave);
+    banner.removeEventListener('click', onCycle);
+    io?.disconnect();
+  };
 
   const draw = now => {
-    if (!canvas.isConnected) { meshFrame = null; return; }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = canvas.clientWidth || 440;
-    const h = canvas.clientHeight || 250;
+    meshFrame = null;
+    if (!canvas.isConnected) { meshCleanup?.(); meshCleanup = null; return; }
+    if (!bannerVisible || document.hidden) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const w = canvas.clientWidth || 560;
+    const h = canvas.clientHeight || 224;
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
@@ -446,69 +483,110 @@ function startLiveMesh(root) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    const t = reduceMotion.matches ? 0 : now * 0.0012;
-    tiltX += (targetTiltX - tiltX) * 0.06;
-    tiltY += (targetTiltY - tiltY) * 0.06;
+    const cfg = states[stateIdx];
+    morphFreq += (cfg.freq - morphFreq) * 0.07;
+    morphSwirl += (cfg.swirl - morphSwirl) * 0.07;
+    cursorSpeed *= 0.94;
 
-    const cx = w * 0.52 + tiltX * 12;
-    const cy = h * 0.52 + tiltY * 8;
-    const sx = w * 0.175;
-    const sy = h * 0.115;
+    const t = reduceMotion.matches ? 0 : now * 0.0011;
+    tiltX += (targetTiltX - tiltX) * 0.07;
+    tiltY += (targetTiltY - tiltY) * 0.07;
 
-    const project = (x, y) => {
-      const wave1 = Math.sin(x * 2.5 + y * 2.0 + t * 1.35) * (16 + pulseBoost * 3);
-      const wave2 = Math.cos(x * 3.1 - y * 1.5 - t * 0.95) * 10;
-      const ripple = Math.sin(Math.hypot(x - tiltX * 0.6, y - tiltY * 0.6) * 3.5 - t * 2.2) * (3.5 * (0.4 + pulseBoost * 0.6));
-      const z = wave1 + wave2 + ripple;
-      return [cx + (x - y) * sx, cy + (x + y) * sy - z];
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      ripples[i].r += 0.045;
+      ripples[i].amp *= 0.95;
+      if (ripples[i].amp < 0.04) ripples.splice(i, 1);
+    }
+
+    const cx = w * 0.54 + tiltX * 16;
+    const cy = h * 0.56 + tiltY * 10;
+    const sx = w * 0.21;
+    const sy = h * 0.135;
+
+    const elev = (x, y) => {
+      let z = Math.sin(x * morphFreq + y * 1.9 + t * 1.35) * 16
+        + Math.cos(x * 2.9 * morphSwirl - y * 1.65 - t * 1.05) * 11
+        + Math.sin((x * x + y * y) * 1.8 - t * 1.6) * 5;
+      const dMouse = Math.hypot(x - tiltX * 0.65, y - tiltY * 0.65);
+      z += Math.sin(dMouse * 4.2 - t * 2.6) * (3.5 + cursorSpeed * 4) * Math.exp(-dMouse * 0.8);
+      for (const rp of ripples) {
+        const d = Math.hypot(x - rp.x, y - rp.y);
+        z += Math.sin((d - rp.r) * 10) * Math.exp(-Math.abs(d - rp.r) * 4) * 14 * rp.amp;
+      }
+      return z;
     };
 
-    const grad = ctx.createLinearGradient(w * 0.1, h * 0.1, w * 0.9, h * 0.9);
-    grad.addColorStop(0, '#c8b8ff');
-    grad.addColorStop(0.5, '#867dff');
-    grad.addColorStop(1, '#68e5de');
+    const project = (x, y) => {
+      const z = elev(x, y);
+      return [cx + (x - y) * sx, cy + (x + y) * sy - z, z];
+    };
 
-    ctx.lineWidth = 1.05;
-    ctx.strokeStyle = grad;
-
-    const grid = 19;
-    const steps = 36;
-    for (let i = 0; i < grid; i++) {
-      const fixed = -1.15 + (i / (grid - 1)) * 2.3;
-      const edgeFade = 1 - Math.abs(fixed) / 1.45;
-      ctx.globalAlpha = Math.max(0.18, edgeFade * 0.78);
-
-      ctx.beginPath();
-      for (let j = 0; j <= steps; j++) {
-        const u = -1.15 + (j / steps) * 2.3;
-        const [px, py] = project(fixed, u);
-        j === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    // Volumetric fluid ribbons (layered translucent gradients + luminous ridges)
+    const strips = 18;
+    const segs = 38;
+    for (let i = 0; i < strips; i++) {
+      const u = -1.15 + (i / (strips - 1)) * 2.3;
+      const edgeFade = 1 - Math.abs(u) / 1.32;
+      const pts = [];
+      for (let j = 0; j <= segs; j++) {
+        const v = -1.15 + (j / segs) * 2.3;
+        pts.push(project(u, v));
       }
+      const hue = (cfg.hue0 + (cfg.hue1 - cfg.hue0) * (i / strips) + (reduceMotion.matches ? 0 : Math.sin(t * 0.4) * 14));
+      ctx.beginPath();
+      for (let j = 0; j < pts.length; j++) {
+        j === 0 ? ctx.moveTo(pts[j][0], pts[j][1]) : ctx.lineTo(pts[j][0], pts[j][1]);
+      }
+      ctx.strokeStyle = `hsla(${hue.toFixed(0)}, 90%, 72%, ${(Math.max(0.14, edgeFade * 0.72)).toFixed(2)})`;
+      ctx.lineWidth = i % 3 === 0 ? 1.45 : 0.95;
       ctx.stroke();
 
+      if (i % 3 === 0) {
+        ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1] + 24);
+        ctx.lineTo(pts[0][0], pts[0][1] + 24);
+        ctx.closePath();
+        ctx.fillStyle = `hsla(${hue.toFixed(0)}, 88%, 62%, 0.08)`;
+        ctx.fill();
+      }
+    }
+
+    // Cross-iso depth lines
+    ctx.lineWidth = 0.7;
+    for (let j = 0; j < 11; j++) {
+      const v = -1.1 + (j / 10) * 2.2;
+      ctx.strokeStyle = 'rgba(148, 210, 255, 0.16)';
       ctx.beginPath();
-      for (let j = 0; j <= steps; j++) {
-        const u = -1.15 + (j / steps) * 2.3;
-        const [px, py] = project(u, fixed);
-        j === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      for (let i = 0; i <= 26; i++) {
+        const u = -1.15 + (i / 26) * 2.3;
+        const [px, py] = project(u, v);
+        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
       }
       ctx.stroke();
     }
 
-    // Floating luminous nodes at key surface intersections
-    const nodes = [[-0.6, -0.4], [0.1, 0.2], [0.7, -0.2], [-0.2, 0.7], [0.45, 0.55]];
-    for (let k = 0; k < nodes.length; k++) {
-      const [nx, ny] = nodes[k];
-      const [px, py] = project(nx, ny);
-      const pulse = 0.55 + 0.45 * Math.sin(t * 2.1 + k * 1.4);
-      ctx.globalAlpha = 0.35 + pulse * 0.55;
-      ctx.fillStyle = k % 2 === 0 ? '#75e2d6' : '#d6c8ff';
+    // Advected fluid tracer particles gliding over the surface
+    for (const p of particles) {
+      const flowAngle = Math.sin(p.u * 2.2 + t) + Math.cos(p.v * 2.1 - t * 0.8);
+      if (!reduceMotion.matches) {
+        p.u += Math.cos(flowAngle) * p.spd + tiltX * 0.004;
+        p.v += Math.sin(flowAngle) * p.spd + tiltY * 0.004;
+        if (p.u > 1.15 || p.u < -1.15 || p.v > 1.15 || p.v < -1.15) {
+          p.u = (Math.random() - 0.5) * 2.1;
+          p.v = (Math.random() - 0.5) * 2.1;
+        }
+      }
+      const [px, py, pz] = project(p.u, p.v);
+      const radius = Math.max(1.5, 2.2 + pz * 0.035);
+      const g = ctx.createRadialGradient(px, py, 0, px, py, radius * 3.2);
+      g.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      g.addColorStop(0.45, 'rgba(34, 211, 238, 0.65)');
+      g.addColorStop(1, 'rgba(34, 211, 238, 0)');
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(px, py, 2.2 + pulse * 1.3, 0, Math.PI * 2);
+      ctx.arc(px, py, radius * 3.2, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    ctx.globalAlpha = 1;
     if (!reduceMotion.matches) meshFrame = requestAnimationFrame(draw);
   };
 
@@ -517,9 +595,15 @@ function startLiveMesh(root) {
 function demoCard(d) {
   return '<article class="demo-card ' + d.color + '"><div class="demo-top"><div class="demo-icon">' + icon(d.icon,25) + '</div><span class="type-tag">' + d.type + '</span></div><h3>' + d.title + '</h3><p>' + d.description + '</p><button class="card-link" data-action="demo" data-id="' + d.id + '">Explore example ' + icon('arrow',16) + '</button></article>';
 }
+function topMetricChip(metrics = {}) {
+  const entries = Object.entries(metrics || {});
+  if (!entries.length) return '<span class="muted">—</span>';
+  const [k, v] = entries[0];
+  return '<span class="metric-chip-inline"><small>' + esc(k) + '</small> ' + esc(v) + '</span>';
+}
 function recentTable(rows) {
-  return '<div class="tablewrap"><table><thead><tr><th>Experiment</th><th>Model</th><th>Dataset</th><th>Created</th><th></th></tr></thead><tbody>' +
-    rows.map(r => '<tr><td><button class="table-name" data-action="view" data-id="' + esc(r.id) + '"><span class="table-icon">' + icon('flask',17) + '</span>' + esc(r.name) + '</button></td><td>' + modelDisplay(r.model) + '</td><td>' + esc(r.dataset) + '</td><td class="nowrap">' + esc(date(r.createdAt)) + '</td><td><button class="row-arrow" aria-label="View ' + esc(r.name) + '" data-action="view" data-id="' + esc(r.id) + '">' + icon('arrow',16) + '</button></td></tr>').join('') + '</tbody></table></div>';
+  return '<div class="tablewrap"><table><thead><tr><th>Experiment</th><th>Model</th><th>Dataset</th><th>Key metric</th><th>Created</th><th></th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td><button class="table-name" data-action="view" data-id="' + esc(r.id) + '"><span class="table-icon">' + icon('flask',17) + '</span>' + esc(r.name) + '</button></td><td>' + modelDisplay(r.model) + '</td><td>' + esc(r.dataset) + '</td><td>' + topMetricChip(r.metrics) + '</td><td class="nowrap">' + esc(date(r.createdAt)) + '</td><td><button class="row-arrow" aria-label="View ' + esc(r.name) + '" data-action="view" data-id="' + esc(r.id) + '">' + icon('arrow',16) + '</button></td></tr>').join('') + '</tbody></table></div>';
 }
 function folderColor(id) {
   const colors = ['violet','blue','mint','amber','rose'];
@@ -617,7 +701,7 @@ function projectGroups() {
       return '<article class="demo-card ' + folderColor(p.id) + '"><div class="demo-top"><div class="demo-icon">' + icon('folder',24) + '</div><span class="type-tag">' + count + ' runs</span></div><h3>' + esc(p.name) + '</h3><p>' + esc(projectObjective(p)) + '</p><button class="card-link" data-action="project-view" data-id="' + esc(p.id) + '">View project overview ' + icon('arrow',16) + '</button></article>';
     }).join('') + '</div>' : search ? empty('No matching projects','Try a different project, experiment or dataset name.') : empty('Create your first project','For example, group all student marks experiments together.',button('New project','new-project','plus')));
 }
-function render() {
+function render(opts = {}) {
   destroyHome?.();
   destroyHome = null;
   content.setAttribute('aria-busy','false');
@@ -637,27 +721,29 @@ function render() {
     if (input) input.oninput = e => {
       search = e.target.value;
       const position = e.target.selectionStart;
-      render();
+      render({ preserveMotion: true });
       const next = document.querySelector('#project-search');
       next?.focus();
       next?.setSelectionRange(position,position);
     };
   }
-  if (page === 'demos') content.innerHTML = heading('Demo library','Explore simple fictional datasets and guided experiment comparisons.') +
-    '<div class="guide-strip">' + icon('spark',22) + '<div><strong>How to present a demo</strong><p>Explore an example, add its two runs, compare the results, then generate an AI report.</p></div></div>' +
-    '<div class="project-section-heading"><div class="eyebrow">SAMPLE DATA</div><h2>Easy dataset examples</h2><p>Preview real example rows and use a dataset in a new experiment.</p></div>' +
+  if (page === 'demos') content.innerHTML = heading('Demo library','Explore example datasets and guided experiment comparisons.') +
+    '<div class="guide-strip">' + icon('spark',22) + '<div><strong>How to run a demo</strong><p>Explore an example, add its two runs, compare metrics, and generate an AI report.</p></div></div>' +
+    '<div class="project-section-heading"><div class="eyebrow">SAMPLE DATA</div><h2>Dataset examples</h2></div>' +
     '<div class="dataset-library">' + exampleDatasets.map(d => '<article class="dataset-preview">' + datasetPreviewHtml(d) +
       '<div class="actions">' + button('Use dataset','use-dataset','plus','secondary',d.id) + '</div></article>').join('') + '</div>' +
     '<div class="project-section-heading"><div class="eyebrow">GUIDED RUNS</div><h2>Comparison examples</h2></div><div class="demo-grid library">' + demos.map(demoCard).join('') + '</div>';
-  if (page === 'compare') content.innerHTML = heading('Compare runs','Select compatible runs to review their metrics side by side.') + compareView();
+  if (page === 'compare') content.innerHTML = heading('Compare runs','Select compatible runs to evaluate metrics side by side.') + compareView();
   if (page === 'reports') {
     const reports = records.filter(r => r.report);
     const cards = [...comparisons.filter(r => r.kind !== 'suggestions').map(r => ({...r, comparison:true})), ...reports];
-    content.innerHTML = heading('Documentation','Open detailed reports and download them as PDF files.') +
+    content.innerHTML = heading('Documentation','Open generated experiment reports and export PDF files.', button('Compare runs','compare','compare','secondary')) +
       (cards.length ? '<div class="report-grid">' + cards.map(r => '<article class="report-card"><div class="stat-icon violet">' + icon(r.comparison ? 'compare' : 'file',22) + '</div><h3>' + esc(r.name) + '</h3><p>' + esc(r.comparison ? 'Comparison report' : r.model) + ' · ' + esc(date(r.createdAt)) + '</p><div class="actions">' + button('Read report',r.comparison ? 'view-comparison' : 'view-report','file','secondary',r.id) + button('Download PDF',r.comparison ? 'pdf-comparison' : 'pdf-report','file','primary',r.id) + '</div></article>').join('') + '</div>' : empty('No reports yet','Compare runs to generate a detailed PDF report.',button('Compare runs','compare','compare','secondary')));
   }
-  enhanceMotion(content);
-  startLiveMesh(content);
+  if (!opts.preserveMotion) {
+    enhanceMotion(content);
+    startLiveMesh(content);
+  }
   bindMagnets(document);
   requestAnimationFrame(positionDockIndicator);
   refreshScrollProgress?.();
@@ -668,7 +754,7 @@ function compareView() {
   const keys = [...new Set(chosen.flatMap(r => Object.keys(r.metrics)))];
   const demo = demos.find(d => chosen.length === 2 && chosen.every(r => r.notes.includes('Demo scenario: ' + d.id)));
   let html = demo ? '<div class="guide-strip">' + icon('spark',22) + '<div><strong>Presenting · ' + demo.title + '</strong><p>' + demo.metric + ' ' + demo.takeaway + '</p></div></div>' : '';
-  html += '<section class="panel"><div class="panelhead"><div><div class="eyebrow">RUN SELECTION</div><h2>Select experiments</h2></div><span class="count-tag">' + chosen.length + ' selected</span></div><div class="select-list">' +
+  html += '<section class="panel"><div class="panelhead"><div><div class="eyebrow">RUN SELECTION</div><h2>Select experiments</h2></div><div class="inline-actions"><span class="count-tag">' + chosen.length + ' selected</span>' + (chosen.length ? button('Clear selection','clear-selection',null,'text-button') : '') + '</div></div><div class="select-list">' +
     records.map(r => '<label class="checkrow"><input type="checkbox" data-select="' + esc(r.id) + '"' + (selected.has(r.id) ? ' checked' : '') + '><span><strong>' + esc(r.name) + '</strong><small>' + esc(modelLabel(r.model)) + ' · ' + esc(r.dataset) + '</small></span></label>').join('') + '</div></section>';
   if (chosen.length >= 2) {
     html += '<section class="panel" id="comparison-results"><div class="panelhead"><div><div class="eyebrow">RESULTS</div><h2>Metric comparison</h2></div></div><p class="sub">These are the results entered for each selected run.</p>' + comparisonInsights(chosen,keys) + '<div class="tablewrap"><table><thead><tr><th>Run</th><th>Inputs</th><th>Dataset</th>' + keys.map(k => '<th>' + esc(k) + '</th>').join('') + '</tr></thead><tbody>' +
@@ -722,11 +808,14 @@ function metricChart(key, runs) {
   const values = runs.map(r => r.metrics[key]).filter(v => typeof v === 'number');
   if (!values.length || values.some(v => v < 0)) return '';
   const max = Math.max(...values, 0);
+  const rule = metricRules[key.toLowerCase().replace(/²/g,'2').replace(/[^a-z0-9]/g,'')];
+  const best = rule ? (rule.direction === 'lower' ? Math.min(...values) : Math.max(...values)) : null;
   return '<div class="metric-chart"><h3>' + esc(key) + '</h3><small>Relative to the largest value in this comparison</small>' +
     runs.map((r,i) => {
       const value = r.metrics[key];
       const width = typeof value === 'number' && max ? value / max * 100 : 0;
-      return '<div class="bar-row"><div class="bar-label"><span>' + esc(r.name) + '</span><strong>' + esc(value ?? '—') + '</strong></div><div class="bar-track"><div class="bar-fill bar-' + (i%4) + '" style="width:' + width.toFixed(2) + '%"></div></div></div>';
+      const isBest = best !== null && typeof value === 'number' && value === best;
+      return '<div class="bar-row"><div class="bar-label"><span>' + esc(r.name) + '</span><strong>' + esc(value ?? '—') + '</strong></div><div class="bar-track"><div class="bar-fill bar-' + (i%4) + (isBest ? ' is-best' : '') + '" style="width:' + width.toFixed(2) + '%"></div></div></div>';
     }).join('') + '</div>';
 }
 function showDetail(html) {
@@ -956,7 +1045,7 @@ document.addEventListener('change', e => {
   const id = e.target.dataset.select;
   const wasSelected = e.target.checked;
   wasSelected ? selected.add(id) : selected.delete(id);
-  render();
+  render({ preserveMotion: true });
   const checkbox = [...document.querySelectorAll('[data-select]')].find(el => el.dataset.select === id);
   checkbox?.focus({preventScroll:true});
   if (wasSelected && selected.size === 2) document.querySelector('#comparison-results')?.scrollIntoView({behavior:reduceMotion.matches?'auto':'smooth',block:'start'});
@@ -1009,6 +1098,10 @@ document.addEventListener('click', async e => {
       return;
     }
     if (action === 'edit') return openEditor(id);
+    if (action === 'clear-selection') {
+      selected.clear();
+      return render({ preserveMotion: true });
+    }
     if (action === 'all') { activeProject = null; return navigate('projects'); }
     if (action === 'compare') {
       if (detail.open) detail.close();
@@ -1315,6 +1408,9 @@ cmdResults?.addEventListener('click', e => {
   if (btn) runCommandAt(Number(btn.dataset.cmdIdx));
 });
 cmdDialog?.addEventListener('click', e => { if (e.target === cmdDialog) cmdDialog.close(); });
+detail?.addEventListener('click', e => { if (e.target === detail) detail.close(); });
+editor?.addEventListener('click', e => { if (e.target === editor) editor.close(); });
+projectEditor?.addEventListener('click', e => { if (e.target === projectEditor) projectEditor.close(); });
 window.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
