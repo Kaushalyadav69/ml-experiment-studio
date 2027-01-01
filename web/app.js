@@ -192,7 +192,6 @@ async function handleSignOut(button) {
     toast('Could not sign out. Please try again.','error');
   }
 }
-document.querySelector('#sign-out')?.addEventListener('click',()=>handleSignOut(document.querySelector('#sign-out')));
 document.querySelector('#account-sign-out')?.addEventListener('click',()=>handleSignOut(document.querySelector('#account-sign-out')));
 document.querySelector('#dock-sign-out')?.addEventListener('click',()=>handleSignOut(document.querySelector('#dock-sign-out')));
 let browserMode = false;
@@ -200,7 +199,7 @@ const content = document.querySelector('#content');
 const editor = document.querySelector('#editor');
 const detail = document.querySelector('#detail');
 const form = document.querySelector('#experiment-form');
-const titles = { home:'About', dashboard:'Dashboard', projects:'Projects', compare:'Compare runs', reports:'Documentation', demos:'Demo library' };
+const titles = { home:'Home', dashboard:'Dashboard', projects:'Projects', compare:'Compare runs', reports:'Documentation', demos:'Demo library' };
 let records = [], comparisons = [], projects = [], page = (location.hash === '#about' || location.hash === '#home') ? 'home' : 'dashboard', editing = null, selected = new Set(), search = '', toastTimer;
 let destroyHome = null;
 let starterLoading = false;
@@ -1394,7 +1393,7 @@ function buildCommands(query = '') {
     { label:'New experiment', meta:'Action', run:()=>openEditor() },
     { label:'New project', meta:'Action', run:()=>openProjectEditor() },
     { label:'Toggle light / dark theme', meta:'Theme', run:()=>themeButton?.click() },
-    { label:'Go to About', meta:'Page', run:()=>navigate('home') },
+    { label:'Go to Home', meta:'Page', run:()=>navigate('home') },
     { label:'Go to Dashboard', meta:'Page', run:()=>navigate('dashboard') },
     { label:'Go to Projects', meta:'Page', run:()=>navigate('projects') },
     { label:'Go to Compare runs', meta:'Page', run:()=>navigate('compare') },
@@ -1465,7 +1464,6 @@ document.addEventListener('click', (e) => {
     if (accountPopover && !accountPopover.hidden) setAccountMenu(false);
   }
 });
-document.querySelector('#about-trigger')?.addEventListener('click', () => { setTopbarMenu(false); navigate('home'); });
 cmdTrigger?.addEventListener('click', () => { setTopbarMenu(false); openCommandPalette(); });
 cmdInput?.addEventListener('input', () => { cmdIndex = 0; renderCommands(); });
 cmdInput?.addEventListener('keydown', e => {
