@@ -3431,3 +3431,80 @@ summary:focus-visible {
     var(--shadow-raised),
     0 10px 28px -6px rgba(var(--ds-rgb, 229, 169, 76), 0.26);
 }
+
+/* === Exact Vertical Axis Alignment for Collapsed Sidebar Dock === */
+@media (min-width: 801px) {
+  .shell:not(.dock-expanded) .sidebar.dock {
+    align-items: center;
+    padding: 14px 11px;
+  }
+  .shell:not(.dock-expanded) .sidebar.dock .dock-indicator {
+    width: 44px;
+    margin: 0 auto;
+  }
+  .shell:not(.dock-expanded) .sidebar.dock .dock-top,
+  .shell:not(.dock-expanded) .sidebar.dock .dock-nav,
+  .shell:not(.dock-expanded) .sidebar.dock .dock-footer {
+    width: 100%;
+    align-items: center;
+  }
+  .shell:not(.dock-expanded) .sidebar.dock .brand-home,
+  .shell:not(.dock-expanded) .sidebar.dock .nav,
+  .shell:not(.dock-expanded) .sidebar.dock .dock-profile,
+  .shell:not(.dock-expanded) .sidebar.dock .dock-signout {
+    gap: 0 !important;
+    width: 44px;
+    padding-left: 0;
+    padding-right: 0;
+    margin-left: auto;
+    margin-right: auto;
+    justify-content: center;
+  }
+  .shell:not(.dock-expanded) .sidebar.dock .brandmark {
+    width: 42px;
+    height: 42px;
+    margin: 0;
+  }
+  .shell:not(.dock-expanded) .sidebar.dock .dock-signout {
+    width: 40px;
+  }
+  .shell:not(.dock-expanded) .sidebar.dock .brandname,
+  .shell:not(.dock-expanded) .sidebar.dock .navlabel,
+  .shell:not(.dock-expanded) .sidebar.dock .nav-text,
+  .shell:not(.dock-expanded) .sidebar.dock .dock-profile-text {
+    display: none;
+  }
+}
+@media (min-width: 801px) and (max-width: 1050px) {
+  .sidebar.dock {
+    align-items: center;
+  }
+  .sidebar.dock .brand-home,
+  .sidebar.dock .nav,
+  .sidebar.dock .dock-profile,
+  .sidebar.dock .dock-signout {
+    gap: 0 !important;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .sidebar.dock .brandname,
+  .sidebar.dock .navlabel,
+  .sidebar.dock .nav-text,
+  .sidebar.dock .dock-profile-text {
+    display: none;
+  }
+}
+.dock-avatar {
+  background: linear-gradient(145deg, #F2D79C, #C88C34);
+  color: #150E05;
+  box-shadow: 0 4px 12px rgba(229, 169, 76, 0.25);
+}
+.dock-avatar b {
+  letter-spacing: 0;
+  line-height: 1;
+}
+.dock-avatar-ring {
+  border-color: rgba(229, 169, 76, 0.22);
+  border-top-color: var(--dock-accent);
+  border-right-color: #F2D79C;
+}
