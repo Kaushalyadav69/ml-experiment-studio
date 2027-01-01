@@ -288,6 +288,10 @@ const HOME_CSS = `
   position: sticky;
   top: 0;
   z-index: 24;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -296,9 +300,45 @@ const HOME_CSS = `
   background: rgba(7, 9, 17, 0.88);
   backdrop-filter: blur(20px) saturate(175%);
   -webkit-backdrop-filter: blur(20px) saturate(175%);
-  border-bottom: 1px solid var(--h-border);
+  border: 1px solid transparent;
+  border-bottom-color: var(--h-border);
   border-radius: 22px 22px 0 0;
   box-shadow: 0 10px 28px rgba(2, 6, 18, 0.28);
+  transition:
+    max-width 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.34s ease,
+    border-color 0.34s ease,
+    box-shadow 0.42s ease;
+}
+.es-home-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.36s ease;
+  background:
+    radial-gradient(64% 110% at 50% 0%, rgba(255, 248, 228, 0.24), transparent 68%),
+    linear-gradient(90deg, transparent 8%, rgba(255, 250, 238, 0.42) 50%, transparent 92%) top / 100% 1px no-repeat;
+}
+.es-home-bar > * {
+  position: relative;
+  z-index: 1;
+}
+.es-home-bar.is-scrolled {
+  top: 14px;
+  max-width: 920px;
+  width: calc(100% - 28px);
+  padding: 7px 10px 7px 18px;
+  border-radius: 999px;
+}
+.es-home-bar.is-scrolled::before {
+  opacity: 1;
 }
 .es-home-brand {
   display: inline-flex;
@@ -403,6 +443,10 @@ const HOME_CSS = `
   background: rgba(148, 163, 184, 0.12);
   overflow: hidden;
   pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.es-home-bar.is-scrolled .es-home-progress {
+  opacity: 0;
 }
 .es-home-progress-fill {
   width: 100%;
@@ -1229,6 +1273,7 @@ const HOME_CSS = `
 }
 @media (max-width: 600px) {
   .es-home-nav { display: none; }
+  .es-home-bar.is-scrolled { top: 10px; width: calc(100% - 16px); padding: 7px 12px; }
   .es-flow, .es-grid-4, .es-example-runs, .es-metrics-grid { grid-template-columns: 1fr; }
   .es-nn-stage { min-height: 340px; }
   .es-nn-canvas { height: 340px; }
@@ -1240,6 +1285,7 @@ const HOME_CSS = `
   .es-flow-packet, .es-bus-flow, .es-3d-card.is-selected, .es-spark-anim, .es-proj-meter i, .es-cta-card {
     animation: none !important;
   }
+  .es-home-bar, .es-home-bar::before { transition: none !important; }
   .es-reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
   .es-3d-card, .es-btn, .es-flow-step, .es-doc-box, .es-proj-row { transition: none !important; }
   .es-doc-stage .es-doc-box { transform: none !important; }
@@ -1269,21 +1315,65 @@ const HOME_CSS = `
   animation: none;
 }
 .es-home-bar {
-  background: rgba(12, 11, 10, 0.9);
+  background: rgba(10, 9, 8, 0.90);
+  border-color: transparent;
+  border-bottom-color: rgba(255, 248, 236, 0.08);
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+.es-home-bar.is-scrolled {
+  background: linear-gradient(180deg, rgba(46, 42, 36, 0.78) 0%, rgba(16, 15, 13, 0.88) 54%, rgba(28, 25, 20, 0.82) 100%);
+  border-color: rgba(255, 246, 224, 0.30);
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.62),
+    0 4px 16px rgba(229, 169, 76, 0.14),
+    inset 0 1.5px 0 rgba(255, 252, 244, 0.56),
+    inset 0 -1px 0 rgba(235, 194, 118, 0.22);
 }
 .es-home-brand i {
   background: linear-gradient(135deg, #FFF1CE, #E5A94C);
   box-shadow: 0 0 12px rgba(242, 178, 76, 0.65);
 }
+.es-home-nav {
+  background: rgba(18, 16, 13, 0.82);
+  border-color: rgba(242, 215, 156, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 236, 0.06), 0 4px 16px rgba(0, 0, 0, 0.32);
+}
+.es-home-bar.is-scrolled .es-home-nav {
+  background: rgba(12, 11, 10, 0.44);
+  border-color: rgba(255, 245, 224, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
 .es-nav-pill {
-  background: linear-gradient(120deg, rgba(229, 169, 76, 0.24), rgba(242, 215, 156, 0.16));
-  border-color: rgba(242, 178, 76, 0.5);
-  box-shadow: 0 6px 18px rgba(242, 178, 76, 0.16);
+  background: linear-gradient(180deg, #FDF6E2 0%, #F1DAB0 52%, #D4AC64 100%);
+  border: 1px solid rgba(255, 250, 238, 0.84);
+  box-shadow:
+    0 6px 20px rgba(229, 169, 76, 0.34),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -2px 5px rgba(138, 92, 24, 0.28);
+}
+.es-home-nav button::after,
+.es-home-nav button:hover::after,
+.es-home-nav button.is-active::after {
+  opacity: 0;
+  transform: scaleX(0);
 }
 .es-home-nav button.is-active {
-  color: #FFF1CE;
+  color: #150E05;
+  font-weight: 700;
   text-shadow: none;
+}
+.es-home-bar .es-btn-primary {
+  border-radius: 999px;
+  background: linear-gradient(180deg, #FDF6E2 0%, #F1DAB0 52%, #D4AC64 100%);
+  color: #150E05;
+  font-weight: 700;
+  border: 1px solid rgba(255, 250, 238, 0.72);
+  box-shadow:
+    0 6px 20px rgba(229, 169, 76, 0.32),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -2px 4px rgba(138, 92, 24, 0.24);
 }
 .es-kicker {
   background: rgba(229, 169, 76, 0.12);
@@ -1354,17 +1444,45 @@ const HOME_CSS = `
 }
 :root[data-theme="light"] .es-home-bar {
   background: rgba(246, 243, 237, 0.92);
+  border-color: transparent;
+  border-bottom-color: rgba(26, 23, 20, 0.10);
+}
+:root[data-theme="light"] .es-home-bar.is-scrolled {
+  background: linear-gradient(180deg, rgba(255, 253, 248, 0.84) 0%, rgba(243, 238, 229, 0.90) 100%);
+  border-color: rgba(26, 23, 20, 0.16);
+  box-shadow:
+    0 18px 42px rgba(26, 23, 20, 0.14),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(185, 121, 29, 0.16);
+}
+:root[data-theme="light"] .es-home-nav {
+  background: rgba(255, 253, 249, 0.86);
+  border-color: rgba(185, 121, 29, 0.30);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 14px rgba(26, 23, 20, 0.06);
+}
+:root[data-theme="light"] .es-home-bar.is-scrolled .es-home-nav {
+  background: rgba(255, 253, 249, 0.56);
+  border-color: rgba(26, 23, 20, 0.12);
 }
 :root[data-theme="light"] .es-nav-pill {
-  background: linear-gradient(120deg, rgba(185, 121, 29, 0.16), rgba(229, 169, 76, 0.14));
-  border-color: rgba(185, 121, 29, 0.36);
+  background: linear-gradient(180deg, #FBF2DA 0%, #ECD197 54%, #D2AB66 100%);
+  border-color: rgba(185, 121, 29, 0.48);
+  box-shadow:
+    0 4px 14px rgba(185, 121, 29, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
 }
 :root[data-theme="light"] .es-home-nav button.is-active {
-  color: #78480A;
+  color: #1A140A;
 }
 :root[data-theme="light"] .es-btn-primary {
   background: linear-gradient(135deg, #B9791D, #D49B42);
   color: #FFFDF9;
+}
+:root[data-theme="light"] .es-home-bar .es-btn-primary {
+  background: linear-gradient(180deg, #FBF2DA 0%, #ECD197 54%, #D2AB66 100%);
+  color: #1A140A;
+  border-color: rgba(185, 121, 29, 0.46);
+  box-shadow: 0 4px 14px rgba(185, 121, 29, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.94);
 }
 :root[data-theme="light"] .es-kicker,
 :root[data-theme="light"] .es-chip {
@@ -1870,8 +1988,16 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
   root.addEventListener('pointermove', onCardPointer, { passive: true });
   cleanups.push(() => root.removeEventListener('pointermove', onCardPointer));
 
-  // Scroll progress & section highlights
+  // Scroll progress, floating glass pill morph & section highlights
+  let wasScrolled = false;
+  const onNavResize = () => setActiveNav(activeJumpId);
   const onScroll = () => {
+    const isScrolled = window.scrollY > 24;
+    if (homeBar && isScrolled !== wasScrolled) {
+      wasScrolled = isScrolled;
+      homeBar.classList.toggle('is-scrolled', isScrolled);
+      requestAnimationFrame(onNavResize);
+    }
     const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     const p = Math.min(1, Math.max(0, window.scrollY / max));
     if (progressFill) progressFill.style.transform = `scaleX(${p.toFixed(4)})`;
@@ -1883,11 +2009,17 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
       else if (!navPill.style.width) setActiveNav(current);
     }
   };
-  const onNavResize = () => setActiveNav(activeJumpId);
+  const onBarTransitionEnd = e => {
+    if (e.target === homeBar && (e.propertyName === 'max-width' || e.propertyName === 'padding-left')) {
+      onNavResize();
+    }
+  };
+  homeBar?.addEventListener('transitionend', onBarTransitionEnd);
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onNavResize, { passive: true });
   homeNav?.addEventListener('scroll', onNavResize, { passive: true });
   cleanups.push(() => {
+    homeBar?.removeEventListener('transitionend', onBarTransitionEnd);
     window.removeEventListener('scroll', onScroll);
     window.removeEventListener('resize', onNavResize);
     homeNav?.removeEventListener('scroll', onNavResize);

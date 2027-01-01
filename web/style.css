@@ -2494,12 +2494,18 @@ tbody tr:hover {
   top: 64px;
   z-index: 14;
 }
+.content .es-home-bar.is-scrolled {
+  top: 76px;
+}
 .content .es-home-progress {
   display: none;
 }
 @media (max-width: 800px) {
   .content .es-home-bar {
     top: 60px;
+  }
+  .content .es-home-bar.is-scrolled {
+    top: 70px;
   }
 }
 @media (max-width: 600px) {
