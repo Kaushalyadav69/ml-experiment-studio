@@ -1707,16 +1707,20 @@ if (!reduceMotion.matches) {
   document.body.prepend(auroraLayer);
 
   let tx = window.innerWidth * 0.5, ty = window.innerHeight * 0.35;
-  let cx = tx, cy = ty, raf = 0;
-  const step = () => {
-    cx += (tx - cx) * 0.14;
-    cy += (ty - cy) * 0.14;
-    document.documentElement.style.setProperty('--cx', cx.toFixed(1) + 'px');
-    document.documentElement.style.setProperty('--cy', cy.toFixed(1) + 'px');
+  let cx = tx, cy = ty, raf = 0, lastAt = 0;
+  const step = now => {
+    const dtFactor = lastAt ? Math.min(2.5, Math.max(0.25, (now - lastAt) / 16.667)) : 1;
+    lastAt = now;
+    const smooth = 1 - Math.pow(0.86, dtFactor);
+    cx += (tx - cx) * smooth;
+    cy += (ty - cy) * smooth;
+    auroraLayer.style.setProperty('--cx', cx.toFixed(1) + 'px');
+    auroraLayer.style.setProperty('--cy', cy.toFixed(1) + 'px');
     if (Math.abs(tx - cx) > 0.3 || Math.abs(ty - cy) > 0.3) {
       raf = requestAnimationFrame(step);
     } else {
       raf = 0;
+      lastAt = 0;
     }
   };
   window.addEventListener('pointermove', e => {
@@ -1729,4 +1733,207 @@ if (!reduceMotion.matches) {
   document.documentElement.addEventListener('pointerleave', () => {
     document.body.classList.remove('cursor-active');
   });
+
+  // Atelier Screen-Wide Click Quantum Shockwave & Spark Burst Engine
+  const burstCanvas = document.createElement('canvas');
+  burstCanvas.className = 'cursor-burst-canvas';
+  burstCanvas.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(burstCanvas);
+  const bCtx = burstCanvas.getContext('2d');
+  if (bCtx) {
+    const lowEndBurst = ((navigator.hardwareConcurrency || 4) <= 4) || ((navigator.deviceMemory || 8) <= 4);
+    let bw = 0, bh = 0, burstRaf = 0, burstLast = 0, pulseTimer = 0;
+    const bursts = [];
+
+    const sizeBurst = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, lowEndBurst ? 1.25 : 1.5);
+      bw = window.innerWidth || 1200;
+      bh = window.innerHeight || 800;
+      burstCanvas.width = Math.round(bw * dpr);
+      burstCanvas.height = Math.round(bh * dpr);
+      bCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    sizeBurst();
+    window.addEventListener('resize', sizeBurst, { passive: true });
+
+    const glowSprite = document.createElement('canvas');
+    glowSprite.width = glowSprite.height = 96;
+    const gsCtx = glowSprite.getContext('2d');
+    if (gsCtx) {
+      const g = gsCtx.createRadialGradient(48, 48, 2, 48, 48, 48);
+      g.addColorStop(0, 'rgba(255, 250, 236, 0.92)');
+      g.addColorStop(0.28, 'rgba(242, 215, 156, 0.56)');
+      g.addColorStop(0.62, 'rgba(229, 169, 76, 0.18)');
+      g.addColorStop(1, 'rgba(229, 169, 76, 0)');
+      gsCtx.fillStyle = g;
+      gsCtx.fillRect(0, 0, 96, 96);
+    }
+
+    const burstPalette = () => {
+      const isLight = document.documentElement.dataset.theme === 'light';
+      const isHalogen = document.documentElement.dataset.lampTemp === '4800k';
+      if (isLight) return ['#B9791D', '#D49B42', '#0D9468', '#F2D79C', '#78480A'];
+      if (isHalogen) return ['#F2F8FF', '#C9DEF5', '#7FAEE8', '#FFF1CE', '#6BC49C'];
+      return ['#FFF6E0', '#F2D79C', '#E5A94C', '#C4721C', '#6BC49C'];
+    };
+
+    const spawnBurst = (x, y) => {
+      const colors = burstPalette();
+      const sparkCount = lowEndBurst ? 16 : 22;
+      const sparks = [];
+      for (let i = 0; i < sparkCount; i++) {
+        const ang = (i / sparkCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.28;
+        const speed = 2.6 + Math.random() * 5.8;
+        sparks.push({
+          x, y,
+          px: x, py: y,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          curl: (Math.random() - 0.5) * 0.08,
+          size: 1.4 + Math.random() * 2.2,
+          color: colors[i % colors.length],
+          drag: 0.92 + Math.random() * 0.04,
+          life: 0,
+          maxLife: 0.65 + Math.random() * 0.35
+        });
+      }
+      bursts.push({
+        x, y,
+        age: 0,
+        duration: 0.95,
+        rot: Math.random() * Math.PI,
+        rotSpeed: (Math.random() > 0.5 ? 1 : -1) * 1.9,
+        colors,
+        sparks
+      });
+      if (bursts.length > 6) bursts.shift();
+
+      tx = x; ty = y;
+      document.body.classList.add('cursor-active');
+      auroraLayer.classList.add('is-pulsing');
+      clearTimeout(pulseTimer);
+      pulseTimer = setTimeout(() => auroraLayer.classList.remove('is-pulsing'), 340);
+      if (!raf) raf = requestAnimationFrame(step);
+      if (!burstRaf) {
+        burstLast = performance.now();
+        burstRaf = requestAnimationFrame(drawBursts);
+      }
+    };
+
+    const drawBursts = now => {
+      burstRaf = 0;
+      const dtSec = Math.min(0.05, Math.max(0.004, (now - burstLast) / 1000));
+      const dtFactor = dtSec / 0.016667;
+      burstLast = now;
+
+      bCtx.clearRect(0, 0, bw, bh);
+
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        b.age += dtSec;
+        const p = b.age / b.duration;
+        if (p >= 1) {
+          bursts.splice(i, 1);
+          continue;
+        }
+        const easeOut = 1 - Math.pow(1 - p, 3);
+        const alpha = 1 - Math.pow(p, 1.45);
+        b.rot += b.rotSpeed * dtSec;
+
+        // 1. Central radiant plasma bloom
+        const glowR = 34 + easeOut * 110;
+        bCtx.globalAlpha = Math.max(0, (1 - p * 1.15) * 0.78);
+        bCtx.drawImage(glowSprite, b.x - glowR, b.y - glowR, glowR * 2, glowR * 2);
+
+        // 2. Primary expanding shockwave ring
+        const r1 = 6 + easeOut * 145;
+        bCtx.globalAlpha = alpha * 0.85;
+        bCtx.strokeStyle = b.colors[1];
+        bCtx.lineWidth = Math.max(0.8, 3.2 * (1 - p));
+        bCtx.beginPath();
+        bCtx.arc(b.x, b.y, r1, 0, Math.PI * 2);
+        bCtx.stroke();
+
+        // 3. Delayed inner harmonic echo ring
+        if (p > 0.08) {
+          const ep = (p - 0.08) / 0.92;
+          const r2 = 4 + (1 - Math.pow(1 - ep, 3)) * 102;
+          bCtx.globalAlpha = (1 - ep) * 0.65;
+          bCtx.strokeStyle = b.colors[4];
+          bCtx.lineWidth = Math.max(0.7, 2.2 * (1 - ep));
+          bCtx.beginPath();
+          bCtx.arc(b.x, b.y, r2, 0, Math.PI * 2);
+          bCtx.stroke();
+        }
+
+        // 4. Spinning segmented telemetry ring
+        const rRot = 10 + easeOut * 78;
+        bCtx.globalAlpha = alpha * 0.72;
+        bCtx.strokeStyle = b.colors[2];
+        bCtx.lineWidth = 1.6;
+        bCtx.setLineDash([10, 8]);
+        bCtx.beginPath();
+        bCtx.arc(b.x, b.y, rRot, b.rot, b.rot + Math.PI * 2);
+        bCtx.stroke();
+        bCtx.setLineDash([]);
+
+        // 5. Rotating geometric hexagon lattice core
+        if (p < 0.78) {
+          const hp = p / 0.78;
+          const hr = 8 + (1 - Math.pow(1 - hp, 2.4)) * 54;
+          bCtx.globalAlpha = (1 - hp) * 0.82;
+          bCtx.strokeStyle = b.colors[0];
+          bCtx.lineWidth = 1.4;
+          bCtx.beginPath();
+          for (let s = 0; s <= 6; s++) {
+            const a = -b.rot * 1.4 + (s / 6) * Math.PI * 2;
+            const hx = b.x + Math.cos(a) * hr;
+            const hy = b.y + Math.sin(a) * hr;
+            s === 0 ? bCtx.moveTo(hx, hy) : bCtx.lineTo(hx, hy);
+          }
+          bCtx.stroke();
+        }
+
+        // 6. Swirling comet sparks & glowing micro-embers
+        for (let j = 0; j < b.sparks.length; j++) {
+          const s = b.sparks[j];
+          s.life += dtSec;
+          if (s.life >= s.maxLife) continue;
+          const sp = s.life / s.maxLife;
+          s.px = s.x; s.py = s.y;
+          const ca = Math.cos(s.curl * dtFactor), sa = Math.sin(s.curl * dtFactor);
+          const nvx = s.vx * ca - s.vy * sa;
+          const nvy = s.vx * sa + s.vy * ca;
+          const drag = Math.pow(s.drag, dtFactor);
+          s.vx = nvx * drag;
+          s.vy = nvy * drag + 0.045 * dtFactor;
+          s.x += s.vx * dtFactor;
+          s.y += s.vy * dtFactor;
+
+          const sAlpha = Math.max(0, 1 - sp * sp);
+          bCtx.globalAlpha = sAlpha * 0.88;
+          bCtx.strokeStyle = s.color;
+          bCtx.lineWidth = Math.max(0.8, s.size * (1 - sp * 0.5));
+          bCtx.lineCap = 'round';
+          bCtx.beginPath();
+          bCtx.moveTo(s.px, s.py);
+          bCtx.lineTo(s.x, s.y);
+          bCtx.stroke();
+
+          bCtx.globalAlpha = sAlpha;
+          bCtx.fillStyle = '#FFFFFF';
+          bCtx.beginPath();
+          bCtx.arc(s.x, s.y, Math.max(0.7, s.size * 0.52 * (1 - sp * 0.4)), 0, Math.PI * 2);
+          bCtx.fill();
+        }
+      }
+      bCtx.globalAlpha = 1;
+      if (bursts.length) burstRaf = requestAnimationFrame(drawBursts);
+    };
+
+    window.addEventListener('pointerdown', e => {
+      if (reduceMotion.matches || e.button > 0) return;
+      spawnBurst(e.clientX, e.clientY);
+    }, { passive: true });
+  }
 }
