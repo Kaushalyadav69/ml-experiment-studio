@@ -632,12 +632,8 @@ h1 {
 .public-about-container {
   width: 100%;
   min-height: 100dvh;
-  padding: 68px clamp(14px, 3vw, 36px) 36px;
+  padding: clamp(12px, 2vw, 24px);
   background: #080706;
-}
-
-.public-about-container .es-home-bar {
-  padding-left: clamp(140px, 18vw, 170px);
 }
 
 @media (max-width: 720px) {

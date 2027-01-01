@@ -309,7 +309,7 @@ function mountOtpView(maskedEmail, previewCode) {
       if (otpPurpose === 'reset') {
         setView('reset-newpass');
       } else {
-        location.replace('/');
+        location.replace('/#dashboard');
       }
     }
   });
@@ -441,7 +441,7 @@ form.addEventListener('submit', async e => {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not update password.');
       setStatus('Password updated. Entering studio…');
-      location.replace('/');
+      location.replace('/#dashboard');
     } catch (err) {
       flickerLamp();
       setStatus(err.message || 'Could not update password.', true);
@@ -483,7 +483,7 @@ form.addEventListener('submit', async e => {
     if (!response.ok) throw new Error(result.error || 'Could not continue.');
     scene.dataset.posture = 'upright';
     setStatus(isSignup ? 'Account ready. Entering studio…' : 'Authenticated. Entering studio…');
-    location.replace('/');
+    location.replace('/#dashboard');
   } catch (err) {
     flickerLamp();
     setStatus(err.message || 'Could not continue.', true);
@@ -520,7 +520,7 @@ function setAboutTour(open) {
         }
       });
     }
-    if (tourLabel) tourLabel.textContent = '← Back to Sign in';
+    if (tourBtn) tourBtn.hidden = true;
     tourBtn?.setAttribute('aria-expanded', 'true');
   } else {
     destroyPublicAbout?.();
@@ -528,11 +528,14 @@ function setAboutTour(open) {
     publicAbout.hidden = true;
     publicAbout.innerHTML = '';
     scene.hidden = false;
-    if (tourLabel) tourLabel.textContent = 'About · 3D Tour';
+    if (tourBtn) tourBtn.hidden = false;
+    if (tourLabel) tourLabel.textContent = '← Home';
     tourBtn?.setAttribute('aria-expanded', 'false');
   }
 }
 
 tourBtn?.addEventListener('click', () => setAboutTour(publicAbout?.hidden));
-if (location.hash === '#about' || location.hash === '#home') setAboutTour(true);
+const startOnSignin = Boolean(queryError) || location.hash === '#signin' || location.hash === '#login' || location.hash === '#signup';
+if (!startOnSignin) setAboutTour(true);
+else if (tourBtn) tourBtn.hidden = false;
 bindMagnets(document);
