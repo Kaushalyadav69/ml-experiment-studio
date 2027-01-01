@@ -196,12 +196,66 @@ function enhanceMotion(root) {
 }
 document.addEventListener('pointermove',event=>{
   if (reduceMotion.matches) return;
-  const card=event.target.closest('.stat,.demo-card,.report-card,.project-run,.dataset-preview');
+  const tiltCard = event.target.closest('.dataset-library .dataset-preview');
+  if (tiltCard) {
+    scheduleDatasetTilt(tiltCard, event.clientX, event.clientY);
+  }
+  const card = event.target.closest('.stat,.demo-card,.report-card,.project-run,.dataset-preview');
   if (!card) return;
-  const rect=card.getBoundingClientRect();
-  card.style.setProperty('--mx',(event.clientX-rect.left).toFixed(1)+'px');
-  card.style.setProperty('--my',(event.clientY-rect.top).toFixed(1)+'px');
+  if (!tiltCard) {
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--mx',(event.clientX-rect.left).toFixed(1)+'px');
+    card.style.setProperty('--my',(event.clientY-rect.top).toFixed(1)+'px');
+  }
 },{passive:true});
+let activeTiltCard = null, tiltClientX = 0, tiltClientY = 0, tiltFrame = 0, tiltRect = null;
+function scheduleDatasetTilt(card, x, y) {
+  if (activeTiltCard !== card) {
+    if (activeTiltCard) resetDatasetTilt(activeTiltCard);
+    activeTiltCard = card;
+    tiltRect = card.getBoundingClientRect();
+  }
+  tiltClientX = x;
+  tiltClientY = y;
+  if (!tiltFrame) tiltFrame = requestAnimationFrame(applyDatasetTilt);
+}
+function applyDatasetTilt() {
+  tiltFrame = 0;
+  const card = activeTiltCard;
+  if (!card || !card.isConnected) { activeTiltCard = null; tiltRect = null; return; }
+  const rect = tiltRect || (tiltRect = card.getBoundingClientRect());
+  const rx = tiltClientX - rect.left;
+  const ry = tiltClientY - rect.top;
+  const nx = Math.max(-0.5, Math.min(0.5, (rx / Math.max(1, rect.width)) - 0.5));
+  const ny = Math.max(-0.5, Math.min(0.5, (ry / Math.max(1, rect.height)) - 0.5));
+  card.style.setProperty('--mx', rx.toFixed(1) + 'px');
+  card.style.setProperty('--my', ry.toFixed(1) + 'px');
+  card.style.setProperty('--gx-pct', ((nx + 0.5) * 100).toFixed(1) + '%');
+  card.style.setProperty('--gy-pct', ((ny + 0.5) * 100).toFixed(1) + '%');
+  card.style.setProperty('--rx', (-ny * 14).toFixed(2) + 'deg');
+  card.style.setProperty('--ry', (nx * 16).toFixed(2) + 'deg');
+  card.style.setProperty('--px', (nx * 14).toFixed(1) + 'px');
+  card.style.setProperty('--py', (ny * 14).toFixed(1) + 'px');
+}
+function resetDatasetTilt(card) {
+  if (!card) return;
+  card.style.setProperty('--rx', '0deg');
+  card.style.setProperty('--ry', '0deg');
+  card.style.setProperty('--px', '0px');
+  card.style.setProperty('--py', '0px');
+}
+document.addEventListener('pointerout', event => {
+  if (!activeTiltCard) return;
+  const leftCard = event.target.closest('.dataset-library .dataset-preview');
+  if (leftCard === activeTiltCard && !leftCard.contains(event.relatedTarget)) {
+    cancelAnimationFrame(tiltFrame);
+    tiltFrame = 0;
+    resetDatasetTilt(activeTiltCard);
+    activeTiltCard = null;
+    tiltRect = null;
+  }
+}, { passive: true });
+window.addEventListener('scroll', () => { tiltRect = null; }, { passive: true });
 async function handleSignOut(button) {
   if (!button) return;
   button.disabled=true;
@@ -245,16 +299,26 @@ const modelHelp = {
 };
 const defaultModels = ['Linear Regression','Random Forest','Decision Tree','Logistic Regression','Naive Bayes'];
 const exampleDatasets = [
-  {id:'marks', name:'Student Study Records', inputs:['Study hours','Attendance'], target:'Exam marks', unit:'hours per day, attendance %, marks out of 100',
-    goal:'Predict exam marks from study time and attendance.', rows:[[1,65,42],[2,75,51],[3,80,60],[4,90,72],[5,95,84]]},
-  {id:'houses', name:'House Size and Prices', inputs:['Size (sq ft)','Bedrooms'], target:'Price (₹ lakh)', unit:'size in square feet, number of bedrooms, price in lakh rupees',
-    goal:'Predict a house price from its size and number of bedrooms.', rows:[[600,1,22],[850,2,31],[1100,2,42],[1400,3,55],[1800,3,70]]},
-  {id:'delivery', name:'Food Delivery Times', inputs:['Distance (km)','Traffic level'], target:'Time (minutes)', unit:'distance in km, traffic from 1 (low) to 3 (high), time in minutes',
-    goal:'Predict how long a food delivery will take.', rows:[[1,1,10],[2,1,14],[3,2,22],[4,3,32],[5,2,30]]},
-  {id:'fruit', name:'Fruit Measurements', inputs:['Weight (g)','Colour'], target:'Fruit', unit:'weight in grams, colour, fruit type',
-    goal:'Classify a fruit using its weight and colour.', rows:[[150,'Red','Apple'],[120,'Yellow','Banana'],[180,'Orange','Orange'],[170,'Red','Apple'],[135,'Yellow','Banana']]},
-  {id:'electricity', name:'Daily Electricity Usage', inputs:['Temperature (°C)','Previous usage (kWh)'], target:'Usage (kWh)', unit:'temperature in °C, electricity usage in kWh',
-    goal:'Predict tomorrow’s electricity usage from temperature and previous usage.', rows:[[22,8,9],[26,9,11],[30,11,13],[34,13,16],[36,15,18]]}
+  {id:'marks', passNo:'01', serial:'ES-247-0101-MARKS', name:'Student Study Records', inputs:['Study hours','Attendance'], target:'Exam marks', unit:'hours per day, attendance %, marks out of 100',
+    goal:'Predict exam marks from study time and attendance.',
+    summary:'Tracks how daily study hours and class attendance combine to drive exam scores from 42 to 84. Ideal for Linear Regression since higher study time and attendance steadily lift scores.',
+    rows:[[1,65,42],[2,75,51],[3,80,60],[4,90,72],[5,95,84]]},
+  {id:'houses', passNo:'02', serial:'ES-247-0204-HOUSE', name:'House Size and Prices', inputs:['Size (sq ft)','Bedrooms'], target:'Price (₹ lakh)', unit:'size in square feet, number of bedrooms, price in lakh rupees',
+    goal:'Predict a house price from its size and number of bedrooms.',
+    summary:'Models property prices (₹22L to ₹70L) across floor area (600–1,800 sq ft) and bedroom counts. Demonstrates multi-feature regression where both size and rooms jointly scale valuation.',
+    rows:[[600,1,22],[850,2,31],[1100,2,42],[1400,3,55],[1800,3,70]]},
+  {id:'delivery', passNo:'03', serial:'ES-247-0309-ETA', name:'Food Delivery Times', inputs:['Distance (km)','Traffic level'], target:'Time (minutes)', unit:'distance in km, traffic from 1 (low) to 3 (high), time in minutes',
+    goal:'Predict how long a food delivery will take.',
+    summary:'Captures how route distance (1–5 km) and congestion tiers (1–3) push courier arrival times from 10 to 32 minutes. Useful for testing feature weights on continuous + ordinal inputs.',
+    rows:[[1,1,10],[2,1,14],[3,2,22],[4,3,32],[5,2,30]]},
+  {id:'fruit', passNo:'04', serial:'ES-247-0412-CLASS', name:'Fruit Measurements', inputs:['Weight (g)','Colour'], target:'Fruit', unit:'weight in grams, colour, fruit type',
+    goal:'Classify a fruit using its weight and colour.',
+    summary:'Categorizes samples into Apple, Banana, or Orange from numeric weight (120g–180g) and colour rules. Built for Decision Tree classification with clear human-readable splits.',
+    rows:[[150,'Red','Apple'],[120,'Yellow','Banana'],[180,'Orange','Orange'],[170,'Red','Apple'],[135,'Yellow','Banana']]},
+  {id:'electricity', passNo:'05', serial:'ES-247-0518-GRID', name:'Daily Electricity Usage', inputs:['Temperature (°C)','Previous usage (kWh)'], target:'Usage (kWh)', unit:'temperature in °C, electricity usage in kWh',
+    goal:'Predict tomorrow’s electricity usage from temperature and previous usage.',
+    summary:'Forecasts next-day grid demand (9–18 kWh) using ambient temperature (22–36°C) paired with prior consumption load. Highlights smooth seasonal regression trends.',
+    rows:[[22,8,9],[26,9,11],[30,11,13],[34,13,16],[36,15,18]]}
 ];
 const datasetPicker = document.querySelector('#dataset-preset');
 const datasetPreview = document.querySelector('#dataset-preview');
@@ -264,6 +328,41 @@ function datasetPreviewHtml(d) {
     ' · Predict: ' + esc(d.target) + '</p><p>Suggested model: ' + esc(d.id === 'fruit' ? 'Decision Tree' : 'Linear Regression') +
     '</p><div class="tablewrap"><table><thead><tr>' + [...d.inputs,d.target].map(h => '<th>' + esc(h) + '</th>').join('') +
     '</tr></thead><tbody>' + d.rows.map(row => '<tr>' + row.map(v => '<td>' + esc(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+}
+function datasetFlipCardHtml(d) {
+  const modelName = d.id === 'fruit' ? 'Decision Tree' : 'Linear Regression';
+  return '<article class="dataset-preview ds-flip-card" data-dataset="' + esc(d.id) + '" tabindex="0" aria-pressed="false" aria-label="' + esc(d.name) + ' — click to flip for description">' +
+    '<div class="ds-card-backplate" aria-hidden="true"></div>' +
+    '<div class="ds-card-tilt">' +
+      '<div class="ds-card-flipper">' +
+        '<div class="ds-card-face ds-card-front">' +
+          '<div class="ds-card-glare" aria-hidden="true"></div>' +
+          '<div class="ds-pass-head"><div class="eyebrow">FICTIONAL SAMPLE DATA</div><span class="ds-pass-no">No. ' + esc(d.passNo) + '</span></div>' +
+          '<strong>' + esc(d.goal) + '</strong>' +
+          '<p>Inputs: ' + esc(d.inputs.join(', ')) + ' · Predict: ' + esc(d.target) + '</p>' +
+          '<p>Suggested model: ' + esc(modelName) + '</p>' +
+          '<div class="tablewrap"><table><thead><tr>' + [...d.inputs,d.target].map(h => '<th>' + esc(h) + '</th>').join('') +
+          '</tr></thead><tbody>' + d.rows.map(row => '<tr>' + row.map(v => '<td>' + esc(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
+          '<div class="actions">' + button('Use dataset','use-dataset','plus','secondary',d.id) + '<button type="button" class="ds-flip-cue" data-action="flip-card">↻ Details</button></div>' +
+        '</div>' +
+        '<div class="ds-card-face ds-card-back">' +
+          '<div class="ds-card-glare" aria-hidden="true"></div>' +
+          '<div class="ds-pass-head"><span class="ds-pass-tag">STUDIO DATASET PASS</span><span class="ds-pass-no">DS-' + esc(d.passNo) + '</span></div>' +
+          '<h3 class="ds-back-title">' + esc(d.name.toUpperCase()) + '</h3>' +
+          '<p class="ds-back-desc">' + esc(d.summary) + '</p>' +
+          '<div class="ds-back-specs">' +
+            '<div><span>MODEL</span><strong>' + esc(modelName) + '</strong></div>' +
+            '<div><span>TARGET</span><strong class="ds-accent-text">' + esc(d.target) + '</strong></div>' +
+            '<div><span>INPUTS</span><strong>' + esc(d.inputs.join(' · ')) + '</strong></div>' +
+            '<div><span>SAMPLES</span><strong class="ds-accent-text">' + d.rows.length + ' ROWS</strong></div>' +
+          '</div>' +
+          '<div class="ds-barcode" aria-hidden="true"></div>' +
+          '<div class="ds-serial">' + esc(d.serial) + '</div>' +
+          '<div class="actions">' + button('Use dataset','use-dataset','plus','secondary',d.id) + '<button type="button" class="ds-flip-cue" data-action="flip-card">↻ Front</button></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+  '</article>';
 }
 function showDatasetPreview(d) {
   datasetPreview.hidden = !d;
@@ -455,12 +554,48 @@ function startLiveMesh(root) {
   let stateIdx = 0, morphFreq = 2.3, morphSwirl = 1.0;
   let targetTiltX = 0, targetTiltY = 0, tiltX = 0, tiltY = 0;
   let cursorSpeed = 0, lastPx = 0, lastPy = 0, bannerVisible = true;
+  let lastDrawNow = 0, lastRenderNow = 0;
+  let bw = 0, bh = 0, cachedRect = null, moveRaf = 0, pendingClientX = 0, pendingClientY = 0;
+  const lowEnd = (navigator.hardwareConcurrency || 4) <= 4 || (navigator.deviceMemory || 8) <= 4;
   const ripples = [];
   const particles = Array.from({ length: 34 }, (_, i) => ({
     u: ((i * 37) % 100) / 50 - 1,
     v: ((i * 61) % 100) / 50 - 1,
     spd: 0.008 + (i % 5) * 0.0025
   }));
+
+  // Pre-bake radial glow sprite once instead of 34 createRadialGradient() calls per frame
+  const pSprite = document.createElement('canvas');
+  pSprite.width = pSprite.height = 48;
+  const pCtx = pSprite.getContext('2d');
+  if (pCtx) {
+    const g = pCtx.createRadialGradient(24, 24, 0, 24, 24, 24);
+    g.addColorStop(0, 'rgba(255, 248, 232, 0.95)');
+    g.addColorStop(0.45, 'rgba(242, 178, 76, 0.68)');
+    g.addColorStop(1, 'rgba(242, 178, 76, 0)');
+    pCtx.fillStyle = g;
+    pCtx.fillRect(0, 0, 48, 48);
+  }
+
+  const strips = 18;
+  const segs = 38;
+  const stripPts = new Float32Array((segs + 1) * 3);
+
+  const sizeBannerCanvas = () => {
+    const w = canvas.clientWidth || 560;
+    const h = canvas.clientHeight || 224;
+    const dpr = Math.min(window.devicePixelRatio || 1, lowEnd ? 1.25 : 1.5);
+    const rw = Math.round(w * dpr);
+    const rh = Math.round(h * dpr);
+    bw = w; bh = h;
+    cachedRect = null;
+    if (canvas.width !== rw || canvas.height !== rh) {
+      canvas.width = rw;
+      canvas.height = rh;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  sizeBannerCanvas();
 
   const onCycle = e => {
     if (!e.target.closest('[data-action="cycle-fluid"]')) return;
@@ -469,10 +604,11 @@ function startLiveMesh(root) {
     ripples.push({ x: 0, y: 0, r: 0.1, amp: 1 });
     if (reduceMotion.matches && !meshFrame) meshFrame = requestAnimationFrame(draw);
   };
-  const onMove = e => {
-    const rect = banner.getBoundingClientRect();
-    const rx = e.clientX - rect.left;
-    const ry = e.clientY - rect.top;
+  const applyBannerPointer = () => {
+    moveRaf = 0;
+    const rect = cachedRect || (cachedRect = banner.getBoundingClientRect());
+    const rx = pendingClientX - rect.left;
+    const ry = pendingClientY - rect.top;
     banner.style.setProperty('--bx', rx.toFixed(1) + 'px');
     banner.style.setProperty('--by', ry.toFixed(1) + 'px');
     const nx = ((rx / Math.max(1, rect.width)) - 0.5) * 2;
@@ -485,26 +621,44 @@ function startLiveMesh(root) {
       ripples.push({ x: Math.max(-1, Math.min(1, nx * 0.8)), y: Math.max(-1, Math.min(1, ny * 0.8)), r: 0.08, amp: 0.9 });
     }
   };
+  const onMove = e => {
+    pendingClientX = e.clientX;
+    pendingClientY = e.clientY;
+    if (!moveRaf) moveRaf = requestAnimationFrame(applyBannerPointer);
+  };
+  const onEnter = () => { cachedRect = banner.getBoundingClientRect(); };
   const onLeave = () => { targetTiltX = 0; targetTiltY = 0; cursorSpeed = 0; };
+  const invalidateRect = () => { cachedRect = null; };
+  banner.addEventListener('pointerenter', onEnter, { passive: true });
   banner.addEventListener('pointermove', onMove, { passive: true });
   banner.addEventListener('pointerleave', onLeave, { passive: true });
   banner.addEventListener('click', onCycle);
+  window.addEventListener('scroll', invalidateRect, { passive: true });
 
+  const roBanner = typeof ResizeObserver === 'function' ? new ResizeObserver(sizeBannerCanvas) : null;
+  roBanner?.observe(canvas);
   let io = null;
   if ('IntersectionObserver' in window) {
     io = new IntersectionObserver(entries => {
       const vis = Boolean(entries[0]?.isIntersecting);
       if (vis !== bannerVisible) {
         bannerVisible = vis;
-        if (vis && !meshFrame && !reduceMotion.matches) meshFrame = requestAnimationFrame(draw);
+        if (vis && !meshFrame && !reduceMotion.matches) {
+          lastDrawNow = 0;
+          meshFrame = requestAnimationFrame(draw);
+        }
       }
     }, { threshold: 0.02 });
     io.observe(banner);
   }
   meshCleanup = () => {
+    cancelAnimationFrame(moveRaf);
+    banner.removeEventListener('pointerenter', onEnter);
     banner.removeEventListener('pointermove', onMove);
     banner.removeEventListener('pointerleave', onLeave);
     banner.removeEventListener('click', onCycle);
+    window.removeEventListener('scroll', invalidateRect);
+    roBanner?.disconnect();
     io?.disconnect();
   };
 
@@ -512,29 +666,33 @@ function startLiveMesh(root) {
     meshFrame = null;
     if (!canvas.isConnected) { meshCleanup?.(); meshCleanup = null; return; }
     if (!bannerVisible || document.hidden) return;
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
-    const w = canvas.clientWidth || 560;
-    const h = canvas.clientHeight || 224;
-    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
+    if (!reduceMotion.matches && lowEnd && lastRenderNow && (now - lastRenderNow) < 24) {
+      meshFrame = requestAnimationFrame(draw);
+      return;
     }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const dtMs = lastDrawNow ? Math.min(48, Math.max(4, now - lastDrawNow)) : 16.667;
+    const dtFactor = dtMs / 16.667;
+    lastDrawNow = now;
+    lastRenderNow = now;
+
+    const w = bw || 560;
+    const h = bh || 224;
     ctx.clearRect(0, 0, w, h);
 
     const cfg = states[stateIdx];
-    morphFreq += (cfg.freq - morphFreq) * 0.07;
-    morphSwirl += (cfg.swirl - morphSwirl) * 0.07;
-    cursorSpeed *= 0.94;
+    const smooth = 1 - Math.pow(0.93, dtFactor);
+    morphFreq += (cfg.freq - morphFreq) * smooth;
+    morphSwirl += (cfg.swirl - morphSwirl) * smooth;
+    cursorSpeed *= Math.pow(0.94, dtFactor);
 
     const t = reduceMotion.matches ? 0 : now * 0.0011;
-    tiltX += (targetTiltX - tiltX) * 0.07;
-    tiltY += (targetTiltY - tiltY) * 0.07;
+    tiltX += (targetTiltX - tiltX) * smooth;
+    tiltY += (targetTiltY - tiltY) * smooth;
 
+    const rippleDecay = Math.pow(0.95, dtFactor);
     for (let i = ripples.length - 1; i >= 0; i--) {
-      ripples[i].r += 0.045;
-      ripples[i].amp *= 0.95;
+      ripples[i].r += 0.045 * dtFactor;
+      ripples[i].amp *= rippleDecay;
       if (ripples[i].amp < 0.04) ripples.splice(i, 1);
     }
 
@@ -542,6 +700,7 @@ function startLiveMesh(root) {
     const cy = h * 0.51 + tiltY * 5;
     const sx = w * 0.165;
     const sy = h * 0.102;
+    const rippleCount = ripples.length;
 
     const elev = (x, y) => {
       let z = Math.sin(x * morphFreq + y * 1.9 + t * 1.35) * 12
@@ -549,41 +708,40 @@ function startLiveMesh(root) {
         + Math.sin((x * x + y * y) * 1.8 - t * 1.6) * 4;
       const dMouse = Math.hypot(x - tiltX * 0.65, y - tiltY * 0.65);
       z += Math.sin(dMouse * 4.2 - t * 2.6) * (2.5 + cursorSpeed * 3) * Math.exp(-dMouse * 0.8);
-      for (const rp of ripples) {
+      for (let r = 0; r < rippleCount; r++) {
+        const rp = ripples[r];
         const d = Math.hypot(x - rp.x, y - rp.y);
         z += Math.sin((d - rp.r) * 10) * Math.exp(-Math.abs(d - rp.r) * 4) * 10 * rp.amp;
       }
       return z;
     };
 
-    const project = (x, y) => {
-      const z = elev(x, y);
-      return [cx + (x - y) * sx, cy + (x + y) * sy - z, z];
-    };
-
-    // Volumetric fluid ribbons (layered translucent gradients + luminous ridges)
-    const strips = 18;
-    const segs = 38;
+    const hueWobble = reduceMotion.matches ? 0 : Math.sin(t * 0.4) * 14;
     for (let i = 0; i < strips; i++) {
       const u = -1.15 + (i / (strips - 1)) * 2.3;
       const edgeFade = 1 - Math.abs(u) / 1.32;
-      const pts = [];
       for (let j = 0; j <= segs; j++) {
         const v = -1.15 + (j / segs) * 2.3;
-        pts.push(project(u, v));
+        const z = elev(u, v);
+        const o = j * 3;
+        stripPts[o] = cx + (u - v) * sx;
+        stripPts[o + 1] = cy + (u + v) * sy - z;
+        stripPts[o + 2] = z;
       }
-      const hue = (cfg.hue0 + (cfg.hue1 - cfg.hue0) * (i / strips) + (reduceMotion.matches ? 0 : Math.sin(t * 0.4) * 14));
+      const hue = (cfg.hue0 + (cfg.hue1 - cfg.hue0) * (i / strips) + hueWobble);
       ctx.beginPath();
-      for (let j = 0; j < pts.length; j++) {
-        j === 0 ? ctx.moveTo(pts[j][0], pts[j][1]) : ctx.lineTo(pts[j][0], pts[j][1]);
+      ctx.moveTo(stripPts[0], stripPts[1]);
+      for (let j = 1; j <= segs; j++) {
+        ctx.lineTo(stripPts[j * 3], stripPts[j * 3 + 1]);
       }
       ctx.strokeStyle = `hsla(${hue.toFixed(0)}, 90%, 72%, ${(Math.max(0.14, edgeFade * 0.72)).toFixed(2)})`;
       ctx.lineWidth = i % 3 === 0 ? 1.45 : 0.95;
       ctx.stroke();
 
       if (i % 3 === 0) {
-        ctx.lineTo(pts[pts.length - 1][0], Math.min(h - 6, pts[pts.length - 1][1] + 14));
-        ctx.lineTo(pts[0][0], Math.min(h - 6, pts[0][1] + 14));
+        const lastO = segs * 3;
+        ctx.lineTo(stripPts[lastO], Math.min(h - 6, stripPts[lastO + 1] + 14));
+        ctx.lineTo(stripPts[0], Math.min(h - 6, stripPts[1] + 14));
         ctx.closePath();
         ctx.fillStyle = `hsla(${hue.toFixed(0)}, 88%, 62%, 0.08)`;
         ctx.fill();
@@ -592,39 +750,36 @@ function startLiveMesh(root) {
 
     // Cross-iso depth lines
     ctx.lineWidth = 0.7;
+    ctx.strokeStyle = 'rgba(242, 202, 134, 0.16)';
     for (let j = 0; j < 11; j++) {
       const v = -1.1 + (j / 10) * 2.2;
-      ctx.strokeStyle = 'rgba(242, 202, 134, 0.16)';
       ctx.beginPath();
       for (let i = 0; i <= 26; i++) {
         const u = -1.15 + (i / 26) * 2.3;
-        const [px, py] = project(u, v);
+        const z = elev(u, v);
+        const px = cx + (u - v) * sx;
+        const py = cy + (u + v) * sy - z;
         i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
       }
       ctx.stroke();
     }
 
-    // Advected fluid tracer particles gliding over the surface
+    // Advected fluid tracer particles gliding over the surface (pre-baked radial sprite)
     for (const p of particles) {
-      const flowAngle = Math.sin(p.u * 2.2 + t) + Math.cos(p.v * 2.1 - t * 0.8);
       if (!reduceMotion.matches) {
-        p.u += Math.cos(flowAngle) * p.spd + tiltX * 0.004;
-        p.v += Math.sin(flowAngle) * p.spd + tiltY * 0.004;
+        const flowAngle = Math.sin(p.u * 2.2 + t) + Math.cos(p.v * 2.1 - t * 0.8);
+        p.u += (Math.cos(flowAngle) * p.spd + tiltX * 0.004) * dtFactor;
+        p.v += (Math.sin(flowAngle) * p.spd + tiltY * 0.004) * dtFactor;
         if (p.u > 1.15 || p.u < -1.15 || p.v > 1.15 || p.v < -1.15) {
           p.u = (Math.random() - 0.5) * 2.1;
           p.v = (Math.random() - 0.5) * 2.1;
         }
       }
-      const [px, py, pz] = project(p.u, p.v);
-      const radius = Math.max(1.5, 2.2 + pz * 0.035);
-      const g = ctx.createRadialGradient(px, py, 0, px, py, radius * 3.2);
-      g.addColorStop(0, 'rgba(255, 248, 232, 0.95)');
-      g.addColorStop(0.45, 'rgba(242, 178, 76, 0.68)');
-      g.addColorStop(1, 'rgba(242, 178, 76, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(px, py, radius * 3.2, 0, Math.PI * 2);
-      ctx.fill();
+      const pz = elev(p.u, p.v);
+      const px = cx + (p.u - p.v) * sx;
+      const py = cy + (p.u + p.v) * sy - pz;
+      const rad3 = Math.max(1.5, 2.2 + pz * 0.035) * 3.2;
+      ctx.drawImage(pSprite, px - rad3, py - rad3, rad3 * 2, rad3 * 2);
     }
 
     if (!reduceMotion.matches) meshFrame = requestAnimationFrame(draw);
@@ -770,8 +925,7 @@ function render(opts = {}) {
   if (page === 'demos') content.innerHTML = heading('Demo library','Explore example datasets and guided experiment comparisons.') +
     '<div class="guide-strip">' + icon('spark',22) + '<div><strong>How to run a demo</strong><p>Explore an example, add its two runs, compare metrics, and generate an AI report.</p></div></div>' +
     '<div class="project-section-heading"><div class="eyebrow">SAMPLE DATA</div><h2>Dataset examples</h2></div>' +
-    '<div class="dataset-library">' + exampleDatasets.map(d => '<article class="dataset-preview" data-dataset="' + esc(d.id) + '">' + datasetPreviewHtml(d) +
-      '<div class="actions">' + button('Use dataset','use-dataset','plus','secondary',d.id) + '</div></article>').join('') + '</div>' +
+    '<div class="dataset-library">' + exampleDatasets.map(datasetFlipCardHtml).join('') + '</div>' +
     '<div class="project-section-heading"><div class="eyebrow">GUIDED RUNS</div><h2>Comparison examples</h2></div><div class="demo-grid library">' + demos.map(demoCard).join('') + '</div>';
   if (page === 'compare') content.innerHTML = heading('Compare runs','Select compatible runs to evaluate metrics side by side.') + compareView();
   if (page === 'reports') {
@@ -1096,13 +1250,28 @@ document.addEventListener('click', async e => {
   const nav = e.target.closest('[data-page]');
   if (nav) { if (nav.dataset.page === 'projects') activeProject = null; return navigate(nav.dataset.page); }
   const el = e.target.closest('[data-action]');
-  if (!el) return;
+  if (!el) {
+    const flipCard = e.target.closest('.dataset-library .ds-flip-card');
+    if (flipCard) {
+      const next = flipCard.classList.toggle('is-flipped');
+      flipCard.setAttribute('aria-pressed', String(next));
+    }
+    return;
+  }
   const {action,id} = el.dataset;
   const r = records.find(item => item.id === id);
   const comparison = comparisons.find(item => item.id === id);
   const d = demos.find(item => item.id === id);
   try {
     if (action === 'new') return openEditor();
+    if (action === 'flip-card') {
+      const flipCard = el.closest('.dataset-library .ds-flip-card');
+      if (flipCard) {
+        const next = flipCard.classList.toggle('is-flipped');
+        flipCard.setAttribute('aria-pressed', String(next));
+      }
+      return;
+    }
     if (action === 'use-dataset') {
       openEditor();
       datasetPicker.value = id;
@@ -1361,12 +1530,23 @@ window.addEventListener('scroll', () => {
   updateScrollTarget();
 }, { passive: true });
 
-window.addEventListener('resize', () => refreshScrollProgress(), { passive: true });
+let scrollRefreshTimer = 0, scrollRefreshRaf = 0;
+function scheduleScrollRefresh() {
+  if (scrollRefreshTimer || scrollRefreshRaf) return;
+  scrollRefreshTimer = setTimeout(() => {
+    scrollRefreshTimer = 0;
+    scrollRefreshRaf = requestAnimationFrame(() => {
+      scrollRefreshRaf = 0;
+      refreshScrollProgress();
+    });
+  }, 90);
+}
+window.addEventListener('resize', scheduleScrollRefresh, { passive: true });
 if ('ResizeObserver' in window && content) {
-  new ResizeObserver(() => refreshScrollProgress()).observe(content);
+  new ResizeObserver(scheduleScrollRefresh).observe(content);
 }
 if ('MutationObserver' in window && content) {
-  new MutationObserver(() => refreshScrollProgress()).observe(content, { childList: true, subtree: true });
+  new MutationObserver(scheduleScrollRefresh).observe(content, { childList: true, subtree: true });
 }
 refreshScrollProgress();
 
@@ -1501,7 +1681,12 @@ cmdDialog?.addEventListener('click', e => { if (e.target === cmdDialog) cmdDialo
 detail?.addEventListener('click', e => { if (e.target === detail) detail.close(); });
 editor?.addEventListener('click', e => { if (e.target === editor) editor.close(); });
 projectEditor?.addEventListener('click', e => { if (e.target === projectEditor) projectEditor.close(); });
-window.addEventListener('keydown', e => {
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('ds-flip-card')) {
+    e.preventDefault();
+    e.target.classList.toggle('is-flipped');
+    return;
+  }
   if (e.key === 'Escape') {
     if (topbarPopover && !topbarPopover.hidden) { setTopbarMenu(false); topbarMenuBtn?.focus(); return; }
     if (accountPopover && !accountPopover.hidden) { setAccountMenu(false); accountBtn?.focus(); return; }

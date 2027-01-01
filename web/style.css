@@ -1751,6 +1751,7 @@ tbody tr:hover {
   min-height: 0;
   padding: 14px 11px;
   border-radius: 999px;
+  contain: layout style;
   background:
     radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.16), transparent 44%),
     linear-gradient(172deg, var(--dock-glass-top) 0%, var(--dock-glass-mid) 54%, var(--dock-glass-bot) 100%);
@@ -2061,26 +2062,6 @@ tbody tr:hover {
   }
   .shell:not(.dock-expanded) .sidebar.dock .nav.active:hover i {
     transform: translate3d(11px, 0, 0) scale(1.22);
-  }
-  /* Neighbor wave magnification (adjacent icons bulge gently too) */
-  .shell:not(.dock-expanded) .sidebar.dock .nav:not(.active):has(+ .nav:hover)::before,
-  .shell:not(.dock-expanded) .sidebar.dock .nav:hover + .nav:not(.active)::before {
-    opacity: 0.72;
-    transform: translate3d(5px, 0, 0) scale(1.09);
-  }
-  .shell:not(.dock-expanded) .sidebar.dock .nav:not(.active):has(+ .nav:hover) i,
-  .shell:not(.dock-expanded) .sidebar.dock .nav:hover + .nav:not(.active) i {
-    color: var(--dock-text);
-    transform: translate3d(5px, 0, 0) scale(1.1);
-  }
-  .shell:not(.dock-expanded) .dock-nav:has(.nav.active + .nav:hover) .dock-indicator,
-  .shell:not(.dock-expanded) .dock-nav:has(.nav:hover + .nav.active) .dock-indicator {
-    --dock-x: 5px;
-    --dock-scale: 1.09;
-  }
-  .shell:not(.dock-expanded) .sidebar.dock .nav.active:has(+ .nav:hover) i,
-  .shell:not(.dock-expanded) .sidebar.dock .nav:hover + .nav.active i {
-    transform: translate3d(5px, 0, 0) scale(1.1);
   }
 
   /* Expanded Dock hover bulge */
@@ -3298,40 +3279,38 @@ summary:focus-visible {
   }
 }
 
-/* === Demo Library: 5 Interactive Per-Dataset Color Identities === */
-.dataset-library .dataset-preview {
+/* === Demo Library: 5 Interactive 3D Pivot & Flip Telemetry Cards === */
+.dataset-library {
+  gap: 24px;
+}
+.dataset-library .dataset-preview.ds-flip-card {
   --ds-accent: #E5A94C;
   --ds-rgb: 229, 169, 76;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  transition:
-    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 260ms ease,
-    box-shadow 260ms ease,
-    background-color 260ms ease;
+  --rx: 0deg;
+  --ry: 0deg;
+  --px: 0px;
+  --py: 0px;
+  position: relative;
+  overflow: visible;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0;
+  perspective: 1200px;
+  cursor: pointer;
+  transform: none !important;
+  display: block;
+}
+.dataset-library .dataset-preview.ds-flip-card::before,
+.dataset-library .dataset-preview.ds-flip-card::after {
+  display: none;
 }
 
-.dataset-library .dataset-preview[data-dataset="marks"] {
-  --ds-accent: #E5A94C;
-  --ds-rgb: 229, 169, 76;
-}
-.dataset-library .dataset-preview[data-dataset="houses"] {
-  --ds-accent: #34D399;
-  --ds-rgb: 52, 211, 153;
-}
-.dataset-library .dataset-preview[data-dataset="delivery"] {
-  --ds-accent: #38BDF8;
-  --ds-rgb: 56, 189, 248;
-}
-.dataset-library .dataset-preview[data-dataset="fruit"] {
-  --ds-accent: #FB7185;
-  --ds-rgb: 251, 113, 133;
-}
-.dataset-library .dataset-preview[data-dataset="electricity"] {
-  --ds-accent: #A78BFA;
-  --ds-rgb: 167, 139, 250;
-}
+.dataset-library .dataset-preview[data-dataset="marks"] { --ds-accent: #E5A94C; --ds-rgb: 229, 169, 76; }
+.dataset-library .dataset-preview[data-dataset="houses"] { --ds-accent: #34D399; --ds-rgb: 52, 211, 153; }
+.dataset-library .dataset-preview[data-dataset="delivery"] { --ds-accent: #38BDF8; --ds-rgb: 56, 189, 248; }
+.dataset-library .dataset-preview[data-dataset="fruit"] { --ds-accent: #FB7185; --ds-rgb: 251, 113, 133; }
+.dataset-library .dataset-preview[data-dataset="electricity"] { --ds-accent: #A78BFA; --ds-rgb: 167, 139, 250; }
 
 :root[data-theme="light"] .dataset-library .dataset-preview[data-dataset="marks"] { --ds-accent: #B9791D; --ds-rgb: 185, 121, 29; }
 :root[data-theme="light"] .dataset-library .dataset-preview[data-dataset="houses"] { --ds-accent: #0D9468; --ds-rgb: 13, 148, 104; }
@@ -3339,73 +3318,237 @@ summary:focus-visible {
 :root[data-theme="light"] .dataset-library .dataset-preview[data-dataset="fruit"] { --ds-accent: #E11D48; --ds-rgb: 225, 29, 72; }
 :root[data-theme="light"] .dataset-library .dataset-preview[data-dataset="electricity"] { --ds-accent: #6D28D9; --ds-rgb: 109, 40, 217; }
 
-.dataset-library .dataset-preview::before {
-  content: "";
+.ds-card-backplate {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, rgba(var(--ds-rgb), 0.35), var(--ds-accent), rgba(var(--ds-rgb), 0.35));
-  opacity: 0.45;
-  transition: opacity 260ms ease, height 260ms ease, box-shadow 260ms ease;
+  inset: 8px -8px -9px 9px;
+  border-radius: 18px;
+  background: var(--ds-accent);
+  opacity: 0.72;
+  z-index: 0;
+  pointer-events: none;
+  transform: translate3d(calc(var(--px) * -0.45), calc(var(--py) * -0.45), 0);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease, box-shadow 260ms ease;
+}
+.ds-flip-card:hover .ds-card-backplate,
+.ds-flip-card.is-flipped .ds-card-backplate {
+  opacity: 0.92;
+  box-shadow: 0 18px 42px rgba(var(--ds-rgb), 0.36);
 }
 
-.dataset-library .dataset-preview::after {
-  background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 15%), rgba(var(--ds-rgb), 0.20), transparent 68%);
+.ds-card-tilt {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.dataset-library .dataset-preview .eyebrow {
-  color: rgba(var(--ds-rgb), 0.85);
-  transition: color 240ms ease;
+.ds-card-flipper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ds-flip-card.is-flipped .ds-card-flipper {
+  transform: rotateY(180deg);
 }
 
+.ds-card-face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 18px;
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(22, 20, 18, 0.98), rgba(10, 9, 8, 0.99));
+  border: 1px solid rgba(var(--ds-rgb), 0.34);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 250, 238, 0.08);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform-style: flat;
+  overflow: hidden;
+  transition: border-color 240ms ease, box-shadow 260ms ease;
+}
+.ds-card-front {
+  transform: rotateY(0deg) translateZ(1px);
+}
+:root[data-theme="light"] .ds-card-face {
+  background: linear-gradient(155deg, #FFFDF9, #F5F1E8);
+  border-color: rgba(var(--ds-rgb), 0.32);
+  box-shadow: 0 16px 36px rgba(26, 23, 20, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+.ds-flip-card:hover .ds-card-face,
+.ds-flip-card:focus-visible .ds-card-face {
+  border-color: rgba(var(--ds-rgb), 0.82);
+  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.62), 0 0 28px rgba(var(--ds-rgb), 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.ds-card-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 2;
+  background:
+    radial-gradient(280px circle at var(--mx, 50%) var(--my, 20%), rgba(255, 255, 255, 0.15), rgba(var(--ds-rgb), 0.18) 38%, transparent 72%),
+    linear-gradient(115deg, transparent 20%, rgba(var(--ds-rgb), 0.14) 46%, rgba(255, 255, 255, 0.12) 52%, transparent 74%);
+  background-position: var(--gx-pct, 50%) var(--gy-pct, 50%);
+  transition: opacity 220ms ease;
+}
+.ds-flip-card:hover .ds-card-glare {
+  opacity: 1;
+}
+
+.ds-card-front > *,
+.ds-card-back > * {
+  position: relative;
+  z-index: 3;
+}
+
+.ds-card-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg) translateZ(1px);
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+.ds-flip-card.is-flipped .ds-card-front {
+  pointer-events: none;
+}
+.ds-flip-card.is-flipped .ds-card-back {
+  pointer-events: auto;
+}
+
+.ds-pass-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ds-pass-tag {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.ds-pass-no {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ds-accent);
+  letter-spacing: 0.06em;
+}
+.ds-back-title {
+  margin: 2px 0 0;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.ds-back-desc {
+  margin: 0 !important;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.2px !important;
+  line-height: 1.55 !important;
+  color: var(--muted);
+}
+.ds-back-specs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.ds-back-specs span {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.ds-back-specs strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.8px;
+  color: var(--ink);
+}
+.ds-accent-text {
+  color: var(--ds-accent) !important;
+}
+.ds-barcode {
+  height: 30px;
+  border-radius: 4px;
+  opacity: 0.92;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #F2EFE9 0 2px, transparent 2px 5px,
+    var(--ds-accent) 5px 8px, transparent 8px 10px,
+    #F2EFE9 10px 11px, transparent 11px 14px,
+    var(--ds-accent) 14px 18px, transparent 18px 21px,
+    #F2EFE9 21px 24px, transparent 24px 26px
+  );
+}
+:root[data-theme="light"] .ds-barcode {
+  background-image: repeating-linear-gradient(
+    90deg,
+    #1A1714 0 2px, transparent 2px 5px,
+    var(--ds-accent) 5px 8px, transparent 8px 10px,
+    #1A1714 10px 11px, transparent 11px 14px,
+    var(--ds-accent) 14px 18px, transparent 18px 21px,
+    #1A1714 21px 24px, transparent 24px 26px
+  );
+}
+.ds-serial {
+  text-align: center;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+
+.dataset-library .dataset-preview .eyebrow { color: rgba(var(--ds-rgb), 0.92); }
 .dataset-library .dataset-preview .actions {
   margin-top: auto;
-  padding-top: 6px;
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
-
+.ds-flip-cue {
+  border: 0;
+  background: transparent;
+  padding: 4px 6px;
+  cursor: pointer;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  opacity: 0.78;
+  transition: color 200ms ease, opacity 200ms ease, transform 200ms ease;
+}
+.ds-flip-card:hover .ds-flip-cue {
+  color: var(--ds-accent);
+  opacity: 1;
+}
 .dataset-library .dataset-preview .actions .secondary {
   transition: background-color 220ms ease, border-color 220ms ease, color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
 }
-
-.dataset-library .dataset-preview:hover,
-.dataset-library .dataset-preview:focus-within {
-  transform: translateY(-6px) scale(1.012);
-  border-color: rgba(var(--ds-rgb), 0.72);
-  box-shadow:
-    0 22px 48px -12px rgba(0, 0, 0, 0.55),
-    0 12px 32px -8px rgba(var(--ds-rgb), 0.30),
-    inset 0 1px 0 rgba(var(--ds-rgb), 0.35);
-}
-
-:root[data-theme="light"] .dataset-library .dataset-preview:hover,
-:root[data-theme="light"] .dataset-library .dataset-preview:focus-within {
-  box-shadow:
-    0 20px 44px -12px rgba(26, 23, 20, 0.16),
-    0 10px 28px -6px rgba(var(--ds-rgb), 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
-}
-
-.dataset-library .dataset-preview:hover::before,
-.dataset-library .dataset-preview:focus-within::before {
-  opacity: 1;
-  height: 4px;
-  box-shadow: 0 2px 14px rgba(var(--ds-rgb), 0.65);
-}
-
-.dataset-library .dataset-preview:hover .eyebrow {
-  color: var(--ds-accent);
-}
-
-.dataset-library .dataset-preview:hover .tablewrap {
-  border-color: rgba(var(--ds-rgb), 0.34);
-}
-
-.dataset-library .dataset-preview:hover tbody tr:hover {
-  background: rgba(var(--ds-rgb), 0.12);
-}
-
+.dataset-library .dataset-preview:hover .tablewrap { border-color: rgba(var(--ds-rgb), 0.36); }
+.dataset-library .dataset-preview:hover tbody tr:hover { background: rgba(var(--ds-rgb), 0.12); }
 .dataset-library .dataset-preview:hover .actions .secondary {
   background: var(--ds-accent);
   border-color: var(--ds-accent);
@@ -3414,9 +3557,12 @@ summary:focus-visible {
   box-shadow: 0 6px 18px rgba(var(--ds-rgb), 0.38);
   transform: translateY(-1px);
 }
+:root[data-theme="light"] .dataset-library .dataset-preview:hover .actions .secondary { color: #FFFDF9; }
 
-:root[data-theme="light"] .dataset-library .dataset-preview:hover .actions .secondary {
-  color: #FFFDF9;
+@media (prefers-reduced-motion: reduce) {
+  .ds-card-flipper, .ds-card-backplate, .ds-card-glare { transition: none !important; }
+  .ds-flip-card:not(.is-flipped) .ds-card-flipper { transform: none !important; }
+  .ds-flip-card.is-flipped .ds-card-flipper { transform: rotateY(180deg) !important; }
 }
 
 /* Also give Guided Comparison Cards crisp per-color hover glow */

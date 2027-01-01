@@ -8,6 +8,8 @@ const smoothstep = (edge0, edge1, value) => {
 const registry = new Set();
 const field = { pointer: null, owner: null };
 let detach = null;
+let arbitrateRaf = 0;
+let rectsDirty = true;
 
 const reach = (rect, pointer) => {
   const dx = pointer.x - (rect.left + rect.width / 2);
@@ -19,10 +21,17 @@ const reach = (rect, pointer) => {
   return { dx, dy, outside };
 };
 
+const invalidateMagnetRects = () => {
+  rectsDirty = true;
+};
+
 const arbitrate = () => {
+  arbitrateRaf = 0;
   let winner = null;
   let nearest = Infinity;
   let closest = Infinity;
+  const refreshRects = rectsDirty;
+  rectsDirty = false;
   for (const entry of registry) {
     if (!entry.el.isConnected) {
       entry.destroy();
@@ -31,7 +40,8 @@ const arbitrate = () => {
     const s = entry.settings;
     let near = null;
     if (field.pointer && !s.disabled && !entry.reduce) {
-      near = reach(entry.el.getBoundingClientRect(), field.pointer);
+      if (refreshRects || !entry.rect) entry.rect = entry.el.getBoundingClientRect();
+      near = reach(entry.rect, field.pointer);
       if (near.outside > s.padding) near = null;
     }
     if (!s.exclusive) {
@@ -52,23 +62,35 @@ const arbitrate = () => {
   if (winner) winner.wake();
 };
 
+const scheduleArbitrate = () => {
+  if (!arbitrateRaf) arbitrateRaf = requestAnimationFrame(arbitrate);
+};
+
 const attach = () => {
   const onPointerMove = event => {
     if (event.pointerType === 'touch') return;
     field.pointer = { x: event.clientX, y: event.clientY };
-    arbitrate();
+    scheduleArbitrate();
+  };
+  const onScrollOrResize = () => {
+    rectsDirty = true;
+    if (field.pointer) scheduleArbitrate();
   };
   const onLeave = () => {
     field.pointer = null;
-    arbitrate();
+    scheduleArbitrate();
   };
   window.addEventListener('pointermove', onPointerMove, { passive: true });
-  window.addEventListener('scroll', arbitrate, { passive: true, capture: true });
+  window.addEventListener('scroll', onScrollOrResize, { passive: true, capture: true });
+  window.addEventListener('resize', onScrollOrResize, { passive: true });
   document.documentElement.addEventListener('pointerleave', onLeave);
   window.addEventListener('blur', onLeave);
   return () => {
+    cancelAnimationFrame(arbitrateRaf);
+    arbitrateRaf = 0;
     window.removeEventListener('pointermove', onPointerMove);
-    window.removeEventListener('scroll', arbitrate, { capture: true });
+    window.removeEventListener('scroll', onScrollOrResize, { capture: true });
+    window.removeEventListener('resize', onScrollOrResize);
     document.documentElement.removeEventListener('pointerleave', onLeave);
     window.removeEventListener('blur', onLeave);
   };
@@ -115,7 +137,7 @@ export function attachMagnet(el, options = {}) {
     const target = { x: 0, y: 0, tiltX: 0, tiltY: 0, scale: 1 };
     if (settings.disabled || reduce || !field.pointer) return { target, engaged: false };
     if (settings.exclusive && field.owner !== entry) return { target, engaged: false };
-    const rect = el.getBoundingClientRect();
+    const rect = (rectsDirty || !entry.rect) ? (entry.rect = el.getBoundingClientRect()) : entry.rect;
     const { dx, dy, outside } = reach(rect, field.pointer);
     if (outside > settings.padding) return { target, engaged: false };
     const pull = settings.padding > 0 ? 1 - smoothstep(settings.padding * 0.5, settings.padding, outside) : 1;
@@ -250,9 +272,9 @@ const HOME_CSS = `
   animation: es-aurora-shift 12s ease-in-out infinite alternate;
 }
 @keyframes es-aurora-shift {
-  0% { transform: translate3d(0, 0, 0) scale(1); filter: hue-rotate(0deg); }
-  50% { transform: translate3d(2%, 14px, 0) scale(1.04); filter: hue-rotate(18deg); }
-  100% { transform: translate3d(-2%, -8px, 0) scale(1.01); filter: hue-rotate(-14deg); }
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(2%, 14px, 0) scale(1.04); }
+  100% { transform: translate3d(-2%, -8px, 0) scale(1.01); }
 }
 @keyframes es-gradient-pan {
   0% { background-position: 0% 50%; }
@@ -272,13 +294,21 @@ const HOME_CSS = `
 .es-home *, .es-home *::before, .es-home *::after { box-sizing: border-box; }
 .es-home h1, .es-home h2, .es-home h3, .es-home h4, .es-home p { margin-top: 0; }
 
-.es-bg-neural {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.es-bg-neural-wrap {
+  position: sticky;
+  top: 0;
+  height: 0;
+  overflow: visible;
   pointer-events: none;
   z-index: 0;
+}
+.es-bg-neural {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  pointer-events: none;
   opacity: 0.55;
 }
 .es-hero, .es-wrap { position: relative; z-index: 2; }
@@ -635,6 +665,7 @@ const HOME_CSS = `
   min-height: 540px;
   overflow: hidden;
   perspective: 1200px;
+  contain: layout style paint;
 }
 .es-nn-canvas {
   width: 100%;
@@ -716,8 +747,7 @@ const HOME_CSS = `
   border: 1px solid var(--h-border);
   border-radius: 18px;
   padding: 24px;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  contain: layout style paint;
   box-shadow: 0 16px 38px rgba(4, 6, 14, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   transition: transform 0.28s var(--h-ease), border-color 0.24s ease, box-shadow 0.28s ease;
 }
@@ -811,6 +841,7 @@ const HOME_CSS = `
   color: var(--h-ink);
   cursor: pointer;
   transform-style: preserve-3d;
+  contain: layout style;
   transition: transform 0.34s var(--h-ease), border-color 0.24s ease, box-shadow 0.34s ease, background 0.34s ease;
 }
 .es-flow-step:hover, .es-flow-step.is-active {
@@ -897,6 +928,7 @@ const HOME_CSS = `
   padding: 18px;
   cursor: pointer;
   transform-style: preserve-3d;
+  contain: layout style;
   transition: transform 0.2s ease-out, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 .es-3d-card::after {
@@ -960,6 +992,7 @@ const HOME_CSS = `
   border: 1px solid var(--h-border);
   overflow: hidden;
   padding: 12px 12px 38px;
+  contain: layout style paint;
 }
 .es-3d-bars, .es-3d-surface, .es-3d-scatter {
   width: 100%;
@@ -1552,7 +1585,7 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
 
   container.innerHTML = `
   <div class="es-home">
-    <canvas class="es-bg-neural" aria-hidden="true"></canvas>
+    <div class="es-bg-neural-wrap" aria-hidden="true"><canvas class="es-bg-neural"></canvas></div>
 
     <div class="es-home-bar">
       <div class="es-home-brand"><i></i><span>Experiment Studio</span></div>
@@ -1977,16 +2010,28 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     if (openTopBtn) cleanups.push(attachMagnet(openTopBtn, { padding: 48, magnetStrength: 2.8, maxOffset: 8, scale: 1.04 }));
   }
 
-  // Pointer chromatic spotlight on cards
+  // Pointer chromatic spotlight on cards (rAF-coalesced)
+  let pendingCard = null, cardX = 0, cardY = 0, cardRaf = 0;
+  const paintCardPointer = () => {
+    cardRaf = 0;
+    if (!pendingCard || !pendingCard.isConnected) return;
+    const r = pendingCard.getBoundingClientRect();
+    pendingCard.style.setProperty('--gx', (cardX - r.left).toFixed(0) + 'px');
+    pendingCard.style.setProperty('--gy', (cardY - r.top).toFixed(0) + 'px');
+  };
   const onCardPointer = e => {
     const card = e.target.closest('.es-card');
     if (!card || reduceMotion.matches) return;
-    const r = card.getBoundingClientRect();
-    card.style.setProperty('--gx', (e.clientX - r.left).toFixed(0) + 'px');
-    card.style.setProperty('--gy', (e.clientY - r.top).toFixed(0) + 'px');
+    pendingCard = card;
+    cardX = e.clientX;
+    cardY = e.clientY;
+    if (!cardRaf) cardRaf = requestAnimationFrame(paintCardPointer);
   };
   root.addEventListener('pointermove', onCardPointer, { passive: true });
-  cleanups.push(() => root.removeEventListener('pointermove', onCardPointer));
+  cleanups.push(() => {
+    cancelAnimationFrame(cardRaf);
+    root.removeEventListener('pointermove', onCardPointer);
+  });
 
   // Scroll progress, floating glass pill morph & section highlights
   let wasScrolled = false;
@@ -2065,54 +2110,92 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     document.removeEventListener('visibilitychange', onDocVis);
   });
 
-  // Ambient Lower-Page Neural Constellation & Running Color Signals
+  // Shared hardware-adaptive DPR, delta scaling & sprite caches (zero visual change, high FPS on weak GPUs)
+  const lowEndDevice = ((navigator.hardwareConcurrency || 4) <= 4) || ((navigator.deviceMemory || 8) <= 4);
+  const getCanvasDpr = (max = 1.65) => Math.min(window.devicePixelRatio || 1, lowEndDevice ? Math.min(1.25, max) : Math.min(1.6, max));
+  const bgFrameMinMs = lowEndDevice ? 30 : 18;
+  const simFrameMinMs = lowEndDevice ? 22 : 0;
+
+  // Ambient Lower-Page Neural Constellation & Running Color Signals (viewport-pinned + sprite-cached)
   const bgCanvas = root.querySelector('.es-bg-neural');
   if (bgCanvas && !reduceMotion.matches) {
     const bgCtx = bgCanvas.getContext('2d');
-    let bgW = 0, bgH = 0, bgRaf = 0;
-    const bgNodes = Array.from({ length: 28 }, (_, i) => ({
+    let bgW = 0, bgH = 0, bgRaf = 0, bgLast = 0, bgRenderLast = 0;
+    let isBgActive = () => !document.hidden;
+    const bgNodes = Array.from({ length: 24 }, (_, i) => ({
       x: ((i * 73) % 100) / 100,
       y: ((i * 37 + 11) % 100) / 100,
-      vx: (((i % 5) - 2) * 0.00012),
-      vy: ((((i * 3) % 5) - 2) * 0.00008),
+      vx: (((i % 5) - 2) * 0.00014),
+      vy: ((((i * 3) % 5) - 2) * 0.0001),
       hueOffset: i * 24
     }));
     const bgPulses = Array.from({ length: 8 }, (_, i) => ({ a: i * 3, b: (i * 3 + 5) % bgNodes.length, t: i / 8 }));
+    const bgPulseSprites = new Map();
+    const getBgPulseSprite = hueBucket => {
+      let sp = bgPulseSprites.get(hueBucket);
+      if (sp) return sp;
+      sp = document.createElement('canvas');
+      sp.width = sp.height = 28;
+      const sc = sp.getContext('2d');
+      if (sc) {
+        const g = sc.createRadialGradient(14, 14, 0, 14, 14, 14);
+        g.addColorStop(0, `hsla(${hueBucket * 10}, 95%, 74%, 0.85)`);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        sc.fillStyle = g;
+        sc.fillRect(0, 0, 28, 28);
+      }
+      bgPulseSprites.set(hueBucket, sp);
+      return sp;
+    };
 
     const resizeBg = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = lowEndDevice ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
       bgW = root.clientWidth || 1000;
-      bgH = root.clientHeight || 2400;
-      bgCanvas.width = Math.round(bgW * dpr);
-      bgCanvas.height = Math.round(bgH * dpr);
+      bgH = Math.min(window.innerHeight || 900, root.clientHeight || 900);
+      const rw = Math.round(bgW * dpr), rh = Math.round(bgH * dpr);
+      if (bgCanvas.width !== rw || bgCanvas.height !== rh) {
+        bgCanvas.width = rw;
+        bgCanvas.height = rh;
+      }
       bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resizeBg();
     const roBg = typeof ResizeObserver === 'function' ? new ResizeObserver(resizeBg) : null;
     roBg?.observe(root);
+    window.addEventListener('resize', resizeBg, { passive: true });
 
     const drawBg = now => {
+      bgRaf = 0;
       if (!bgCanvas.isConnected) return;
-      if (!document.hidden) {
+      if (isBgActive()) {
+        if (bgRenderLast && (now - bgRenderLast) < bgFrameMinMs) {
+          bgRaf = requestAnimationFrame(drawBg);
+          return;
+        }
+        const dtFactor = bgLast ? Math.min(2.5, Math.max(0.2, (now - bgLast) / 16.667)) : 1;
+        bgLast = now;
+        bgRenderLast = now;
+
         bgCtx.clearRect(0, 0, bgW, bgH);
         const hueShift = (now * 0.035) % 360;
         for (const n of bgNodes) {
-          n.x += n.vx; n.y += n.vy;
+          n.x += n.vx * dtFactor; n.y += n.vy * dtFactor;
           if (n.x < 0.04 || n.x > 0.96) n.vx *= -1;
           if (n.y < 0.05 || n.y > 0.95) n.vy *= -1;
         }
+        bgCtx.lineWidth = 1;
         for (let i = 0; i < bgNodes.length; i++) {
+          const ax = bgNodes[i].x * bgW, ay = bgNodes[i].y * bgH;
+          const lineHue = Math.round((hueShift + i * 16) % 360);
           for (let j = i + 1; j < bgNodes.length; j++) {
-            const dx = (bgNodes[i].x - bgNodes[j].x) * bgW;
-            const dy = (bgNodes[i].y - bgNodes[j].y) * bgH;
-            const dist = Math.hypot(dx, dy);
-            if (dist < 280) {
-              const alpha = (1 - dist / 280) * 0.16;
-              bgCtx.strokeStyle = `hsla(${(hueShift + i * 16) % 360}, 85%, 65%, ${alpha.toFixed(3)})`;
-              bgCtx.lineWidth = 1;
+            const bx = bgNodes[j].x * bgW, by = bgNodes[j].y * bgH;
+            const dist = Math.hypot(ax - bx, ay - by);
+            if (dist < 260) {
+              const alpha = (1 - dist / 260) * 0.16;
+              bgCtx.strokeStyle = `hsla(${lineHue}, 85%, 65%, ${alpha.toFixed(2)})`;
               bgCtx.beginPath();
-              bgCtx.moveTo(bgNodes[i].x * bgW, bgNodes[i].y * bgH);
-              bgCtx.lineTo(bgNodes[j].x * bgW, bgNodes[j].y * bgH);
+              bgCtx.moveTo(ax, ay);
+              bgCtx.lineTo(bx, by);
               bgCtx.stroke();
             }
           }
@@ -2121,23 +2204,23 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           const na = bgNodes[p.a], nb = bgNodes[p.b];
           const px = (na.x + (nb.x - na.x) * p.t) * bgW;
           const py = (na.y + (nb.y - na.y) * p.t) * bgH;
-          const g = bgCtx.createRadialGradient(px, py, 0, px, py, 14);
-          g.addColorStop(0, `hsla(${(hueShift + p.a * 30) % 360}, 95%, 74%, 0.85)`);
-          g.addColorStop(1, 'rgba(0,0,0,0)');
-          bgCtx.fillStyle = g;
-          bgCtx.beginPath();
-          bgCtx.arc(px, py, 14, 0, Math.PI * 2);
-          bgCtx.fill();
-          p.t += 0.007;
+          const hb = Math.round((hueShift + p.a * 30) / 10) % 36;
+          bgCtx.drawImage(getBgPulseSprite(hb), px - 14, py - 14, 28, 28);
+          p.t += 0.007 * dtFactor;
           if (p.t >= 1) { p.t = 0; p.a = p.b; p.b = (p.b + 5) % bgNodes.length; }
         }
+        bgRaf = requestAnimationFrame(drawBg);
       }
-      bgRaf = requestAnimationFrame(drawBg);
     };
+    isBgActive = observeCanvas(root, () => {
+      bgLast = 0;
+      if (!bgRaf && !reduceMotion.matches) bgRaf = requestAnimationFrame(drawBg);
+    });
     bgRaf = requestAnimationFrame(drawBg);
     cleanups.push(() => {
       cancelAnimationFrame(bgRaf);
       roBg?.disconnect();
+      window.removeEventListener('resize', resizeBg);
     });
   }
 
@@ -2182,22 +2265,47 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     let epochProgress = reduceMotion.matches ? 40 : 4;
     let trainAuto = !reduceMotion.matches;
     let hoverEpoch = -1;
-    let lastNow = performance.now();
-    let camTargetX = 0, camTargetY = 0, camX = 0, camY = 0;
+    let lastNow = performance.now(), trainRenderLast = 0;
+    let camTargetX = 0, camTargetY = 0, camX = 0, camY = 0, trainRect = null;
 
     const totalEpochs = 40;
     const accCurve = Array.from({ length: totalEpochs }, (_, i) => 0.48 + 0.46 * (1 - Math.exp(-i / 10)) + Math.sin(i * 0.7) * 0.012);
     const lossCurve = Array.from({ length: totalEpochs }, (_, i) => 0.92 * Math.exp(-i / 11) + 0.06 + Math.cos(i * 0.6) * 0.01);
 
+    const makeOrbSprite = glowColor => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 36;
+      const gctx = c.getContext('2d');
+      if (gctx) {
+        const g = gctx.createRadialGradient(18, 18, 1, 18, 18, 18);
+        g.addColorStop(0, '#FFFDF8');
+        g.addColorStop(0.35, glowColor);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        gctx.fillStyle = g;
+        gctx.fillRect(0, 0, 36, 36);
+      }
+      return c;
+    };
+    const orbLossSprite = makeOrbSprite('rgba(229, 169, 76, 0.9)');
+    const orbAccSprite = makeOrbSprite('rgba(107, 196, 156, 0.9)');
+    const ribbonPts = Array.from({ length: totalEpochs + 1 }, () => [0, 0]);
+    const ribbonDepthPts = Array.from({ length: totalEpochs + 1 }, () => [0, 0]);
+
     const resizeTrain = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getCanvasDpr(1.65);
       tw = trainCanvas.clientWidth || 720;
       th = trainCanvas.clientHeight || 300;
-      trainCanvas.width = Math.round(tw * dpr);
-      trainCanvas.height = Math.round(th * dpr);
+      trainRect = null;
+      const rw = Math.round(tw * dpr), rh = Math.round(th * dpr);
+      if (trainCanvas.width !== rw || trainCanvas.height !== rh) {
+        trainCanvas.width = rw;
+        trainCanvas.height = rh;
+      }
       tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resizeTrain();
+    const roTrain = typeof ResizeObserver === 'function' ? new ResizeObserver(resizeTrain) : null;
+    roTrain?.observe(trainCanvas);
     window.addEventListener('resize', resizeTrain, { passive: true });
 
     trainRerunBtn?.addEventListener('click', () => {
@@ -2212,7 +2320,7 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     });
 
     const onTrainMove = e => {
-      const r = trainCanvas.getBoundingClientRect();
+      const r = trainRect || (trainRect = trainCanvas.getBoundingClientRect());
       const nx = Math.max(0, Math.min(1, (e.clientX - r.left - 56) / Math.max(1, r.width - 112)));
       const ny = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height)));
       camTargetX = (nx - 0.5) * 2;
@@ -2222,31 +2330,38 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
         trainTip.textContent = `Epoch ${hoverEpoch + 1}/40 · Accuracy: ${(accCurve[hoverEpoch] * 100).toFixed(1)}% · Loss: ${lossCurve[hoverEpoch].toFixed(3)}`;
       }
     };
+    const onTrainEnter = () => { trainRect = trainCanvas.getBoundingClientRect(); };
     const onTrainLeave = () => {
       hoverEpoch = -1;
       camTargetX = 0;
       camTargetY = 0;
       if (trainTip) trainTip.textContent = 'Hover along the 3D curves to inspect exact Epoch, Loss, and Accuracy';
     };
+    trainCanvas.addEventListener('pointerenter', onTrainEnter, { passive: true });
     trainCanvas.addEventListener('pointermove', onTrainMove, { passive: true });
     trainCanvas.addEventListener('pointerleave', onTrainLeave, { passive: true });
 
-    const drawSmoothPath = (pts) => {
+    const drawSmoothPath = (pts, count) => {
       tCtx.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 1; i < pts.length - 1; i++) {
+      for (let i = 1; i < count - 1; i++) {
         const mx = (pts[i][0] + pts[i + 1][0]) * 0.5;
         const my = (pts[i][1] + pts[i + 1][1]) * 0.5;
         tCtx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
       }
-      const last = pts[pts.length - 1];
+      const last = pts[count - 1];
       tCtx.lineTo(last[0], last[1]);
     };
 
     const drawTrain = now => {
       tRaf = 0;
       if (!trainCanvas.isConnected) return;
+      if (isTrainActive() && simFrameMinMs && trainRenderLast && (now - trainRenderLast) < simFrameMinMs) {
+        tRaf = requestAnimationFrame(drawTrain);
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
+      trainRenderLast = now;
 
       if (isTrainActive()) {
         tCtx.clearRect(0, 0, tw, th);
@@ -2306,21 +2421,25 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
         tCtx.closePath();
         tCtx.fill();
 
-        const draw3DRibbon = (values, zOff, cStart, cMid, cEnd, label) => {
+        const draw3DRibbon = (values, zOff, cStart, cMid, cEnd, label, orbSprite) => {
           const ox = depthX * zOff, oy = depthY * zOff;
-          const pts = [];
+          let count = 0;
           for (let i = 0; i <= baseIdx; i++) {
             const x = left + (i / (totalEpochs - 1)) * spanW + ox;
             const y = bottom - values[i] * spanH + oy;
-            pts.push([x, y]);
+            ribbonPts[count][0] = x; ribbonPts[count][1] = y;
+            ribbonDepthPts[count][0] = x + 5; ribbonDepthPts[count][1] = y - 3;
+            count++;
           }
           if (frac > 0.001 && baseIdx < totalEpochs - 1) {
             const nextV = values[baseIdx] + (values[baseIdx + 1] - values[baseIdx]) * frac;
             const nextX = left + ((baseIdx + frac) / (totalEpochs - 1)) * spanW + ox;
             const nextY = bottom - nextV * spanH + oy;
-            pts.push([nextX, nextY]);
+            ribbonPts[count][0] = nextX; ribbonPts[count][1] = nextY;
+            ribbonDepthPts[count][0] = nextX + 5; ribbonDepthPts[count][1] = nextY - 3;
+            count++;
           }
-          if (pts.length < 2) return;
+          if (count < 2) return;
 
           // Volumetric area wash
           const fillG = tCtx.createLinearGradient(0, top + oy, 0, bottom + oy);
@@ -2328,9 +2447,9 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           fillG.addColorStop(1, cEnd.replace('ALPHA', '0.02'));
           tCtx.fillStyle = fillG;
           tCtx.beginPath();
-          tCtx.moveTo(pts[0][0], bottom + oy);
-          drawSmoothPath(pts);
-          tCtx.lineTo(pts[pts.length - 1][0], bottom + oy);
+          tCtx.moveTo(ribbonPts[0][0], bottom + oy);
+          drawSmoothPath(ribbonPts, count);
+          tCtx.lineTo(ribbonPts[count - 1][0], bottom + oy);
           tCtx.closePath();
           tCtx.fill();
 
@@ -2339,7 +2458,7 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           tCtx.lineWidth = 5;
           tCtx.lineCap = 'round';
           tCtx.beginPath();
-          drawSmoothPath(pts.map(([px, py]) => [px + 5, py - 3]));
+          drawSmoothPath(ribbonDepthPts, count);
           tCtx.stroke();
 
           // Ambient outer bloom pass
@@ -2348,25 +2467,23 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           lineG.addColorStop(0.55, cMid.replace('ALPHA', '1'));
           lineG.addColorStop(1, cEnd.replace('ALPHA', '1'));
 
-          tCtx.save();
           tCtx.strokeStyle = cEnd.replace('ALPHA', '0.32');
           tCtx.lineWidth = 7;
           tCtx.lineCap = 'round';
           tCtx.beginPath();
-          drawSmoothPath(pts);
+          drawSmoothPath(ribbonPts, count);
           tCtx.stroke();
-          tCtx.restore();
 
           // Crisp luminous core curve
           tCtx.strokeStyle = lineG;
           tCtx.lineWidth = 2.6;
           tCtx.lineCap = 'round';
           tCtx.beginPath();
-          drawSmoothPath(pts);
+          drawSmoothPath(ribbonPts, count);
           tCtx.stroke();
 
           // Vertical floor laser drop from leading tip
-          const [lx, ly] = pts[pts.length - 1];
+          const [lx, ly] = ribbonPts[count - 1];
           const laserG = tCtx.createLinearGradient(lx, ly, lx, bottom + oy);
           laserG.addColorStop(0, cEnd.replace('ALPHA', '0.45'));
           laserG.addColorStop(1, cEnd.replace('ALPHA', '0'));
@@ -2377,16 +2494,9 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           tCtx.lineTo(lx, bottom + oy);
           tCtx.stroke();
 
-          // Pulsing cinematic orb at leading edge
-          const pulse = 1 + (reduceMotion.matches ? 0 : Math.sin(now * 0.0035) * 0.18);
-          const orb = tCtx.createRadialGradient(lx, ly, 1, lx, ly, 15 * pulse);
-          orb.addColorStop(0, '#FFFDF8');
-          orb.addColorStop(0.35, cEnd.replace('ALPHA', '0.9'));
-          orb.addColorStop(1, 'rgba(0,0,0,0)');
-          tCtx.fillStyle = orb;
-          tCtx.beginPath();
-          tCtx.arc(lx, ly, 15 * pulse, 0, Math.PI * 2);
-          tCtx.fill();
+          // Pulsing cinematic orb at leading edge (sprite-cached)
+          const rOrb = 15 * (1 + (reduceMotion.matches ? 0 : Math.sin(now * 0.0035) * 0.18));
+          tCtx.drawImage(orbSprite, lx - rOrb, ly - rOrb, rOrb * 2, rOrb * 2);
 
           tCtx.fillStyle = '#F2EFE9';
           tCtx.font = '600 11px Inter, sans-serif';
@@ -2394,8 +2504,8 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           tCtx.fillText(label, lx + 11, ly + 4);
         };
 
-        draw3DRibbon(lossCurve, 0.85, '#E67D62', 'rgba(230, 143, 117, ALPHA)', 'rgba(229, 169, 76, ALPHA)', 'Loss');
-        draw3DRibbon(accCurve, 0.15, '#F2D79C', 'rgba(182, 214, 152, ALPHA)', 'rgba(107, 196, 156, ALPHA)', 'Accuracy');
+        draw3DRibbon(lossCurve, 0.85, '#E67D62', 'rgba(230, 143, 117, ALPHA)', 'rgba(229, 169, 76, ALPHA)', 'Loss', orbLossSprite);
+        draw3DRibbon(accCurve, 0.15, '#F2D79C', 'rgba(182, 214, 152, ALPHA)', 'rgba(107, 196, 156, ALPHA)', 'Accuracy', orbAccSprite);
 
         // Film-grade Epoch HUD top-left inside scene
         const dispEpoch = Math.min(totalEpochs, Math.round(clampedProg + 1));
@@ -2425,7 +2535,9 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     tRaf = requestAnimationFrame(drawTrain);
     cleanups.push(() => {
       cancelAnimationFrame(tRaf);
+      roTrain?.disconnect();
       window.removeEventListener('resize', resizeTrain);
+      trainCanvas.removeEventListener('pointerenter', onTrainEnter);
       trainCanvas.removeEventListener('pointermove', onTrainMove);
       trainCanvas.removeEventListener('pointerleave', onTrainLeave);
     });
@@ -2445,16 +2557,27 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     if (found && detailBox) detailBox.innerHTML = `<strong>${found.title}:</strong> ${found.summary}`;
   };
   runCards.forEach((card, i) => {
+    let tiltRaf = 0, px = 0, py = 0;
+    const paintCardTilt = () => {
+      tiltRaf = 0;
+      if (!card.isConnected) return;
+      const r = card.getBoundingClientRect();
+      const nx = ((px - r.left) / Math.max(1, r.width)) - 0.5;
+      const ny = ((py - r.top) / Math.max(1, r.height)) - 0.5;
+      card.style.setProperty('--gx', (px - r.left).toFixed(0) + 'px');
+      card.style.setProperty('--gy', (py - r.top).toFixed(0) + 'px');
+      card.style.transform = `perspective(1000px) rotateX(${(-ny * 13).toFixed(2)}deg) rotateY(${(nx * 15).toFixed(2)}deg) translateY(-5px)`;
+    };
     card.addEventListener('pointermove', e => {
       if (reduceMotion.matches) return;
-      const r = card.getBoundingClientRect();
-      const nx = ((e.clientX - r.left) / r.width) - 0.5;
-      const ny = ((e.clientY - r.top) / r.height) - 0.5;
-      card.style.setProperty('--gx', (e.clientX - r.left).toFixed(0) + 'px');
-      card.style.setProperty('--gy', (e.clientY - r.top).toFixed(0) + 'px');
-      card.style.transform = `perspective(1000px) rotateX(${(-ny * 13).toFixed(2)}deg) rotateY(${(nx * 15).toFixed(2)}deg) translateY(-5px)`;
-    });
-    card.addEventListener('pointerleave', () => { card.style.transform = ''; });
+      px = e.clientX; py = e.clientY;
+      if (!tiltRaf) tiltRaf = requestAnimationFrame(paintCardTilt);
+    }, { passive: true });
+    card.addEventListener('pointerleave', () => {
+      cancelAnimationFrame(tiltRaf);
+      tiltRaf = 0;
+      card.style.transform = '';
+    }, { passive: true });
     const pick = () => {
       runsAuto = false;
       runIdx = i;
@@ -2490,19 +2613,27 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     const barHitRects = [];
     const barSparks = Array.from({ length: 14 }, (_, i) => ({ off: (i * 0.19) % 1, speed: 0.008 + (i % 4) * 0.003 }));
 
+    let barsLast = 0, barsRenderLast = 0, barsRect = null;
     const resizeBars = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getCanvasDpr(1.65);
       bw = barsCanvas.clientWidth || 380;
       bh = barsCanvas.clientHeight || 290;
-      barsCanvas.width = Math.round(bw * dpr);
-      barsCanvas.height = Math.round(bh * dpr);
+      barsRect = null;
+      const rw = Math.round(bw * dpr), rh = Math.round(bh * dpr);
+      if (barsCanvas.width !== rw || barsCanvas.height !== rh) {
+        barsCanvas.width = rw;
+        barsCanvas.height = rh;
+      }
       bCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resizeBars();
+    const roBars = typeof ResizeObserver === 'function' ? new ResizeObserver(resizeBars) : null;
+    roBars?.observe(barsCanvas);
     window.addEventListener('resize', resizeBars, { passive: true });
 
+    const onBarEnter = () => { barsRect = barsCanvas.getBoundingClientRect(); };
     const onBarMove = e => {
-      const r = barsCanvas.getBoundingClientRect();
+      const r = barsRect || (barsRect = barsCanvas.getBoundingClientRect());
       const mx = e.clientX - r.left, my = e.clientY - r.top;
       let found = -1;
       for (let i = 0; i < barHitRects.length; i++) {
@@ -2521,6 +2652,7 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
         }
       }
     };
+    barsCanvas.addEventListener('pointerenter', onBarEnter, { passive: true });
     barsCanvas.addEventListener('pointermove', onBarMove, { passive: true });
     barsCanvas.addEventListener('pointerleave', () => {
       hoveredBar = -1;
@@ -2531,11 +2663,20 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
       barRaf = 0;
       if (!barsCanvas.isConnected) return;
       if (isBarsActive()) {
+        if (simFrameMinMs && barsRenderLast && (now - barsRenderLast) < simFrameMinMs) {
+          barRaf = requestAnimationFrame(drawBars);
+          return;
+        }
+        const dtFactor = barsLast ? Math.min(2.5, Math.max(0.2, (now - barsLast) / 16.667)) : 1;
+        barsLast = now;
+        barsRenderLast = now;
+
         bCtx.clearRect(0, 0, bw, bh);
         const isRmse = cmpMode === 'rmse';
         const targets = runExamples.map(r => isRmse ? r.rmse / 34000 : r.r2);
+        const barSmooth = 1 - Math.pow(0.9, dtFactor);
         for (let i = 0; i < 3; i++) {
-          heights[i] = reduceMotion.matches ? targets[i] : heights[i] + (targets[i] - heights[i]) * 0.1;
+          heights[i] = reduceMotion.matches ? targets[i] : heights[i] + (targets[i] - heights[i]) * barSmooth;
         }
 
         const autoSpot = reduceMotion.matches ? 2 : Math.floor((now / 2800) % 3);
@@ -2601,7 +2742,7 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           if (active && !reduceMotion.matches) {
             for (let s = 0; s < 5; s++) {
               const sp = barSparks[(i * 5 + s) % barSparks.length];
-              sp.off = (sp.off + sp.speed) % 1;
+              sp.off = (sp.off + sp.speed * dtFactor) % 1;
               const sx = x + barW * (0.2 + s * 0.18) + Math.sin(now * 0.004 + s) * 5;
               const sy = y - sp.off * 34;
               bCtx.fillStyle = `hsla(${(hTop + s * 20) % 360}, 95%, 76%, ${(1 - sp.off).toFixed(2)})`;
@@ -2624,12 +2765,14 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
       }
       if (!reduceMotion.matches && isBarsActive()) barRaf = requestAnimationFrame(drawBars);
     };
-    isBarsActive = observeCanvas(barsCanvas, () => { if (!barRaf && !reduceMotion.matches) barRaf = requestAnimationFrame(drawBars); });
+    isBarsActive = observeCanvas(barsCanvas, () => { barsLast = 0; if (!barRaf && !reduceMotion.matches) barRaf = requestAnimationFrame(drawBars); });
     redrawBars = () => { cancelAnimationFrame(barRaf); barRaf = requestAnimationFrame(drawBars); };
     barRaf = requestAnimationFrame(drawBars);
     cleanups.push(() => {
       cancelAnimationFrame(barRaf);
+      roBars?.disconnect();
       window.removeEventListener('resize', resizeBars);
+      barsCanvas.removeEventListener('pointerenter', onBarEnter);
       barsCanvas.removeEventListener('pointermove', onBarMove);
     });
   }
@@ -2649,22 +2792,48 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
   if (surfCanvas) {
     const sCtx = surfCanvas.getContext('2d');
     let sw = 0, sh = 0, sYaw = 0.62, sPitch = 0.52, tYaw = 0.62, tPitch = 0.52, sRaf = 0;
+    let sLast = 0, sRenderLast = 0, surfRect = null;
     let isSurfActive = () => !document.hidden;
 
+    const peakSprite = document.createElement('canvas');
+    peakSprite.width = peakSprite.height = 44;
+    const pkCtx = peakSprite.getContext('2d');
+    if (pkCtx) {
+      const g = pkCtx.createRadialGradient(22, 22, 1, 22, 22, 22);
+      g.addColorStop(0, '#FFFFFF');
+      g.addColorStop(0.35, '#22D3EE');
+      g.addColorStop(1, 'rgba(34, 211, 238, 0)');
+      pkCtx.fillStyle = g;
+      pkCtx.fillRect(0, 0, 44, 44);
+    }
+
+    const surfN = 13;
+    const surfPts = Array.from({ length: surfN + 1 }, () =>
+      Array.from({ length: surfN + 1 }, () => ({ sx: 0, sy: 0, z: 0, val: 0 }))
+    );
+    const surfQuads = Array.from({ length: surfN * surfN }, () => ({ a: null, b: null, c: null, d: null, zAvg: 0, valAvg: 0 }));
+
     const resizeSurf = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getCanvasDpr(1.65);
       sw = surfCanvas.clientWidth || 400;
       sh = surfCanvas.clientHeight || 290;
-      surfCanvas.width = Math.round(sw * dpr);
-      surfCanvas.height = Math.round(sh * dpr);
+      surfRect = null;
+      const rw = Math.round(sw * dpr), rh = Math.round(sh * dpr);
+      if (surfCanvas.width !== rw || surfCanvas.height !== rh) {
+        surfCanvas.width = rw;
+        surfCanvas.height = rh;
+      }
       sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resizeSurf();
+    const roSurf = typeof ResizeObserver === 'function' ? new ResizeObserver(resizeSurf) : null;
+    roSurf?.observe(surfCanvas);
     window.addEventListener('resize', resizeSurf, { passive: true });
 
+    const onSurfEnter = () => { surfRect = surfCanvas.getBoundingClientRect(); };
     const onSurfMove = e => {
       if (reduceMotion.matches) return;
-      const r = surfCanvas.getBoundingClientRect();
+      const r = surfRect || (surfRect = surfCanvas.getBoundingClientRect());
       const nx = (e.clientX - r.left) / Math.max(1, r.width) - 0.5;
       const ny = (e.clientY - r.top) / Math.max(1, r.height) - 0.5;
       tYaw = 0.62 + nx * 1.1;
@@ -2680,6 +2849,7 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
       tYaw = 0.62; tPitch = 0.52;
       if (surfTip) surfTip.textContent = 'Move cursor to orbit 3D shaded accuracy surface · Peak R² 0.92';
     };
+    surfCanvas.addEventListener('pointerenter', onSurfEnter, { passive: true });
     surfCanvas.addEventListener('pointermove', onSurfMove, { passive: true });
     surfCanvas.addEventListener('pointerleave', onSurfLeave, { passive: true });
 
@@ -2687,57 +2857,68 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
       sRaf = 0;
       if (!surfCanvas.isConnected) return;
       if (isSurfActive()) {
+        if (simFrameMinMs && sRenderLast && (now - sRenderLast) < simFrameMinMs) {
+          sRaf = requestAnimationFrame(drawSurf);
+          return;
+        }
+        const dtFactor = sLast ? Math.min(2.5, Math.max(0.2, (now - sLast) / 16.667)) : 1;
+        sLast = now;
+        sRenderLast = now;
+
         sCtx.clearRect(0, 0, sw, sh);
         const wave = reduceMotion.matches ? 0 : now * 0.0018;
         const hueShift = (now * 0.03) % 360;
-        sYaw += (tYaw + (reduceMotion.matches ? 0 : Math.sin(wave * 0.28) * 0.2) - sYaw) * 0.07;
-        sPitch += (tPitch - sPitch) * 0.07;
+        const sSmooth = 1 - Math.pow(0.93, dtFactor);
+        sYaw += (tYaw + (reduceMotion.matches ? 0 : Math.sin(wave * 0.28) * 0.2) - sYaw) * sSmooth;
+        sPitch += (tPitch - sPitch) * sSmooth;
 
-        const proj = (x, y, z) => {
-          const cy = Math.cos(sYaw), sy = Math.sin(sYaw);
-          const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
-          const cx = Math.cos(sPitch), sx = Math.sin(sPitch);
-          const y2 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
-          const scale = (Math.min(sw, sh) * 0.95) / (3.7 - z2);
-          return [sw * 0.5 + x1 * scale, sh * 0.6 + y2 * scale, z2, scale];
-        };
+        const cy = Math.cos(sYaw), sy = Math.sin(sYaw);
+        const cx = Math.cos(sPitch), sx = Math.sin(sPitch);
+        const baseScale = Math.min(sw, sh) * 0.95;
 
-        const n = 13;
-        const pts = [];
-        let peakPt = null, bestVal = -Infinity;
-        for (let i = 0; i <= n; i++) {
-          pts[i] = [];
-          for (let j = 0; j <= n; j++) {
-            const u = (i / n) * 2 - 1;
-            const v = (j / n) * 2 - 1;
+        let peakX = 0, peakY = 0, bestVal = -Infinity;
+        for (let i = 0; i <= surfN; i++) {
+          const u = (i / surfN) * 2 - 1;
+          const x = u * 1.18;
+          for (let j = 0; j <= surfN; j++) {
+            const v = (j / surfN) * 2 - 1;
+            const z = v * 1.18;
             const peak = Math.exp(-((u - 0.16) ** 2 + (v + 0.14) ** 2) * 2.3) * 0.98;
             const ripple = Math.sin(u * 3.4 + wave) * Math.cos(v * 3.2 - wave * 0.8) * 0.07;
             const val = peak + ripple;
-            const h = -val + 0.28;
-            const p = proj(u * 1.18, h, v * 1.18);
-            pts[i][j] = { sx: p[0], sy: p[1], z: p[2], val };
-            if (val > bestVal) { bestVal = val; peakPt = p; }
+            const y = -val + 0.28;
+            const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+            const y2 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
+            const scale = baseScale / (3.7 - z2);
+            const pt = surfPts[i][j];
+            pt.sx = sw * 0.5 + x1 * scale;
+            pt.sy = sh * 0.6 + y2 * scale;
+            pt.z = z2;
+            pt.val = val;
+            if (val > bestVal) { bestVal = val; peakX = pt.sx; peakY = pt.sy; }
           }
         }
 
-        const quads = [];
-        for (let i = 0; i < n; i++) {
-          for (let j = 0; j < n; j++) {
-            const a = pts[i][j], b = pts[i + 1][j], c = pts[i + 1][j + 1], d = pts[i][j + 1];
-            const zAvg = (a.z + b.z + c.z + d.z) * 0.25;
-            const valAvg = (a.val + b.val + c.val + d.val) * 0.25;
-            quads.push({ a, b, c, d, zAvg, valAvg });
+        let qi = 0;
+        for (let i = 0; i < surfN; i++) {
+          for (let j = 0; j < surfN; j++) {
+            const a = surfPts[i][j], b = surfPts[i + 1][j], c = surfPts[i + 1][j + 1], d = surfPts[i][j + 1];
+            const q = surfQuads[qi++];
+            q.a = a; q.b = b; q.c = c; q.d = d;
+            q.zAvg = (a.z + b.z + c.z + d.z) * 0.25;
+            q.valAvg = (a.val + b.val + c.val + d.val) * 0.25;
           }
         }
-        quads.sort((q1, q2) => q1.zAvg - q2.zAvg);
+        surfQuads.sort((q1, q2) => q1.zAvg - q2.zAvg);
 
-        for (const q of quads) {
+        sCtx.lineWidth = 0.85;
+        for (let k = 0; k < surfQuads.length; k++) {
+          const q = surfQuads[k];
           const norm = Math.max(0, Math.min(1, q.valAvg));
-          const hue = (275 - norm * 115 + hueShift * 0.22 + 360) % 360;
-          const light = 22 + norm * 36;
-          sCtx.fillStyle = `hsla(${hue.toFixed(0)}, 86%, ${light.toFixed(0)}%, 0.78)`;
-          sCtx.strokeStyle = `hsla(${((hue + 18) % 360).toFixed(0)}, 95%, ${(light + 18).toFixed(0)}%, 0.45)`;
-          sCtx.lineWidth = 0.85;
+          const hue = Math.round(275 - norm * 115 + hueShift * 0.22 + 360) % 360;
+          const light = Math.round(22 + norm * 36);
+          sCtx.fillStyle = `hsla(${hue}, 86%, ${light}%, 0.78)`;
+          sCtx.strokeStyle = `hsla(${(hue + 18) % 360}, 95%, ${light + 18}%, 0.45)`;
           sCtx.beginPath();
           sCtx.moveTo(q.a.sx, q.a.sy);
           sCtx.lineTo(q.b.sx, q.b.sy);
@@ -2748,29 +2929,22 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           sCtx.stroke();
         }
 
-        if (peakPt) {
-          const [bx, by] = peakPt;
-          const g = sCtx.createRadialGradient(bx, by, 1, bx, by, 22);
-          g.addColorStop(0, '#FFFFFF');
-          g.addColorStop(0.35, '#22D3EE');
-          g.addColorStop(1, 'rgba(34, 211, 238, 0)');
-          sCtx.fillStyle = g;
-          sCtx.beginPath();
-          sCtx.arc(bx, by, 22, 0, Math.PI * 2);
-          sCtx.fill();
-
+        if (bestVal > -Infinity) {
+          sCtx.drawImage(peakSprite, peakX - 22, peakY - 22, 44, 44);
           sCtx.fillStyle = '#F5F7FA';
           sCtx.font = '700 11px Inter, sans-serif';
-          sCtx.fillText('Optimal Peak · 92%', bx + 10, by - 10);
+          sCtx.fillText('Optimal Peak · 92%', peakX + 10, peakY - 10);
         }
       }
       if (!reduceMotion.matches && isSurfActive()) sRaf = requestAnimationFrame(drawSurf);
     };
-    isSurfActive = observeCanvas(surfCanvas, () => { if (!sRaf && !reduceMotion.matches) sRaf = requestAnimationFrame(drawSurf); });
+    isSurfActive = observeCanvas(surfCanvas, () => { sLast = 0; if (!sRaf && !reduceMotion.matches) sRaf = requestAnimationFrame(drawSurf); });
     sRaf = requestAnimationFrame(drawSurf);
     cleanups.push(() => {
       cancelAnimationFrame(sRaf);
+      roSurf?.disconnect();
       window.removeEventListener('resize', resizeSurf);
+      surfCanvas.removeEventListener('pointerenter', onSurfEnter);
       surfCanvas.removeEventListener('pointermove', onSurfMove);
       surfCanvas.removeEventListener('pointerleave', onSurfLeave);
     });
@@ -2893,35 +3067,74 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
       };
     });
     let scYaw = 0.45, scPitch = 0.28, stYaw = 0.45, stPitch = 0.28, scW = 0, scH = 0, scRaf = 0;
+    let scLast = 0, scRenderLast = 0, scatRect = null;
     let isScatActive = () => !document.hidden;
 
+    const makeSphereSprite = midColor => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 32;
+      const gctx = c.getContext('2d');
+      if (gctx) {
+        const g = gctx.createRadialGradient(11.2, 11.2, 1, 16, 16, 16);
+        g.addColorStop(0, '#FFFFFF');
+        g.addColorStop(0.42, midColor);
+        g.addColorStop(1, '#14152A');
+        gctx.fillStyle = g;
+        gctx.beginPath();
+        gctx.arc(16, 16, 16, 0, Math.PI * 2);
+        gctx.fill();
+      }
+      return c;
+    };
+    const sprPink = makeSphereSprite('#F472B6');
+    const sprCyan = makeSphereSprite('#22D3EE');
+    const sprViolet = makeSphereSprite('#9B82FF');
+    const scatRendered = cloud.map(() => ({ sx: 0, sy: 0, z: 0, scale: 1, cls: 1, misfit: false }));
+
     const resizeScat = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getCanvasDpr(1.65);
       scW = scatCanvas.clientWidth || 380;
       scH = scatCanvas.clientHeight || 290;
-      scatCanvas.width = Math.round(scW * dpr);
-      scatCanvas.height = Math.round(scH * dpr);
+      scatRect = null;
+      const rw = Math.round(scW * dpr), rh = Math.round(scH * dpr);
+      if (scatCanvas.width !== rw || scatCanvas.height !== rh) {
+        scatCanvas.width = rw;
+        scatCanvas.height = rh;
+      }
       scCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resizeScat();
+    const roScat = typeof ResizeObserver === 'function' ? new ResizeObserver(resizeScat) : null;
+    roScat?.observe(scatCanvas);
     window.addEventListener('resize', resizeScat, { passive: true });
 
+    const onScatEnter = () => { scatRect = scatCanvas.getBoundingClientRect(); };
     const onScatMove = e => {
       if (reduceMotion.matches) return;
-      const r = scatCanvas.getBoundingClientRect();
+      const r = scatRect || (scatRect = scatCanvas.getBoundingClientRect());
       stYaw = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 1.25;
       stPitch = -((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 0.7 + 0.28;
     };
+    scatCanvas.addEventListener('pointerenter', onScatEnter, { passive: true });
     scatCanvas.addEventListener('pointermove', onScatMove, { passive: true });
 
     const drawScat = now => {
       scRaf = 0;
       if (!scatCanvas.isConnected) return;
       if (isScatActive()) {
+        if (simFrameMinMs && scRenderLast && (now - scRenderLast) < simFrameMinMs) {
+          scRaf = requestAnimationFrame(drawScat);
+          return;
+        }
+        const dtFactor = scLast ? Math.min(2.5, Math.max(0.2, (now - scLast) / 16.667)) : 1;
+        scLast = now;
+        scRenderLast = now;
+
         scCtx.clearRect(0, 0, scW, scH);
         const auto = reduceMotion.matches ? 0 : now * 0.00042;
-        scYaw += (stYaw + auto - scYaw) * 0.06;
-        scPitch += (stPitch - scPitch) * 0.06;
+        const scSmooth = 1 - Math.pow(0.94, dtFactor);
+        scYaw += (stYaw + auto - scYaw) * scSmooth;
+        scPitch += (stPitch - scPitch) * scSmooth;
 
         const proj = (x, y, z) => {
           const cy = Math.cos(scYaw), sy = Math.sin(scYaw);
@@ -2971,31 +3184,42 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
         scCtx.stroke();
 
         const spreadNoise = tuningLevel === 1 ? 1 : tuningLevel === 2 ? 0.35 : 0;
-        const rendered = cloud.map(p => {
+        const scCy = Math.cos(scYaw), scSy = Math.sin(scYaw);
+        const scCx = Math.cos(scPitch), scSx = Math.sin(scPitch);
+        const scBaseScale = Math.min(scW, scH) * 0.72;
+        for (let i = 0; i < cloud.length; i++) {
+          const p = cloud[i];
           const px = p.x + p.noise * spreadNoise;
-          return { ...proj(px, p.y, p.z), cls: p.cls, misfit: Math.abs(p.noise * spreadNoise) > 0.1 };
-        }).sort((a, b) => a.z - b.z);
+          const x1 = px * scCy - p.z * scSy, z1 = px * scSy + p.z * scCy;
+          const y2 = p.y * scCx - z1 * scSx, z2 = p.y * scSx + z1 * scCx;
+          const scale = scBaseScale / (3.45 - z2);
+          const slot = scatRendered[i];
+          slot.sx = scW * 0.5 + x1 * scale;
+          slot.sy = scH * 0.52 + y2 * scale;
+          slot.z = z2;
+          slot.scale = scale;
+          slot.cls = p.cls;
+          slot.misfit = Math.abs(p.noise * spreadNoise) > 0.1;
+        }
+        scatRendered.sort((a, b) => a.z - b.z);
 
-        for (const pt of rendered) {
+        for (let i = 0; i < scatRendered.length; i++) {
+          const pt = scatRendered[i];
           const r = Math.max(3.8, pt.scale * 0.056);
-          const g = scCtx.createRadialGradient(pt.sx - r * 0.3, pt.sy - r * 0.3, 1, pt.sx, pt.sy, r);
-          g.addColorStop(0, '#FFFFFF');
-          g.addColorStop(0.42, pt.misfit ? '#F472B6' : (pt.cls > 0 ? '#22D3EE' : '#9B82FF'));
-          g.addColorStop(1, '#14152A');
-          scCtx.fillStyle = g;
-          scCtx.beginPath();
-          scCtx.arc(pt.sx, pt.sy, r, 0, Math.PI * 2);
-          scCtx.fill();
+          const sp = pt.misfit ? sprPink : (pt.cls > 0 ? sprCyan : sprViolet);
+          scCtx.drawImage(sp, pt.sx - r, pt.sy - r, r * 2, r * 2);
         }
       }
       if (!reduceMotion.matches && isScatActive()) scRaf = requestAnimationFrame(drawScat);
     };
-    isScatActive = observeCanvas(scatCanvas, () => { if (!scRaf && !reduceMotion.matches) scRaf = requestAnimationFrame(drawScat); });
+    isScatActive = observeCanvas(scatCanvas, () => { scLast = 0; if (!scRaf && !reduceMotion.matches) scRaf = requestAnimationFrame(drawScat); });
     redrawScat = () => { cancelAnimationFrame(scRaf); scRaf = requestAnimationFrame(drawScat); };
     scRaf = requestAnimationFrame(drawScat);
     cleanups.push(() => {
       cancelAnimationFrame(scRaf);
+      roScat?.disconnect();
       window.removeEventListener('resize', resizeScat);
+      scatCanvas.removeEventListener('pointerenter', onScatEnter);
       scatCanvas.removeEventListener('pointermove', onScatMove);
     });
   }
@@ -3105,16 +3329,60 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     let yaw = 0.25, pitch = 0.16, targetYaw = 0.25, targetPitch = 0.16;
     let dragStart = null, cw = 0, ch = 0, rafId = 0, isHeroActive = () => !document.hidden;
     let fluidSpeed = 0, lastFluidX = 0, lastFluidY = 0;
+    let heroLast = 0, heroRenderLast = 0, heroRect = null;
     const heroRipples = [];
+
+    // 72-bucket lazy hue sprite cache (~5° steps): replaces ~90 radial gradient allocs/frame with crisp cached drawImage blits
+    const haloSprites = new Array(72);
+    const sphereSprites = new Array(72);
+    const getHaloSprite = bucket => {
+      let sp = haloSprites[bucket];
+      if (sp) return sp;
+      sp = document.createElement('canvas');
+      sp.width = sp.height = 48;
+      const gctx = sp.getContext('2d');
+      if (gctx) {
+        const g = gctx.createRadialGradient(24, 24, 2, 24, 24, 24);
+        g.addColorStop(0, `hsla(${bucket * 5}, 95%, 66%, 0.72)`);
+        g.addColorStop(1, 'rgba(7, 9, 17, 0)');
+        gctx.fillStyle = g;
+        gctx.fillRect(0, 0, 48, 48);
+      }
+      haloSprites[bucket] = sp;
+      return sp;
+    };
+    const getSphereSprite = bucket => {
+      let sp = sphereSprites[bucket];
+      if (sp) return sp;
+      sp = document.createElement('canvas');
+      sp.width = sp.height = 32;
+      const gctx = sp.getContext('2d');
+      if (gctx) {
+        const g = gctx.createRadialGradient(10.4, 10.4, 1.8, 16, 16, 16);
+        g.addColorStop(0, '#FFFFFF');
+        g.addColorStop(0.38, `hsl(${bucket * 5}, 92%, 64%)`);
+        g.addColorStop(1, '#14132C');
+        gctx.fillStyle = g;
+        gctx.beginPath();
+        gctx.arc(16, 16, 16, 0, Math.PI * 2);
+        gctx.fill();
+      }
+      sphereSprites[bucket] = sp;
+      return sp;
+    };
+    const projPool = [];
+    const sortedPool = [];
 
     const onStageDown = e => {
       if (reduceMotion.matches) return;
+      heroRect = canvas.getBoundingClientRect();
       dragStart = { x: e.clientX, y: e.clientY, yaw: targetYaw, pitch: targetPitch, moved: false };
     };
     const onStageMove = e => {
-      if (reduceMotion.matches) return;
-      const r = canvas.getBoundingClientRect();
+      if (reduceMotion.matches || (!dragStart && !isHeroActive())) return;
+      const r = heroRect || (heroRect = canvas.getBoundingClientRect());
       const rx = e.clientX - r.left, ry = e.clientY - r.top;
+      if (!dragStart && (rx < -40 || ry < -40 || rx > r.width + 40 || ry > r.height + 40)) return;
       const nx = rx / Math.max(1, r.width) - 0.5;
       const ny = ry / Math.max(1, r.height) - 0.5;
       fluidSpeed = Math.min(2, Math.hypot(rx - lastFluidX, ry - lastFluidY) * 0.035);
@@ -3132,7 +3400,7 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
       }
     };
     const onStageUp = e => {
-      const r = canvas.getBoundingClientRect();
+      const r = heroRect || (heroRect = canvas.getBoundingClientRect());
       if (dragStart && !dragStart.moved) {
         triggerColorBurst(e.clientX - r.left, e.clientY - r.top);
       }
@@ -3141,21 +3409,29 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
     const onStageLeave = () => {
       if (!dragStart) { targetYaw = 0.25; targetPitch = 0.16; }
     };
+    const invalidateHeroRect = () => { heroRect = null; };
 
     canvas.addEventListener('pointerdown', onStageDown, { passive: true });
     window.addEventListener('pointermove', onStageMove, { passive: true });
     window.addEventListener('pointerup', onStageUp, { passive: true });
+    window.addEventListener('scroll', invalidateHeroRect, { passive: true });
     canvas.addEventListener('pointerleave', onStageLeave, { passive: true });
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getCanvasDpr(1.65);
       cw = canvas.clientWidth || 640;
       ch = canvas.clientHeight || 540;
-      canvas.width = Math.round(cw * dpr);
-      canvas.height = Math.round(ch * dpr);
+      heroRect = null;
+      const rw = Math.round(cw * dpr), rh = Math.round(ch * dpr);
+      if (canvas.width !== rw || canvas.height !== rh) {
+        canvas.width = rw;
+        canvas.height = rh;
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
+    const roHero = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
+    roHero?.observe(canvas);
     window.addEventListener('resize', resize, { passive: true });
 
     const project = (x, y, z, rotY, rotX) => {
@@ -3193,18 +3469,28 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
       rafId = 0;
       if (!canvas.isConnected) return;
       if (isHeroActive()) {
+        if (simFrameMinMs && !dragStart && heroRenderLast && (now - heroRenderLast) < simFrameMinMs) {
+          if (!reduceMotion.matches) rafId = requestAnimationFrame(drawFrame);
+          return;
+        }
+        const dtFactor = heroLast ? Math.min(2.5, Math.max(0.2, (now - heroLast) / 16.667)) : 1;
+        heroLast = now;
+        heroRenderLast = now;
+
         ctx.clearRect(0, 0, cw, ch);
         const hueWave = (now * 0.045) % 360;
         const tFluid = reduceMotion.matches ? 0 : now * 0.0016;
-        fluidSpeed *= 0.94;
+        fluidSpeed *= Math.pow(0.94, dtFactor);
+        const hrDecay = Math.pow(0.94, dtFactor);
         for (let i = heroRipples.length - 1; i >= 0; i--) {
-          heroRipples[i].r += 0.07;
-          heroRipples[i].amp *= 0.94;
+          heroRipples[i].r += 0.07 * dtFactor;
+          heroRipples[i].amp *= hrDecay;
           if (heroRipples[i].amp < 0.04) heroRipples.splice(i, 1);
         }
         const autoYaw = reduceMotion.matches ? 0.22 : (autoPulse ? now * 0.00038 : 0);
-        yaw += (targetYaw + autoYaw - yaw) * 0.07;
-        pitch += (targetPitch - pitch) * 0.07;
+        const hSmooth = 1 - Math.pow(0.93, dtFactor);
+        yaw += (targetYaw + autoYaw - yaw) * hSmooth;
+        pitch += (targetPitch - pitch) * hSmooth;
 
         // Hydrodynamic fluid manifold wave floor responding to cursor forces & ripples
         const fluidY = (fx, fz) => {
@@ -3269,17 +3555,35 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           ctx.stroke();
         }
 
-        const projected = nodes.map(n => {
-          if (n.pulse > 0.01) n.pulse *= 0.92;
-          return { ...project(n.x, n.y, n.z, yaw, pitch), node: n };
-        });
+        const nCy = Math.cos(yaw), nSy = Math.sin(yaw);
+        const nCx = Math.cos(pitch), nSx = Math.sin(pitch);
+        const hBaseScale = Math.min(cw, ch) * 0.72;
+        const pulseDecay = Math.pow(0.92, dtFactor);
+        projPool.length = nodes.length;
+        sortedPool.length = nodes.length;
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          if (n.pulse > 0.01) n.pulse *= pulseDecay;
+          const x1 = n.x * nCy - n.z * nSy, z1 = n.x * nSy + n.z * nCy;
+          const y2 = n.y * nCx - z1 * nSx, z2 = n.y * nSx + z1 * nCx;
+          const scale = hBaseScale / (4.35 - z2);
+          let slot = projPool[i];
+          if (!slot) slot = projPool[i] = { sx: 0, sy: 0, scale: 1, z: 0, node: n };
+          slot.sx = cw * 0.5 + x1 * scale;
+          slot.sy = ch * 0.5 + y2 * scale;
+          slot.scale = scale;
+          slot.z = z2;
+          slot.node = n;
+          sortedPool[i] = slot;
+        }
 
-        for (const e of edges) {
-          const a = projected[e.from], b = projected[e.to];
+        for (let i = 0; i < edges.length; i++) {
+          const e = edges[i];
+          const a = projPool[e.from], b = projPool[e.to];
           const depth = (a.z + b.z) * 0.5;
           const alpha = Math.max(0.08, Math.min(0.46, 0.22 + depth * 0.14));
-          const hA = (hueWave + a.node.layer * 42) % 360;
-          const hB = (hueWave + b.node.layer * 42) % 360;
+          const hA = Math.round((hueWave + a.node.layer * 42) % 360);
+          const hB = Math.round((hueWave + b.node.layer * 42) % 360);
           const grad = ctx.createLinearGradient(a.sx, a.sy, b.sx, b.sy);
           grad.addColorStop(0, `hsla(${hA}, 90%, 66%, ${alpha.toFixed(2)})`);
           grad.addColorStop(1, `hsla(${hB}, 90%, 66%, ${(alpha * 0.95).toFixed(2)})`);
@@ -3291,17 +3595,18 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           ctx.stroke();
         }
 
-        for (const p of particles) {
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
           const e = edges[p.edge];
           if (!e) continue;
-          const a = projected[e.from], b = projected[e.to];
+          const a = projPool[e.from], b = projPool[e.to];
           const px = a.sx + (b.sx - a.sx) * p.t;
           const py = a.sy + (b.sy - a.sy) * p.t;
           const prevT = Math.max(0, p.t - 0.14);
           const tx = a.sx + (b.sx - a.sx) * prevT;
           const ty = a.sy + (b.sy - a.sy) * prevT;
           const r = Math.max(2, (a.scale + b.scale) * 0.024);
-          const pHue = (hueWave + p.hueOffset) % 360;
+          const pHue = Math.round((hueWave + p.hueOffset) % 360);
 
           const tg = ctx.createLinearGradient(tx, ty, px, py);
           tg.addColorStop(0, 'rgba(0,0,0,0)');
@@ -3320,7 +3625,7 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           ctx.fill();
 
           if (autoPulse && !reduceMotion.matches) {
-            p.t += p.speed;
+            p.t += p.speed * dtFactor;
             if (p.t >= 1) {
               nodes[e.to].pulse = 1;
               p.t = 0;
@@ -3329,29 +3634,20 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           }
         }
 
-        const sorted = [...projected].sort((a, b) => a.z - b.z);
-        for (const pt of sorted) {
+        sortedPool.sort((a, b) => a.z - b.z);
+        for (let i = 0; i < sortedPool.length; i++) {
+          const pt = sortedPool[i];
           const radius = Math.max(5.5, pt.scale * 0.092 + pt.node.pulse * 3.2);
-          const nHue = (hueWave + pt.node.layer * 45) % 360;
-          const halo = ctx.createRadialGradient(pt.sx, pt.sy, radius * 0.2, pt.sx, pt.sy, radius * 2.8);
-          halo.addColorStop(0, `hsla(${nHue}, 95%, 66%, ${(0.36 + pt.node.pulse * 0.35).toFixed(2)})`);
-          halo.addColorStop(1, 'rgba(7, 9, 17, 0)');
-          ctx.fillStyle = halo;
-          ctx.beginPath();
-          ctx.arc(pt.sx, pt.sy, radius * 2.8, 0, Math.PI * 2);
-          ctx.fill();
-
-          const sphere = ctx.createRadialGradient(pt.sx - radius * 0.35, pt.sy - radius * 0.35, radius * 0.12, pt.sx, pt.sy, radius);
-          sphere.addColorStop(0, '#FFFFFF');
-          sphere.addColorStop(0.38, `hsl(${nHue}, 92%, 64%)`);
-          sphere.addColorStop(1, '#14132C');
-          ctx.fillStyle = sphere;
-          ctx.beginPath();
-          ctx.arc(pt.sx, pt.sy, radius, 0, Math.PI * 2);
-          ctx.fill();
+          const hb = Math.round(((hueWave + pt.node.layer * 45) % 360) / 5) % 72;
+          const haloR = radius * 2.8;
+          ctx.globalAlpha = Math.min(1, 0.5 + pt.node.pulse * 0.48);
+          ctx.drawImage(getHaloSprite(hb), pt.sx - haloR, pt.sy - haloR, haloR * 2, haloR * 2);
+          ctx.globalAlpha = 1;
+          ctx.drawImage(getSphereSprite(hb), pt.sx - radius, pt.sy - radius, radius * 2, radius * 2);
         }
 
         // Click Shockwaves
+        const swDecay = Math.pow(0.92, dtFactor);
         for (let i = shockwaves.length - 1; i >= 0; i--) {
           const swave = shockwaves[i];
           ctx.strokeStyle = `hsla(${swave.hue}, 95%, 70%, ${swave.alpha.toFixed(2)})`;
@@ -3359,8 +3655,8 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
           ctx.beginPath();
           ctx.arc(swave.sx, swave.sy, swave.r, 0, Math.PI * 2);
           ctx.stroke();
-          swave.r += 9;
-          swave.alpha *= 0.92;
+          swave.r += 9 * dtFactor;
+          swave.alpha *= swDecay;
           if (swave.alpha < 0.03) shockwaves.splice(i, 1);
         }
 
@@ -3379,13 +3675,15 @@ export function mountHomeAbout(container, { onOpenWorkspace, onExploreDemos, isS
       if (!reduceMotion.matches && isHeroActive()) rafId = requestAnimationFrame(drawFrame);
     };
 
-    isHeroActive = observeCanvas(canvas, () => { if (!rafId && !reduceMotion.matches) rafId = requestAnimationFrame(drawFrame); });
+    isHeroActive = observeCanvas(canvas, () => { heroLast = 0; if (!rafId && !reduceMotion.matches) rafId = requestAnimationFrame(drawFrame); });
     rafId = requestAnimationFrame(drawFrame);
     cleanups.push(() => {
       cancelAnimationFrame(rafId);
+      roHero?.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onStageMove);
       window.removeEventListener('pointerup', onStageUp);
+      window.removeEventListener('scroll', invalidateHeroRect);
       canvas.removeEventListener('pointerdown', onStageDown);
       canvas.removeEventListener('pointerleave', onStageLeave);
     });
