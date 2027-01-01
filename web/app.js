@@ -68,6 +68,8 @@ const tabletScreen = window.matchMedia('(max-width: 1050px)');
 
 let dockExpanded = false;
 let dockTimer;
+let dockScrollAnchorY = window.scrollY;
+let dockManualOpenAt = 0;
 try { dockExpanded = localStorage.getItem('studio-sidebar-expanded') === '1'; } catch {}
 function applyDockState() {
   const expanded = dockExpanded && !tabletScreen.matches && !narrowScreen.matches;
@@ -80,6 +82,12 @@ function applyDockState() {
   requestAnimationFrame(positionDockIndicator);
   clearTimeout(dockTimer);
   dockTimer = setTimeout(positionDockIndicator, 310);
+}
+function collapseDockOnScroll() {
+  if (!dockExpanded || tabletScreen.matches || narrowScreen.matches) return;
+  dockExpanded = false;
+  try { localStorage.setItem('studio-sidebar-expanded', '0'); } catch {}
+  applyDockState();
 }
 function positionDockIndicator() {
   if (!dockNav || !dockIndicator) return;
@@ -94,9 +102,23 @@ function positionDockIndicator() {
 }
 sidebarToggle?.addEventListener('click', () => {
   dockExpanded = !dockExpanded;
+  if (dockExpanded) {
+    dockScrollAnchorY = window.scrollY;
+    dockManualOpenAt = performance.now();
+  }
   try { localStorage.setItem('studio-sidebar-expanded', dockExpanded ? '1' : '0'); } catch {}
   applyDockState();
 });
+window.addEventListener('scroll', () => {
+  if (!dockExpanded || tabletScreen.matches || narrowScreen.matches) return;
+  if (performance.now() - dockManualOpenAt < 380) {
+    dockScrollAnchorY = window.scrollY;
+    return;
+  }
+  if (window.scrollY > 32 && Math.abs(window.scrollY - dockScrollAnchorY) > 48) {
+    collapseDockOnScroll();
+  }
+}, { passive: true });
 sidebar?.addEventListener('transitionend', event => {
   if (event.target === sidebar && event.propertyName === 'width') positionDockIndicator();
 });
@@ -299,7 +321,7 @@ function modelDisplay(name) {
 }
 const paths = {
   brand:'<path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
-  home:'<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
+  home:'<path d="m3 11 9-8 9 8M6 10v11h12V10m-8 11v-7h4v7"/>',
   grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   layers:'<path d="m3 8 9-5 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
   compare:'<path d="M3 7h15l-3-3m3 3-3 3M21 17H6l3-3m-3 3 3 3"/>',
