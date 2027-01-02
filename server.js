@@ -111,7 +111,7 @@ export async function handleRequest(req,res) {
       status:res.statusCode,durationMs:Date.now()-started}));
   });
   try {
-    const publicFiles={'/login.js':['login.js','text/javascript'],'/otp-key.js':['otp-key.js','text/javascript'],'/auth.css':['auth.css','text/css'],'/style.css':['style.css','text/css'],'/magnet.js':['magnet.js','text/javascript']};
+    const publicFiles={'/login.js':['login.js','text/javascript'],'/otp-key.js':['otp-key.js','text/javascript'],'/welcome-lamp.js':['welcome-lamp.js','text/javascript'],'/auth.css':['auth.css','text/css'],'/style.css':['style.css','text/css'],'/magnet.js':['magnet.js','text/javascript']};
     if (method==='GET' && publicFiles[route]) {
       const [file,type]=publicFiles[route];
       res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});

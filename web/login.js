@@ -1,5 +1,6 @@
 import { bindMagnets, mountHomeAbout } from './magnet.js';
 import { mountOtpKey } from './otp-key.js';
+import { mountWelcomeLamp } from './welcome-lamp.js';
 
 const scene = document.getElementById('scene');
 const lampWrap = document.getElementById('lampWrap');
@@ -535,7 +536,72 @@ function setAboutTour(open) {
 }
 
 tourBtn?.addEventListener('click', () => setAboutTour(publicAbout?.hidden));
+
+const welcomeOverlay = document.getElementById('welcome-overlay');
+const welcomeCanvas = document.getElementById('welcome-lamp-canvas');
+const welcomeStatusLine = document.getElementById('welcome-status-line');
+const welcomeSkip = document.getElementById('welcome-skip');
+const welcomeEnterHome = document.getElementById('welcome-enter-home');
+const welcomeOpenSignin = document.getElementById('welcome-open-signin');
+let destroyWelcome = null;
+
+function dismissWelcome(target = 'home') {
+  if (target === 'signin') setAboutTour(false);
+  else setAboutTour(true);
+
+  if (!welcomeOverlay || welcomeOverlay.hidden) return;
+  welcomeOverlay.classList.add('is-leaving');
+  setTimeout(() => {
+    destroyWelcome?.();
+    destroyWelcome = null;
+    welcomeOverlay.hidden = true;
+    welcomeOverlay.classList.remove('is-leaving');
+    if (target === 'signin') {
+      if (!lampOn) toggleLamp(false);
+      emailIn.focus();
+    }
+  }, 440);
+}
+
+const phaseLabels = {
+  standby: 'Ready in the atelier…',
+  ignite: 'Warming the tungsten glow…',
+  reach: 'A gentleman’s greeting…',
+  bow: 'Welcome to Experiment Studio.',
+  replace: 'At your service.',
+  welcome: 'Ready whenever you are — step inside.'
+};
+
+const params = new URLSearchParams(location.search);
 const startOnSignin = Boolean(queryError) || location.hash === '#signin' || location.hash === '#login' || location.hash === '#signup';
-if (!startOnSignin) setAboutTour(true);
-else if (tourBtn) tourBtn.hidden = false;
+const skipIntroParam = params.get('skipIntro') === '1' || location.hash === '#about' || location.hash === '#home';
+
+if (startOnSignin) {
+  if (welcomeOverlay) welcomeOverlay.hidden = true;
+  if (tourBtn) tourBtn.hidden = false;
+  setAboutTour(false);
+} else if (skipIntroParam) {
+  if (welcomeOverlay) welcomeOverlay.hidden = true;
+  setAboutTour(true);
+} else if (welcomeOverlay && welcomeCanvas) {
+  destroyWelcome = mountWelcomeLamp(welcomeCanvas, {
+    onStageUpdate: phase => {
+      if (welcomeStatusLine && phaseLabels[phase]) welcomeStatusLine.textContent = phaseLabels[phase];
+      if (phase !== 'standby') welcomeOverlay.classList.add('is-lit');
+      if (phase === 'welcome') welcomeOverlay.classList.add('is-ready');
+    },
+    onComplete: () => {
+      welcomeOverlay.classList.add('is-lit', 'is-ready');
+    }
+  });
+  welcomeSkip?.addEventListener('click', () => dismissWelcome('home'));
+  welcomeEnterHome?.addEventListener('click', () => dismissWelcome('home'));
+  welcomeOpenSignin?.addEventListener('click', () => dismissWelcome('signin'));
+  window.addEventListener('keydown', e => {
+    if (welcomeOverlay.hidden) return;
+    if (e.key === 'Escape') dismissWelcome('home');
+  });
+} else {
+  setAboutTour(true);
+}
 bindMagnets(document);

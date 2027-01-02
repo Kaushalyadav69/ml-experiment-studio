@@ -9,6 +9,24 @@
   <script type="module" src="/login.js"></script>
 </head>
 <body>
+  <section class="welcome-overlay" id="welcome-overlay" aria-label="Welcome animation">
+    <button type="button" class="welcome-skip" id="welcome-skip">Skip intro →</button>
+    <div class="welcome-stage">
+      <div class="welcome-canvas-wrap">
+        <canvas id="welcome-lamp-canvas" class="welcome-lamp-canvas" aria-label="Animated 3D Experiment Studio desk lamp greeting"></canvas>
+      </div>
+      <div class="welcome-copy" id="welcome-copy">
+        <span class="welcome-eyebrow">EXPERIMENT STUDIO · ML ATELIER</span>
+        <h1 class="welcome-title">A crafted workspace for <span>machine learning</span> experiments.</h1>
+        <p class="welcome-sub" id="welcome-status-line">Setting the stage…</p>
+        <div class="welcome-actions" id="welcome-actions">
+          <button type="button" class="welcome-btn welcome-btn-primary" id="welcome-enter-home">Enter Home</button>
+          <button type="button" class="welcome-btn welcome-btn-ghost" id="welcome-open-signin">Sign in</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <button type="button" class="tour-btn" id="toggle-about-tour" aria-expanded="true" hidden>
     <span id="tour-btn-label">← Home</span>
   </button>
