@@ -72,6 +72,12 @@ body {
   transition: background 600ms ease;
 }
 
+.scene[hidden],
+.public-about-container[hidden],
+.tour-btn[hidden] {
+  display: none !important;
+}
+
 .scene[data-lamp="on"] {
   background: radial-gradient(ellipse 46% 52% at 32% 44%, rgba(var(--outer), 0.24), #0e0b08 54%, #070605);
 }
