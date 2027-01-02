@@ -155,6 +155,15 @@ const otpSfx = {
   }
 };
 
+function enterStudio(hash = '#dashboard') {
+  try {
+    history.replaceState(null, '', '/' + hash);
+  } catch {
+    location.hash = hash;
+  }
+  location.reload();
+}
+
 function setStatus(msg, isError = false) {
   statusEl.textContent = msg;
   statusEl.classList.toggle('is-err', isError);
@@ -310,7 +319,7 @@ function mountOtpView(maskedEmail, previewCode) {
       if (otpPurpose === 'reset') {
         setView('reset-newpass');
       } else {
-        location.replace('/#dashboard');
+        enterStudio('#dashboard');
       }
     }
   });
@@ -442,7 +451,7 @@ form.addEventListener('submit', async e => {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not update password.');
       setStatus('Password updated. Entering studio…');
-      location.replace('/#dashboard');
+      enterStudio('#dashboard');
     } catch (err) {
       flickerLamp();
       setStatus(err.message || 'Could not update password.', true);
@@ -484,7 +493,7 @@ form.addEventListener('submit', async e => {
     if (!response.ok) throw new Error(result.error || 'Could not continue.');
     scene.dataset.posture = 'upright';
     setStatus(isSignup ? 'Account ready. Entering studio…' : 'Authenticated. Entering studio…');
-    location.replace('/#dashboard');
+    enterStudio('#dashboard');
   } catch (err) {
     flickerLamp();
     setStatus(err.message || 'Could not continue.', true);

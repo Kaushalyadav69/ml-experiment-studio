@@ -262,7 +262,8 @@ async function handleSignOut(button) {
   try {
     const response=await fetch('/api/session/logout',{method:'POST'});
     if (!response.ok) throw new Error('Could not sign out.');
-    location.replace('/');
+    try { history.replaceState(null, '', '/'); } catch {}
+    location.reload();
   } catch {
     button.disabled=false;
     toast('Could not sign out. Please try again.','error');
